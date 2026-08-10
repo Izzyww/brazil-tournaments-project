@@ -1,0 +1,42 @@
+import PopButton from "@/components/PopButton";
+import { ArrowDown, Trophy } from "lucide-react";
+
+export default function Hero() {
+  return (
+    <section id="top" className="relative overflow-hidden">
+      <div className="pointer-events-none absolute inset-0 -z-10">
+        <div className="absolute left-1/2 top-1/2 h-[40rem] w-[40rem] -translate-x-1/2 -translate-y-1/2 rounded-full border border-primary/20 animate-pulse-ring" />
+        <div className="absolute left-[20%] top-[28%] h-3 w-3 rounded-full bg-accent animate-float" />
+        <div className="absolute right-[18%] top-[55%] h-2 w-2 rounded-full bg-primary animate-float" style={{ animationDelay: "1.5s" }} />
+        <div className="absolute left-[60%] top-[22%] h-4 w-4 rounded-full border-2 border-primary/40 animate-float" style={{ animationDelay: "0.8s" }} />
+        <div className="absolute left-[30%] top-[70%] h-2.5 w-2.5 rounded-full border-2 border-accent/50 animate-float" style={{ animationDelay: "2.2s" }} />
+        <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,hsl(var(--primary)/0.12),transparent_60%)]" />
+      </div>
+
+      <div className="mx-auto flex min-h-[86vh] max-w-7xl flex-col items-center justify-center px-4 py-24 text-center">
+        <span className="mb-5 inline-flex items-center gap-2 rounded-full border border-border bg-card/50 px-4 py-1.5 text-xs font-medium text-muted-foreground backdrop-blur">
+          <Trophy className="h-3.5 w-3.5 text-primary" /> osu! World Cup — Team Brazil
+        </span>
+        <h1 className="font-heading text-5xl font-extrabold leading-[1.05] tracking-tight sm:text-7xl md:text-8xl">
+          The rhythm of <span className="text-primary">Brazil</span>
+          <br /> hits different.
+        </h1>
+        <p className="mt-6 max-w-2xl text-lg text-muted-foreground sm:text-xl">
+          Tryouts for the next osu! World Cup are open. Sign in with your osu! account and your stats
+          sync automatically — rank, PP, accuracy, all of it.
+        </p>
+        <div className="mt-9 flex flex-col items-center gap-3 sm:flex-row">
+          <PopButton to="/signup" size="lg" className="px-8 text-base">
+            Register for Tryouts
+          </PopButton>
+          <a
+            href="#highlights"
+            className="inline-flex items-center gap-2 rounded-md px-4 py-2 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground"
+          >
+            Watch highlights <ArrowDown className="h-4 w-4" />
+          </a>
+        </div>
+      </div>
+    </section>
+  );
+}

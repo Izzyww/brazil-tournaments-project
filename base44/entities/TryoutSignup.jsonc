@@ -1,0 +1,84 @@
+{
+  "name": "TryoutSignup",
+  "type": "object",
+  "properties": {
+    "osu_user_id": {
+      "type": "string",
+      "description": "osu! user id"
+    },
+    "username": {
+      "type": "string",
+      "description": "osu! username"
+    },
+    "avatar_url": {
+      "type": "string",
+      "format": "uri",
+      "description": "osu! avatar URL"
+    },
+    "global_rank": {
+      "type": "integer",
+      "description": "Current global rank"
+    },
+    "country_rank": {
+      "type": "integer",
+      "description": "Country rank"
+    },
+    "pp": {
+      "type": "number",
+      "description": "Performance points"
+    },
+    "accuracy": {
+      "type": "number",
+      "description": "Hit accuracy percentage"
+    },
+    "play_count": {
+      "type": "integer",
+      "description": "Total play count"
+    },
+    "country_code": {
+      "type": "string",
+      "description": "ISO country code, e.g. BR"
+    },
+    "playstyle": {
+      "type": "string",
+      "enum": [
+        "mouse",
+        "keyboard",
+        "tablet",
+        "touch",
+        "mixed"
+      ],
+      "default": "mixed"
+    },
+    "specialization": {
+      "type": "string",
+      "enum": [
+        "tech",
+        "speed",
+        "jump",
+        "streams",
+        "hidden",
+        "all-rounder"
+      ],
+      "default": "all-rounder"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "pending",
+        "reviewing",
+        "shortlisted",
+        "accepted",
+        "rejected"
+      ],
+      "default": "pending"
+    },
+    "hearted": {
+      "type": "boolean",
+      "default": false
+    }
+  },
+  "required": [
+    "username"
+  ]
+}

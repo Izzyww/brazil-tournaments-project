@@ -1,0 +1,41 @@
+{
+  "name": "TournamentYear",
+  "type": "object",
+  "properties": {
+    "year": {
+      "type": "integer",
+      "description": "Tournament year, e.g. 2020"
+    },
+    "placement": {
+      "type": "string",
+      "description": "Final placement, e.g. Quarterfinals"
+    },
+    "result_label": {
+      "type": "string",
+      "description": "Short result, e.g. Top 8"
+    },
+    "roster": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "Player usernames"
+    },
+    "description": {
+      "type": "string",
+      "description": "Story / summary of the run"
+    },
+    "highlight_video_id": {
+      "type": "string",
+      "description": "YouTube video id for the year's recap clip"
+    },
+    "featured": {
+      "type": "boolean",
+      "default": false
+    }
+  },
+  "required": [
+    "year",
+    "placement"
+  ]
+}
