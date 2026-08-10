@@ -23,12 +23,14 @@ export default async function (req) {
       if (!redirectUri) {
         return Response.json({ error: "redirect_uri is required" }, { status: 400 });
       }
+      const state = body.state || "signup";
       const authUrl =
         "https://osu.ppy.sh/oauth/authorize?client_id=" +
         encodeURIComponent(clientId) +
         "&redirect_uri=" +
         encodeURIComponent(redirectUri) +
-        "&response_type=code&scope=public";
+        "&response_type=code&scope=identify&state=" +
+        encodeURIComponent(state);
       return Response.json({ authUrl });
     }
 
@@ -62,29 +64,51 @@ export default async function (req) {
       }
       const p = await meRes.json();
       const stats = p.statistics || {};
-      const record = {
-        osu_user_id: String(p.id),
-        username: p.username,
-        avatar_url: p.avatar_url,
-        global_rank: stats.global_rank ?? null,
-        country_rank: stats.country_rank ?? null,
-        pp: stats.pp ?? null,
-        accuracy: stats.hit_accuracy ?? null,
-        play_count: stats.play_count ?? null,
-        country_code: p.country && p.country.code ? p.country.code : null,
-      };
-
       const base44 = createClientFromRequest(req);
-      const existing = await base44.asServiceRole.entities.TryoutSignup.filter({
-        osu_user_id: record.osu_user_id,
+
+      const admins = await base44.asServiceRole.entities.AdminUser.filter({
+        username: p.username,
       });
-      let saved;
-      if (existing && existing.length > 0) {
-        saved = await base44.asServiceRole.entities.TryoutSignup.update(existing[0].id, record);
-      } else {
-        saved = await base44.asServiceRole.entities.TryoutSignup.create(record);
+      const isAdmin = !!(admins && admins.length > 0);
+
+      let signup = null;
+      if (body.createSignup) {
+        const record = {
+          osu_user_id: String(p.id),
+          username: p.username,
+          avatar_url: p.avatar_url,
+          global_rank: stats.global_rank ?? null,
+          country_rank: stats.country_rank ?? null,
+          pp: stats.pp ?? null,
+          accuracy: stats.hit_accuracy ?? null,
+          play_count: stats.play_count ?? null,
+          country_code: p.country && p.country.code ? p.country.code : null,
+        };
+        const existing = await base44.asServiceRole.entities.TryoutSignup.filter({
+          osu_user_id: record.osu_user_id,
+        });
+        if (existing && existing.length > 0) {
+          signup = await base44.asServiceRole.entities.TryoutSignup.update(existing[0].id, record);
+        } else {
+          signup = await base44.asServiceRole.entities.TryoutSignup.create(record);
+        }
       }
-      return Response.json({ signup: saved });
+
+      return Response.json({
+        profile: {
+          osu_user_id: String(p.id),
+          username: p.username,
+          avatar_url: p.avatar_url,
+          global_rank: stats.global_rank ?? null,
+          country_rank: stats.country_rank ?? null,
+          pp: stats.pp ?? null,
+          accuracy: stats.hit_accuracy ?? null,
+          country_code: p.country && p.country.code ? p.country.code : null,
+        },
+        isAdmin,
+        signup,
+        access_token: token.access_token,
+      });
     }
 
     return Response.json(

@@ -1,8 +1,10 @@
 import { useEffect, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import { base44 } from "@/api/base44Client";
 import confetti from "canvas-confetti";
 import Navbar from "@/components/Navbar";
 import PopButton from "@/components/PopButton";
+import { useOsuAuth } from "@/lib/osuAuth";
 import { Image } from "@/components/ui/image";
 import { Loader2, CheckCircle2, AlertCircle } from "lucide-react";
 
@@ -16,6 +18,8 @@ function Stat({ label, value }) {
 }
 
 export default function Signup() {
+  const { setSession, beginOsu } = useOsuAuth();
+  const navigate = useNavigate();
   const [stage, setStage] = useState("idle");
   const [signup, setSignup] = useState(null);
   const [error, setError] = useState("");
@@ -24,20 +28,40 @@ export default function Signup() {
     const params = new URLSearchParams(window.location.search);
     const code = params.get("code");
     if (!code) return;
+    const state = params.get("state") || "signup";
     setStage("fetching");
     const redirect_uri = window.location.origin + "/signup";
+
     base44.functions
-      .invoke("osu_auth", { action: "callback", code, redirect_uri })
+      .invoke("osu_auth", {
+        action: "callback",
+        code,
+        redirect_uri,
+        createSignup: state === "signup",
+      })
       .then((res) => {
-        setSignup(res.data.signup);
-        setStage("done");
-        window.history.replaceState({}, "", "/signup");
-        confetti({
-          particleCount: 90,
-          spread: 75,
-          origin: { y: 0.4 },
-          colors: ["#F2C94C", "#00F5A0", "#ffffff"],
+        const { profile, isAdmin, signup: sg, access_token } = res.data;
+        setSession({
+          username: profile.username,
+          avatar_url: profile.avatar_url,
+          global_rank: profile.global_rank,
+          country_code: profile.country_code,
+          isAdmin,
+          access_token,
         });
+        window.history.replaceState({}, "", "/signup");
+        if (state === "signup" && sg) {
+          setSignup(sg);
+          setStage("done");
+          confetti({
+            particleCount: 90,
+            spread: 75,
+            origin: { y: 0.4 },
+            colors: ["#F2C94C", "#00F5A0", "#ffffff"],
+          });
+        } else {
+          navigate(isAdmin ? "/admin" : "/", { replace: true });
+        }
       })
       .catch((e) => {
         setError(e?.response?.data?.error || e?.message || "Failed to sync your osu! profile.");
@@ -46,18 +70,13 @@ export default function Signup() {
       });
   }, []);
 
-  const startOsu = async () => {
+  const startSignup = async () => {
     setStage("authing");
     setError("");
     try {
-      const redirect_uri = window.location.origin + "/signup";
-      const res = await base44.functions.invoke("osu_auth", { action: "authorize", redirect_uri });
-      window.location.href = res.data.authUrl;
+      await beginOsu("signup");
     } catch (e) {
-      setError(
-        e?.response?.data?.error ||
-          "Could not start osu! sign-in. OAuth credentials may not be configured yet."
-      );
+      setError(e?.response?.data?.error || "Could not start osu! sign-in.");
       setStage("error");
     }
   };
@@ -83,7 +102,7 @@ export default function Signup() {
               avatar, global rank, PP, and accuracy. One click and you're registered.
             </p>
             <div className="mt-8 flex justify-center">
-              <PopButton onClick={startOsu} size="lg" className="gap-2 px-8">
+              <PopButton onClick={startSignup} size="lg" className="gap-2 px-8">
                 <span className="relative flex h-5 w-5 items-center justify-center">
                   <span className="absolute inset-0 rounded-full border-2 border-primary-foreground/70" />
                   <span className="h-2 w-2 rounded-full bg-primary-foreground" />

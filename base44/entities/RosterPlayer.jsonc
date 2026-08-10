@@ -1,0 +1,27 @@
+{
+  "name": "RosterPlayer",
+  "type": "object",
+  "properties": {
+    "year": {
+      "type": "integer",
+      "description": "Tournament year"
+    },
+    "username": {
+      "type": "string",
+      "description": "Player username"
+    },
+    "avatar_url": {
+      "type": "string",
+      "format": "uri",
+      "description": "Profile picture URL"
+    },
+    "global_rank": {
+      "type": "integer",
+      "description": "Global rank at the time of the tournament"
+    }
+  },
+  "required": [
+    "year",
+    "username"
+  ]
+}

@@ -1,0 +1,13 @@
+{
+  "name": "AdminUser",
+  "type": "object",
+  "properties": {
+    "username": {
+      "type": "string",
+      "description": "osu! username granted admin access"
+    }
+  },
+  "required": [
+    "username"
+  ]
+}

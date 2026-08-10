@@ -51,6 +51,7 @@ export default function Footer() {
                 { label: "Highlights", href: "#highlights" },
                 { label: "History", href: "#history" },
                 { label: "Stats", href: "#stats" },
+                { label: "Rosters", to: "/rosters" },
               ]}
             />
             <FooterCol
