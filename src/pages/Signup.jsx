@@ -5,6 +5,7 @@ import confetti from "canvas-confetti";
 import Navbar from "@/components/Navbar";
 import PopButton from "@/components/PopButton";
 import { useOsuAuth } from "@/lib/osuAuth";
+import { useSiteSettings } from "@/lib/siteSettings";
 import { Image } from "@/components/ui/image";
 import { Loader2, CheckCircle2, AlertCircle } from "lucide-react";
 
@@ -19,6 +20,7 @@ function Stat({ label, value }) {
 
 export default function Signup() {
   const { setSession, beginOsu } = useOsuAuth();
+  const { tryoutsClosed } = useSiteSettings();
   const navigate = useNavigate();
   const [stage, setStage] = useState("idle");
   const [signup, setSignup] = useState(null);
@@ -91,7 +93,16 @@ export default function Signup() {
     <div className="min-h-screen bg-background text-foreground">
       <Navbar />
       <main className="mx-auto max-w-3xl px-4 py-20 sm:px-6">
-        {stage === "idle" && (
+        {stage === "idle" && (tryoutsClosed ? (
+          <div className="rounded-3xl border border-border bg-card/60 p-8 text-center backdrop-blur-md sm:p-12">
+            <h1 className="font-heading text-4xl font-extrabold tracking-tight sm:text-5xl">
+              Inscrições encerradas
+            </h1>
+            <p className="mx-auto mt-4 max-w-lg text-muted-foreground">
+              As inscrições para as tryouts da Team Brazil estão fechadas no momento. Volte em breve!
+            </p>
+          </div>
+        ) : (
           <div className="rounded-3xl border border-border bg-card/60 p-8 text-center backdrop-blur-md sm:p-12">
             <span className="inline-flex items-center gap-2 rounded-full border border-border bg-secondary/50 px-3 py-1 text-xs font-medium text-muted-foreground">
               <span className="relative flex h-4 w-4 items-center justify-center">
@@ -120,7 +131,7 @@ export default function Signup() {
               Lemos apenas seu perfil público. Sem senha, sem DMs, sem spam.
             </p>
           </div>
-        )}
+        ))}
 
         {stage === "authing" && (
           <div className="rounded-3xl border border-border bg-card/60 p-12 text-center backdrop-blur-md">

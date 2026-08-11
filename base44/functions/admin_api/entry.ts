@@ -14,7 +14,25 @@ async function verifyAdmin(accessToken) {
   if (!meRes.ok) return null;
   const p = await meRes.json();
   if (!ADMIN_OSU_IDS.includes(String(p.id))) return null;
-  return p.username;
+  return p;
+}
+
+// Fetch a public osu! profile by user id, using the admin's token.
+async function fetchOsuUser(id, accessToken) {
+  const res = await fetch(`https://osu.ppy.sh/api/v2/users/${encodeURIComponent(id)}`, {
+    headers: { Authorization: "Bearer " + accessToken, Accept: "application/json" },
+  });
+  if (!res.ok) return null;
+  const p = await res.json();
+  const stats = p.statistics || {};
+  return {
+    osu_user_id: String(p.id),
+    username: p.username,
+    avatar_url: p.avatar_url,
+    global_rank: stats.global_rank ?? null,
+    country_rank: stats.country_rank ?? null,
+    country_code: p.country && p.country.code ? p.country.code : null,
+  };
 }
 
 export default async function (req) {
@@ -22,13 +40,167 @@ export default async function (req) {
     const body = await req.json().catch(() => ({}));
     const base44 = createClientFromRequest(req);
 
-    const adminUsername = await verifyAdmin(body.access_token);
-    if (!adminUsername) {
+    const admin = await verifyAdmin(body.access_token);
+    if (!admin) {
       return Response.json({ error: "Unauthorized — not an admin or session expired." }, { status: 401 });
     }
 
     const action = body.action;
 
+    // ---- Site settings (closed toggle) ----
+    if (action === "getSettings") {
+      const rows = await base44.asServiceRole.entities.SiteSettings.list("-created_date", 1);
+      let settings = rows && rows[0];
+      if (!settings) {
+        settings = await base44.asServiceRole.entities.SiteSettings.create({ tryouts_closed: false });
+      }
+      return Response.json({ settings });
+    }
+
+    if (action === "setSettings") {
+      const rows = await base44.asServiceRole.entities.SiteSettings.list("-created_date", 1);
+      let settings;
+      if (rows && rows[0]) {
+        settings = await base44.asServiceRole.entities.SiteSettings.update(rows[0].id, {
+          tryouts_closed: !!body.tryouts_closed,
+        });
+      } else {
+        settings = await base44.asServiceRole.entities.SiteSettings.create({
+          tryouts_closed: !!body.tryouts_closed,
+        });
+      }
+      return Response.json({ ok: true, settings });
+    }
+
+    // ---- News CRUD ----
+    if (action === "listNews") {
+      const rows = await base44.asServiceRole.entities.NewsPost.list("-publish_date", 100);
+      return Response.json({ rows });
+    }
+
+    if (action === "createNews") {
+      const row = await base44.asServiceRole.entities.NewsPost.create({
+        title: body.title,
+        body: body.body,
+        image_url: body.image_url || null,
+        category: body.category || "anúncio",
+        publish_date: new Date().toISOString(),
+      });
+      return Response.json({ ok: true, row });
+    }
+
+    if (action === "updateNews") {
+      if (!body.id) return Response.json({ error: "id required" }, { status: 400 });
+      const row = await base44.asServiceRole.entities.NewsPost.update(body.id, {
+        title: body.title,
+        body: body.body,
+        image_url: body.image_url || null,
+        category: body.category || "anúncio",
+      });
+      return Response.json({ ok: true, row });
+    }
+
+    if (action === "deleteNews") {
+      if (!body.id) return Response.json({ error: "id required" }, { status: 400 });
+      await base44.asServiceRole.entities.NewsPost.delete(body.id);
+      return Response.json({ ok: true });
+    }
+
+    // ---- Roster editions (TournamentYear) ----
+    if (action === "listEditions") {
+      const rows = await base44.asServiceRole.entities.TournamentYear.list("-year", 50);
+      return Response.json({ rows });
+    }
+
+    if (action === "createEdition") {
+      const yr = Number(body.year);
+      const data = {
+        year: yr,
+        placement: body.placement || "Em andamento",
+        result_label: body.result_label || "Em andamento",
+        banner_url: body.banner_url || null,
+        ongoing: !!body.ongoing,
+        description: body.description || "",
+      };
+      const existing = await base44.asServiceRole.entities.TournamentYear.filter({ year: yr });
+      let row;
+      if (existing && existing.length > 0) {
+        row = await base44.asServiceRole.entities.TournamentYear.update(existing[0].id, data);
+      } else {
+        row = await base44.asServiceRole.entities.TournamentYear.create(data);
+      }
+      return Response.json({ ok: true, row });
+    }
+
+    if (action === "updateEdition") {
+      if (!body.id) return Response.json({ error: "id required" }, { status: 400 });
+      const data = {
+        placement: body.placement,
+        result_label: body.result_label,
+        banner_url: body.banner_url || null,
+        ongoing: !!body.ongoing,
+        description: body.description || "",
+      };
+      if (body.year != null) data.year = Number(body.year);
+      const row = await base44.asServiceRole.entities.TournamentYear.update(body.id, data);
+      return Response.json({ ok: true, row });
+    }
+
+    if (action === "deleteEdition") {
+      if (!body.id) return Response.json({ error: "id required" }, { status: 400 });
+      await base44.asServiceRole.entities.TournamentYear.delete(body.id);
+      if (body.year != null) {
+        try {
+          await base44.asServiceRole.entities.RosterPlayer.deleteMany({ edition: String(body.year) });
+        } catch (_) {}
+      }
+      return Response.json({ ok: true });
+    }
+
+    // ---- Roster players ----
+    if (action === "listRosters") {
+      const rows = await base44.asServiceRole.entities.RosterPlayer.list("-year", 500);
+      return Response.json({ rows });
+    }
+
+    if (action === "addRosterByOsuId") {
+      if (!body.osu_id || !body.year) {
+        return Response.json({ error: "osu_id and year required" }, { status: 400 });
+      }
+      const prof = await fetchOsuUser(body.osu_id, body.access_token);
+      if (!prof) {
+        return Response.json({ error: "Não foi possível buscar esse perfil no osu!." }, { status: 502 });
+      }
+      const row = await base44.asServiceRole.entities.RosterPlayer.create({
+        year: Number(body.year),
+        edition: String(body.year),
+        username: prof.username,
+        avatar_url: prof.avatar_url,
+        global_rank: prof.global_rank,
+        country_rank: prof.country_rank,
+        reserve: !!body.reserve,
+      });
+      return Response.json({ ok: true, row });
+    }
+
+    if (action === "addRoster") {
+      const row = await base44.asServiceRole.entities.RosterPlayer.create({
+        year: Number(body.year),
+        edition: String(body.year),
+        username: body.username,
+        avatar_url: body.avatar_url || null,
+        global_rank: body.global_rank != null ? Number(body.global_rank) : null,
+      });
+      return Response.json({ ok: true, row });
+    }
+
+    if (action === "removeRoster") {
+      if (!body.id) return Response.json({ error: "id required" }, { status: 400 });
+      await base44.asServiceRole.entities.RosterPlayer.delete(body.id);
+      return Response.json({ ok: true });
+    }
+
+    // ---- Tryout applicants ----
     if (action === "listApplicants") {
       const rows = await base44.asServiceRole.entities.TryoutSignup.list("-created_date", 200);
       return Response.json({ rows });
@@ -50,22 +222,6 @@ export default async function (req) {
       if (!body.id) return Response.json({ error: "id required" }, { status: 400 });
       const row = await base44.asServiceRole.entities.TryoutSignup.update(body.id, { hearted: !!body.hearted });
       return Response.json({ ok: true, row });
-    }
-
-    if (action === "addRoster") {
-      const row = await base44.asServiceRole.entities.RosterPlayer.create({
-        year: Number(body.year),
-        username: body.username,
-        avatar_url: body.avatar_url || null,
-        global_rank: body.global_rank != null ? Number(body.global_rank) : null,
-      });
-      return Response.json({ ok: true, row });
-    }
-
-    if (action === "removeRoster") {
-      if (!body.id) return Response.json({ error: "id required" }, { status: 400 });
-      await base44.asServiceRole.entities.RosterPlayer.delete(body.id);
-      return Response.json({ ok: true });
     }
 
     return Response.json({ error: "Unknown action" }, { status: 400 });

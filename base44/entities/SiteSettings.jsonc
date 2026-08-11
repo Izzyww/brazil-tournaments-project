@@ -1,0 +1,12 @@
+{
+  "name": "SiteSettings",
+  "type": "object",
+  "properties": {
+    "tryouts_closed": {
+      "type": "boolean",
+      "default": false,
+      "description": "Whether tryout registration is closed for the public site"
+    }
+  },
+  "required": []
+}

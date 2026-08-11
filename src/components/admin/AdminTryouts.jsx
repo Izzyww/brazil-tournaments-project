@@ -1,0 +1,177 @@
+import { useEffect, useState } from "react";
+import { Image } from "@/components/ui/image";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { Heart, Trash2, Loader2, CheckCircle2, XCircle } from "lucide-react";
+
+const STATUSES = ["pending", "reviewing", "shortlisted", "accepted", "rejected"];
+const RANK_CAP = 10000;
+
+function EligibilityBadge({ rank }) {
+  const eligible = rank != null && rank <= RANK_CAP;
+  return (
+    <span
+      className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-xs font-medium ${
+        eligible ? "border-accent/40 text-accent" : "border-destructive/40 text-destructive"
+      }`}
+    >
+      {eligible ? <CheckCircle2 className="h-3 w-3" /> : <XCircle className="h-3 w-3" />}
+      {eligible ? "Elegível" : "Inelegível"}
+    </span>
+  );
+}
+
+export default function AdminTryouts({ api }) {
+  const [rows, setRows] = useState(null);
+
+  const load = async () => {
+    try {
+      const a = await api("listApplicants");
+      setRows(a.data?.rows || []);
+    } catch {
+      setRows([]);
+    }
+  };
+
+  useEffect(() => {
+    load();
+  }, []);
+
+  const toggleHeart = async (r) => {
+    setRows((prev) =>
+      prev.map((x) => (x.id === r.id ? { ...x, hearted: !x.hearted } : x))
+    );
+    try {
+      await api("toggleHeart", { id: r.id, hearted: !r.hearted });
+    } catch {
+      setRows((prev) => prev.map((x) => (x.id === r.id ? { ...x, hearted: r.hearted } : x)));
+    }
+  };
+
+  const setStatus = async (id, status) => {
+    setRows((prev) => prev.map((x) => (x.id === id ? { ...x, status } : x)));
+    try {
+      await api("setApplicantStatus", { id, status });
+    } catch {
+      /* ignore */
+    }
+  };
+
+  const deleteApplicant = async (r) => {
+    if (!window.confirm(`Remover ${r.username} dos candidatos?`)) return;
+    setRows((prev) => prev.filter((x) => x.id !== r.id));
+    try {
+      await api("deleteApplicant", { id: r.id });
+    } catch {
+      /* ignore */
+    }
+  };
+
+  if (rows === null) {
+    return (
+      <div className="flex justify-center py-12">
+        <Loader2 className="h-6 w-6 animate-spin text-primary" />
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-4">
+      <div className="flex items-center justify-between">
+        <h2 className="font-heading text-lg font-extrabold tracking-tight">Tryouts</h2>
+        <p className="text-xs text-muted-foreground">
+          {rows.length} candidatos · limite de rank OWC #{RANK_CAP.toLocaleString()}
+        </p>
+      </div>
+
+      <div className="overflow-x-auto rounded-2xl border border-border">
+        <table className="w-full text-sm">
+          <thead className="bg-secondary/50 text-left text-xs uppercase tracking-wide text-muted-foreground">
+            <tr>
+              <th className="p-3"></th>
+              <th className="p-3">Jogador</th>
+              <th className="p-3">Rank</th>
+              <th className="p-3">PP</th>
+              <th className="p-3">Precisão</th>
+              <th className="p-3">Elegibilidade</th>
+              <th className="p-3">Status</th>
+              <th className="p-3"></th>
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map((r) => (
+              <tr
+                key={r.id}
+                className={`border-t border-border transition-colors ${r.hearted ? "bg-accent/5" : ""}`}
+              >
+                <td className="p-3">
+                  <button onClick={() => toggleHeart(r)} aria-label="Favoritar">
+                    <Heart
+                      className={`h-4 w-4 ${
+                        r.hearted ? "fill-accent text-accent" : "text-muted-foreground"
+                      }`}
+                    />
+                  </button>
+                </td>
+                <td className="p-3">
+                  <div className="flex items-center gap-2">
+                    {r.avatar_url && (
+                      <Image
+                        src={r.avatar_url}
+                        alt={r.username}
+                        className="h-8 w-8 rounded-full"
+                        fittingType="fill"
+                      />
+                    )}
+                    <span className="font-medium">{r.username}</span>
+                  </div>
+                </td>
+                <td className="p-3">{r.global_rank ? `#${r.global_rank.toLocaleString()}` : "—"}</td>
+                <td className="p-3">{r.pp != null ? Math.round(r.pp) : "—"}</td>
+                <td className="p-3">{r.accuracy != null ? `${Number(r.accuracy).toFixed(2)}%` : "—"}</td>
+                <td className="p-3">
+                  <EligibilityBadge rank={r.global_rank} />
+                </td>
+                <td className="p-3">
+                  <Select value={r.status} onValueChange={(v) => setStatus(r.id, v)}>
+                    <SelectTrigger className="w-36 capitalize">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {STATUSES.map((s) => (
+                        <SelectItem key={s} value={s} className="capitalize">
+                          {s}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </td>
+                <td className="p-3">
+                  <button
+                    onClick={() => deleteApplicant(r)}
+                    aria-label="Remover candidato"
+                    className="rounded-md p-1.5 text-muted-foreground hover:text-destructive"
+                  >
+                    <Trash2 className="h-4 w-4" />
+                  </button>
+                </td>
+              </tr>
+            ))}
+            {rows.length === 0 && (
+              <tr>
+                <td colSpan={8} className="p-8 text-center text-muted-foreground">
+                  Nenhuma inscrição ainda.
+                </td>
+              </tr>
+            )}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  );
+}

@@ -1,5 +1,4 @@
 import { Image } from "@/components/ui/image";
-import { User } from "lucide-react";
 
 const MONTHS = ["JAN", "FEV", "MAR", "ABR", "MAI", "JUN", "JUL", "AGO", "SET", "OUT", "NOV", "DEZ"];
 
@@ -31,9 +30,6 @@ export default function NewsCard({ post }) {
         <p className="mt-3 text-sm leading-relaxed text-muted-foreground sm:text-[15px]">
           {post.body}
         </p>
-        <div className="mt-4 flex items-center gap-1.5 text-xs text-muted-foreground">
-          <User className="h-3.5 w-3.5" /> por {post.author || "Equipe BR OWC"}
-        </div>
       </div>
     </article>
   );

@@ -5,7 +5,6 @@ import Footer from "@/components/Footer";
 import RosterWallCard from "@/components/RosterWallCard";
 import RosterBanner from "@/components/RosterBanner";
 import { useOsuAuth } from "@/lib/osuAuth";
-import { Plus } from "lucide-react";
 import { EDITIONS, STANDINGS, STANDING_RANK, buildOwcCounts } from "@/lib/owcEditions";
 
 const SORTS = [
@@ -17,19 +16,19 @@ const SORTS = [
 export default function Rosters() {
   const { session } = useOsuAuth();
   const [players, setPlayers] = useState([]);
+  const [tournamentYears, setTournamentYears] = useState([]);
   const [loading, setLoading] = useState(true);
   const [openId, setOpenId] = useState(null);
   const [sort, setSort] = useState("newest");
-  const [year, setYear] = useState("");
-  const [username, setUsername] = useState("");
-  const [avatar, setAvatar] = useState("");
-  const [rank, setRank] = useState("");
 
-  const load = () =>
-    base44.entities.RosterPlayer
-      .list("-year", 500)
-      .then((d) => setPlayers(Array.isArray(d) ? d : d?.items || []))
-      .catch(() => setPlayers([]));
+  const load = async () => {
+    const [p, t] = await Promise.all([
+      base44.entities.RosterPlayer.list("-year", 500).catch(() => []),
+      base44.entities.TournamentYear.list("-year", 50).catch(() => []),
+    ]);
+    setPlayers(Array.isArray(p) ? p : p?.items || []);
+    setTournamentYears(Array.isArray(t) ? t : t?.items || []);
+  };
 
   useEffect(() => {
     load().finally(() => setLoading(false));
@@ -38,26 +37,6 @@ export default function Rosters() {
   const isAdmin = !!session?.isAdmin;
   const api = (action, payload = {}) =>
     base44.functions.invoke("admin_api", { access_token: session?.access_token, action, ...payload });
-
-  const addPlayer = async (e) => {
-    e.preventDefault();
-    if (!year || !username) return;
-    try {
-      await api("addRoster", {
-        year: Number(year),
-        username,
-        avatar_url: avatar || undefined,
-        global_rank: rank ? Number(rank) : null,
-      });
-      setYear("");
-      setUsername("");
-      setAvatar("");
-      setRank("");
-      load();
-    } catch {
-      /* ignore */
-    }
-  };
 
   const removePlayer = async (id) => {
     try {
@@ -73,17 +52,39 @@ export default function Rosters() {
     (byEdition[p.edition] = byEdition[p.edition] || []).push(p);
   });
 
-  const playersFor = (edition) => byEdition[edition.id] || [];
   const counts = buildOwcCounts(players);
   const uniquePlayers = Object.keys(counts).length;
 
+  // Merge admin-managed editions (TournamentYear) with the static EDITIONS list.
+  const dbIds = new Set(tournamentYears.map((t) => String(t.year)));
+  const mergedStandings = { ...STANDINGS };
+  const dbEditions = tournamentYears.map((t) => {
+    const id = String(t.year);
+    const standing = { stage: t.placement || "—", standing: t.result_label || "" };
+    mergedStandings[id] = standing;
+    return { id, label: id, banner: t.banner_url || "", standing, ongoing: !!t.ongoing };
+  });
+  const staticEditions = EDITIONS.filter((e) => !dbIds.has(e.id)).map((e) => ({
+    ...e,
+    standing: STANDINGS[e.id] || { stage: "—", standing: "" },
+  }));
+  const editions = [...dbEditions, ...staticEditions];
+
+  const playersFor = (edition) => byEdition[edition.id] || [];
+
   const sortedEditions = (() => {
-    if (sort === "oldest") return [...EDITIONS].reverse();
-    if (sort === "best") return [...EDITIONS].sort((a, b) => STANDING_RANK[a.id] - STANDING_RANK[b.id]);
-    return EDITIONS;
+    if (sort === "oldest") return [...editions].reverse();
+    if (sort === "best") {
+      return [...editions].sort(
+        (a, b) =>
+          (STANDING_RANK[a.id] ?? Number.MAX_SAFE_INTEGER) -
+          (STANDING_RANK[b.id] ?? Number.MAX_SAFE_INTEGER)
+      );
+    }
+    return editions;
   })();
 
-  const activeEdition = openId ? EDITIONS.find((e) => e.id === openId) : null;
+  const activeEdition = openId ? editions.find((e) => e.id === openId) : null;
 
   return (
     <div className="min-h-screen bg-background text-foreground">
@@ -93,46 +94,8 @@ export default function Rosters() {
           Hall dos Rosters
         </h1>
         <p className="mt-2 text-sm text-muted-foreground">
-          {uniquePlayers} jogadores · {EDITIONS.length} edições
+          {uniquePlayers} jogadores · {editions.length} edições
         </p>
-
-        {isAdmin && (
-          <form
-            onSubmit={addPlayer}
-            className="mt-8 grid gap-3 rounded-2xl border border-border bg-card/60 p-5 backdrop-blur-md sm:grid-cols-5"
-          >
-            <input
-              value={year}
-              onChange={(e) => setYear(e.target.value)}
-              placeholder="Ano"
-              className="rounded-md border border-input bg-background px-3 py-2 text-sm"
-            />
-            <input
-              value={username}
-              onChange={(e) => setUsername(e.target.value)}
-              placeholder="Nome de usuário"
-              className="rounded-md border border-input bg-background px-3 py-2 text-sm"
-            />
-            <input
-              value={avatar}
-              onChange={(e) => setAvatar(e.target.value)}
-              placeholder="URL do avatar (opcional)"
-              className="rounded-md border border-input bg-background px-3 py-2 text-sm"
-            />
-            <input
-              value={rank}
-              onChange={(e) => setRank(e.target.value)}
-              placeholder="Rank"
-              className="rounded-md border border-input bg-background px-3 py-2 text-sm"
-            />
-            <button
-              type="submit"
-              className="inline-flex items-center justify-center gap-1.5 rounded-md bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground"
-            >
-              <Plus className="h-4 w-4" /> Adicionar
-            </button>
-          </form>
-        )}
 
         {loading ? (
           <p className="mt-10 text-muted-foreground">Carregando rosters…</p>
@@ -142,10 +105,10 @@ export default function Rosters() {
               label={activeEdition.label}
               players={playersFor(activeEdition)}
               banner={activeEdition.banner}
-              standing={STANDINGS[activeEdition.id]}
-              standings={STANDINGS}
+              standing={activeEdition.standing}
+              standings={mergedStandings}
               allByEdition={byEdition}
-              editions={EDITIONS}
+              editions={editions}
               currentId={activeEdition.id}
               counts={counts}
               onClose={() => setOpenId(null)}
@@ -179,7 +142,7 @@ export default function Rosters() {
                   label={ed.label}
                   count={playersFor(ed).length}
                   banner={ed.banner}
-                  standing={STANDINGS[ed.id]}
+                  standing={ed.standing}
                   onOpen={() => setOpenId(ed.id)}
                 />
               ))}

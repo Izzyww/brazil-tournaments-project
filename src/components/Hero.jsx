@@ -1,7 +1,9 @@
 import PopButton from "@/components/PopButton";
+import { useSiteSettings } from "@/lib/siteSettings";
 import { ArrowDown } from "lucide-react";
 
 export default function Hero() {
+  const { tryoutsClosed } = useSiteSettings();
   return (
     <section id="top" className="relative overflow-hidden">
       <div className="pointer-events-none absolute inset-0 z-0 overflow-hidden">
@@ -34,7 +36,13 @@ export default function Hero() {
 
         </p>
         <div className="mt-9 flex flex-col items-center gap-3 sm:flex-row">
-          <PopButton to="/signup" size="lg" className="px-8 text-base">Clique aqui para se registrar para os Tryouts</PopButton>
+          {tryoutsClosed ? (
+            <div className="inline-flex items-center rounded-md border border-border bg-background/70 px-8 py-3 text-base font-medium text-muted-foreground backdrop-blur">
+              Inscrições encerradas
+            </div>
+          ) : (
+            <PopButton to="/signup" size="lg" className="px-8 text-base">Clique aqui para se registrar para os Tryouts</PopButton>
+          )}
           <a
             href="/history#highlights"
             className="inline-flex items-center gap-2 rounded-md px-4 py-2 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground">

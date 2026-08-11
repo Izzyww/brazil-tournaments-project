@@ -15,11 +15,6 @@
       "format": "uri",
       "description": "Banner image URL"
     },
-    "author": {
-      "type": "string",
-      "description": "Author / source label",
-      "default": "Equipe BR OWC"
-    },
     "publish_date": {
       "type": "string",
       "format": "date-time",

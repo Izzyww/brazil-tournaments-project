@@ -5,6 +5,7 @@ import PopButton from "@/components/PopButton";
 import HoverLink from "@/components/HoverLink";
 import ThemeToggle from "@/components/ThemeToggle";
 import { useOsuAuth } from "@/lib/osuAuth";
+import { useSiteSettings } from "@/lib/siteSettings";
 import { Image } from "@/components/ui/image";
 
 const links = [
@@ -17,6 +18,7 @@ const links = [
 
 export default function Navbar() {
   const { session, beginOsu, logout } = useOsuAuth();
+  const { tryoutsClosed } = useSiteSettings();
   const [open, setOpen] = useState(false);
 
   const login = () =>
@@ -89,9 +91,15 @@ export default function Navbar() {
               <LogIn className="h-4 w-4" /> Entrar
             </button>
           )}
-          <PopButton to="/signup" variant="default" size="sm" className="hidden sm:inline-flex">
-            Registrar
-          </PopButton>
+          {tryoutsClosed ? (
+            <span className="hidden cursor-not-allowed items-center rounded-md border border-border px-3 py-1.5 text-sm font-medium text-muted-foreground sm:inline-flex">
+              Inscrições encerradas
+            </span>
+          ) : (
+            <PopButton to="/signup" variant="default" size="sm" className="hidden sm:inline-flex">
+              Registrar
+            </PopButton>
+          )}
           <button
             className="rounded-md p-2 text-muted-foreground md:hidden"
             onClick={() => setOpen((o) => !o)}
@@ -137,9 +145,15 @@ export default function Navbar() {
                 Entrar com osu!
               </button>
             )}
-            <PopButton to="/signup" className="mt-2 w-full">
-              Registrar para as Tryouts
-            </PopButton>
+            {tryoutsClosed ? (
+              <span className="mt-2 w-full rounded-md border border-border px-3 py-2 text-center text-sm font-medium text-muted-foreground">
+                Inscrições encerradas
+              </span>
+            ) : (
+              <PopButton to="/signup" className="mt-2 w-full">
+                Registrar para as Tryouts
+              </PopButton>
+            )}
           </nav>
         </div>
       )}

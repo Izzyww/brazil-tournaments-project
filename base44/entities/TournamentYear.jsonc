@@ -8,11 +8,21 @@
     },
     "placement": {
       "type": "string",
-      "description": "Final placement, e.g. Quarterfinals"
+      "description": "Final placement/stage, e.g. 'Quarterfinals #2 (LB)' or 'Em andamento'"
     },
     "result_label": {
       "type": "string",
-      "description": "Short result, e.g. Top 8"
+      "description": "Short result, e.g. 'Top 8', '13th-16th' or 'Em andamento'"
+    },
+    "banner_url": {
+      "type": "string",
+      "format": "uri",
+      "description": "Edition banner image URL"
+    },
+    "ongoing": {
+      "type": "boolean",
+      "default": false,
+      "description": "Whether this edition is still in progress"
     },
     "roster": {
       "type": "array",
