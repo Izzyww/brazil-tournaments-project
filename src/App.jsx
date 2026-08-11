@@ -7,7 +7,6 @@ import { AuthProvider, useAuth } from '@/lib/AuthContext';
 import UserNotRegisteredError from '@/components/UserNotRegisteredError';
 import ScrollToTop from './components/ScrollToTop';
 import { OsuAuthProvider } from '@/lib/osuAuth';
-import ClickRipple from '@/components/ClickRipple';
 import Home from '@/pages/Home';
 import Signup from '@/pages/Signup';
 import Rosters from '@/pages/Rosters';
@@ -58,7 +57,6 @@ function App() {
         <Router>
           <ScrollToTop />
           <OsuAuthProvider>
-            <ClickRipple />
             <AuthenticatedApp />
           </OsuAuthProvider>
         </Router>

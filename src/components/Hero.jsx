@@ -4,7 +4,7 @@ import { ArrowDown, Trophy } from "lucide-react";
 export default function Hero() {
   return (
     <section id="top" className="relative overflow-hidden">
-      <div id="hero-bg" className="pointer-events-none absolute inset-0 z-0 overflow-hidden">
+      <div className="pointer-events-none absolute inset-0 z-0 overflow-hidden">
         <video
           className="absolute inset-0 h-full w-full scale-125 object-cover blur-md"
           src="https://media.base44.com/videos/public/6a79dd2a1babbe1d0de5a7cd/7d0a17507_aim1.mp4"

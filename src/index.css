@@ -108,11 +108,6 @@
   50% { transform: translateY(-12px); }
 }
 
-@keyframes click-ripple {
-  0% { transform: scale(1); opacity: 0.9; }
-  100% { transform: scale(0); opacity: 0; }
-}
-
 @media (prefers-reduced-motion: reduce) {
   .animate-pulse-ring, .animate-float { animation: none !important; }
 }
