@@ -15,7 +15,7 @@ const CARDS = [
     href: "https://osu.ppy.sh/wiki/en/Tournaments",
     cta: "Abrir a wiki",
     image:
-      "https://media.base44.com/images/public/6a79dd2a1babbe1d0de5a7cd/bf3366f6_image.png",
+      "https://media.base44.com/images/public/6a79dd2a1babbe1d0de5a7cd/6812fad6a_generated_image.png",
   },
 ];
 
