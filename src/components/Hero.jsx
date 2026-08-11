@@ -11,8 +11,8 @@ export default function Hero() {
           autoPlay
           loop
           muted
-          playsInline
-        />
+          playsInline />
+        
         <div className="absolute inset-0 bg-background/50" />
         <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,transparent_40%,hsl(var(--background)/0.7))]" />
         <div className="absolute left-1/2 top-1/2 h-[40rem] w-[40rem] -translate-x-1/2 -translate-y-1/2 rounded-full border border-primary/20 animate-pulse-ring" />
@@ -37,8 +37,8 @@ export default function Hero() {
 
         </p>
         <div className="mt-9 flex flex-col items-center gap-3 sm:flex-row">
-          <PopButton to="/signup" size="lg" className="px-8 text-base">
-            Inscreva-se para as Tryouts
+          <PopButton to="/signup" size="lg" className="px-8 text-base">Rr
+
           </PopButton>
           <a
             href="/history#highlights"
