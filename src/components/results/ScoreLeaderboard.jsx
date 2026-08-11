@@ -1,0 +1,91 @@
+import { Image } from "@/components/ui/image";
+import { profileUrl, avatarUrl } from "@/lib/tryouts2025";
+
+function MiniAvatar({ p }) {
+  const av = avatarUrl(p.osu_id);
+  return (
+    <div className="h-8 w-8 shrink-0 overflow-hidden rounded-full border border-border">
+      {av ? (
+        <Image src={av} alt={p.name} className="h-full w-full object-cover" fittingType="fill" />
+      ) : (
+        <div className="flex h-full w-full items-center justify-center bg-secondary text-[11px] font-bold text-muted-foreground">
+          {p.name ? p.name.charAt(0).toUpperCase() : "?"}
+        </div>
+      )}
+    </div>
+  );
+}
+
+export default function ScoreLeaderboard({ data }) {
+  const players = (data?.players || []).slice().sort((a, b) => (a.rank || 0) - (b.rank || 0));
+  const isCustom = data?.kind === "custom";
+
+  return (
+    <div className="overflow-hidden rounded-2xl border border-border bg-card/40 backdrop-blur">
+      <div className="overflow-x-auto">
+        <table className="w-full min-w-[480px] border-collapse text-sm">
+          <thead>
+            <tr className="border-b border-border bg-secondary/30 text-[10px] uppercase tracking-wider text-muted-foreground">
+              <th className="px-3 py-3 text-left font-semibold">#</th>
+              <th className="px-3 py-3 text-left font-semibold">Jogador</th>
+              {isCustom ? (
+                <th className="px-3 py-3 text-right font-semibold">Pontos</th>
+              ) : (
+                <>
+                  <th className="px-3 py-3 text-right font-semibold">Score</th>
+                  <th className="px-3 py-3 text-right font-semibold">Média</th>
+                </>
+              )}
+            </tr>
+          </thead>
+          <tbody>
+            {players.map((p, i) => {
+              const url = profileUrl(p.osu_id);
+              const Tag = url ? "a" : "div";
+              return (
+                <tr
+                  key={i}
+                  className={`border-b border-border/50 transition-colors hover:bg-secondary/20 ${p.rank === 1 || i === 0 ? "bg-primary/5" : ""}`}
+                >
+                  <td className="px-3 py-2.5 font-mono text-xs text-muted-foreground">{p.rank || i + 1}</td>
+                  <td className="px-3 py-2.5">
+                    <div className="flex items-center gap-2.5">
+                      <MiniAvatar p={p} />
+                      <Tag
+                        {...(url ? { href: url, target: "_blank", rel: "noopener noreferrer" } : {})}
+                        className="font-heading text-sm font-extrabold leading-tight hover:text-primary"
+                      >
+                        {p.name}
+                      </Tag>
+                    </div>
+                  </td>
+                  {isCustom ? (
+                    <td className="px-3 py-2.5 text-right font-mono text-sm font-bold tabular-nums text-primary">
+                      {p.points != null ? p.points.toLocaleString("pt-BR") : "—"}
+                    </td>
+                  ) : (
+                    <>
+                      <td className="px-3 py-2.5 text-right font-mono text-sm font-bold tabular-nums text-primary">
+                        {p.score != null ? p.score.toLocaleString("pt-BR") : "—"}
+                      </td>
+                      <td className="px-3 py-2.5 text-right font-mono text-xs tabular-nums text-muted-foreground">
+                        {p.avg != null ? p.avg.toLocaleString("pt-BR") : "—"}
+                      </td>
+                    </>
+                  )}
+                </tr>
+              );
+            })}
+            {players.length === 0 && (
+              <tr>
+                <td colSpan={isCustom ? 3 : 4} className="p-8 text-center text-muted-foreground">
+                  Sem dados.
+                </td>
+              </tr>
+            )}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  );
+}

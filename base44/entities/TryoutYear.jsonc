@@ -1,0 +1,38 @@
+{
+  "name": "TryoutYear",
+  "type": "object",
+  "properties": {
+    "year": {
+      "type": "integer",
+      "description": "Tryout season year"
+    },
+    "kind": {
+      "type": "string",
+      "enum": [
+        "skillset",
+        "score",
+        "custom"
+      ],
+      "default": "score",
+      "description": "Tryout format: skillset (2025-style full), score (leaderboard + avg), custom (points)"
+    },
+    "available": {
+      "type": "boolean",
+      "default": false,
+      "description": "Whether result data has been imported for this husk"
+    },
+    "data": {
+      "type": "object",
+      "description": "Parsed result data; shape depends on kind"
+    },
+    "imported_date": {
+      "type": "string",
+      "format": "date-time",
+      "description": "When result data was last imported"
+    }
+  },
+  "required": [
+    "year",
+    "kind"
+  ]
+}

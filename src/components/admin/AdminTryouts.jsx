@@ -8,6 +8,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Heart, Trash2, Loader2, CheckCircle2, XCircle } from "lucide-react";
+import AdminTryoutYears from "@/components/admin/AdminTryoutYears";
 
 const STATUSES = ["pending", "reviewing", "shortlisted", "accepted", "rejected"];
 const RANK_CAP = 10000;
@@ -81,13 +82,15 @@ export default function AdminTryouts({ api }) {
   }
 
   return (
-    <div className="space-y-4">
-      <div className="flex items-center justify-between">
-        <h2 className="font-heading text-lg font-extrabold tracking-tight">Tryouts</h2>
-        <p className="text-xs text-muted-foreground">
-          {rows.length} candidatos · limite de rank OWC #{RANK_CAP.toLocaleString()}
-        </p>
-      </div>
+    <div className="space-y-8">
+      <AdminTryoutYears api={api} />
+      <div className="space-y-4">
+        <div className="flex items-center justify-between">
+          <h2 className="font-heading text-lg font-extrabold tracking-tight">Inscritos — 2026</h2>
+          <p className="text-xs text-muted-foreground">
+            {rows.length} candidatos · limite de rank OWC #{RANK_CAP.toLocaleString()}
+          </p>
+        </div>
 
       <div className="overflow-x-auto rounded-2xl border border-border">
         <table className="w-full text-sm">
@@ -171,6 +174,7 @@ export default function AdminTryouts({ api }) {
             )}
           </tbody>
         </table>
+      </div>
       </div>
     </div>
   );

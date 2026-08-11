@@ -1,12 +1,14 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 import OverallGrid from "@/components/results/OverallGrid";
 import MapBreakdown from "@/components/results/MapBreakdown";
 import PlayersList from "@/components/results/PlayersList";
 import SkillsetRankings from "@/components/results/SkillsetRankings";
+import SkillsetResults from "@/components/results/SkillsetResults";
+import ScoreLeaderboard from "@/components/results/ScoreLeaderboard";
 import TryoutRegistrants from "@/components/results/TryoutRegistrants";
-import { TRYOUT_YEARS } from "@/lib/tryouts2025";
+import { base44 } from "@/api/base44Client";
 import { Lock } from "lucide-react";
 
 const TABS = [
@@ -17,7 +19,7 @@ const TABS = [
 ];
 
 function YearCard({ year, selected, onSelect }) {
-  const disabled = !year.available;
+  const disabled = !year.available && year.id !== "2026";
   return (
     <button
       type="button"
@@ -43,9 +45,11 @@ function YearCard({ year, selected, onSelect }) {
         <div className="text-xs font-medium text-primary">
           {selected
             ? "Aberto"
-            : year.kind === "registrants"
+            : year.id === "2026" && !year.available
             ? "Ver inscritos →"
-            : "Ver resultados →"}
+            : year.kind === "skillset" || year.kind === "skillset-static"
+            ? "Ver resultados →"
+            : "Ver classificação →"}
         </div>
       )}
     </button>
@@ -53,8 +57,29 @@ function YearCard({ year, selected, onSelect }) {
 }
 
 export default function Results() {
+  const [husks, setHusks] = useState([]);
   const [selected, setSelected] = useState("2026");
   const [tab, setTab] = useState("overall");
+
+  useEffect(() => {
+    base44.entities.TryoutYear
+      .list("-year", 100)
+      .then((d) => setHusks(Array.isArray(d) ? d : d?.items || []))
+      .catch(() => setHusks([]));
+  }, []);
+
+  const years = [
+    { id: "2025", label: "2025", kind: "skillset-static", available: true },
+    ...husks.map((h) => ({
+      id: String(h.year),
+      label: String(h.year),
+      kind: h.kind,
+      available: !!h.available,
+      husk: h,
+    })),
+  ].sort((a, b) => Number(b.id) - Number(a.id));
+
+  const active = years.find((y) => y.id === selected) || years[0];
 
   return (
     <div className="min-h-screen bg-background text-foreground">
@@ -66,45 +91,66 @@ export default function Results() {
         </p>
 
         <div className="mt-8 grid grid-cols-2 gap-4 sm:max-w-md">
-          {TRYOUT_YEARS.map((y) => (
+          {years.map((y) => (
             <YearCard key={y.id} year={y} selected={selected === y.id} onSelect={setSelected} />
           ))}
         </div>
 
-        {selected === "2025" && (
-          <section className="mt-10">
-            <div className="mb-6 flex flex-wrap gap-2">
-              {TABS.map((t) => (
-                <button
-                  key={t.id}
-                  type="button"
-                  onClick={() => setTab(t.id)}
-                  className={`rounded-full border px-4 py-1.5 text-sm font-medium transition-colors ${
-                    tab === t.id
-                      ? "border-primary bg-primary text-primary-foreground"
-                      : "border-border text-muted-foreground hover:text-foreground"
-                  }`}
-                >
-                  {t.label}
-                </button>
-              ))}
+        <section className="mt-10">
+          {active?.id === "2025" && (
+            <>
+              <div className="mb-6 flex flex-wrap gap-2">
+                {TABS.map((t) => (
+                  <button
+                    key={t.id}
+                    type="button"
+                    onClick={() => setTab(t.id)}
+                    className={`rounded-full border px-4 py-1.5 text-sm font-medium transition-colors ${
+                      tab === t.id
+                        ? "border-primary bg-primary text-primary-foreground"
+                        : "border-border text-muted-foreground hover:text-foreground"
+                    }`}
+                  >
+                    {t.label}
+                  </button>
+                ))}
+              </div>
+              {tab === "overall" && <OverallGrid />}
+              {tab === "maps" && <MapBreakdown />}
+              {tab === "skillsets" && <SkillsetRankings />}
+              {tab === "players" && <PlayersList />}
+            </>
+          )}
+
+          {active?.id === "2026" && !active.available && (
+            <>
+              <h2 className="mb-4 font-heading text-xl font-extrabold tracking-tight">
+                Inscritos — Tryouts 2026
+              </h2>
+              <TryoutRegistrants />
+            </>
+          )}
+
+          {active?.husk && active.available && active.kind === "skillset" && (
+            <SkillsetResults data={active.husk.data} />
+          )}
+
+          {active?.husk && active.available && (active.kind === "score" || active.kind === "custom") && (
+            <>
+              <h2 className="mb-4 font-heading text-xl font-extrabold tracking-tight">
+                Classificação — Tryouts {active.label}
+              </h2>
+              <ScoreLeaderboard data={active.husk.data} />
+            </>
+          )}
+
+          {active?.husk && !active.available && active.id !== "2026" && (
+            <div className="flex flex-col items-center gap-2 rounded-2xl border border-dashed border-border p-12 text-center text-muted-foreground">
+              <Lock className="h-6 w-6 opacity-50" />
+              <p className="text-sm">Resultados de {active.label} ainda não disponíveis.</p>
             </div>
-
-            {tab === "overall" && <OverallGrid />}
-            {tab === "maps" && <MapBreakdown />}
-            {tab === "skillsets" && <SkillsetRankings />}
-            {tab === "players" && <PlayersList />}
-          </section>
-        )}
-
-        {selected === "2026" && (
-          <section className="mt-10">
-            <h2 className="mb-4 font-heading text-xl font-extrabold tracking-tight">
-              Inscritos — Tryouts 2026
-            </h2>
-            <TryoutRegistrants />
-          </section>
-        )}
+          )}
+        </section>
       </main>
       <Footer />
     </div>
