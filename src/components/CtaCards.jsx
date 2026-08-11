@@ -15,7 +15,7 @@ const CARDS = [
     href: "https://osu.ppy.sh/wiki/en/Tournaments",
     cta: "Abrir a wiki",
     image:
-      "https://media.base44.com/images/public/6a79dd2a1babbe1d0de5a7cd/6812fad6a_generated_image.png",
+      "https://media.base44.com/images/public/6a79dd2a1babbe1d0de5a7cd/525effe4d_68747470733a2f2f6f73752e7070792e73682f77696b692f696d616765732f7368617265642f6e6577732f323032352d31312d32392d6f73752d776f726c642d6375702d323032352d7175617274657266696e616c732d72656361702f62616e6e65722e6a7067.jpg",
   },
 ];
 
