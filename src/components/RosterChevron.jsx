@@ -1,7 +1,7 @@
 import { Image } from "@/components/ui/image";
 import { Users } from "lucide-react";
 
-export default function RosterChevron({ year, side, count, banner, onOpen }) {
+export default function RosterChevron({ label, side, count, banner, onOpen }) {
   const clipPath =
     side === "left"
       ? "polygon(0 0, 100% 0, calc(100% - 44px) 100%, 0 100%)"
@@ -40,7 +40,7 @@ export default function RosterChevron({ year, side, count, banner, onOpen }) {
           }`}
         />
 
-        {/* year label */}
+        {/* label */}
         <div
           className={`relative z-10 flex h-full items-center gap-3 px-8 ${
             side === "left" ? "justify-start pl-10" : "justify-end pr-10"
@@ -48,7 +48,7 @@ export default function RosterChevron({ year, side, count, banner, onOpen }) {
         >
           <div className={`whitespace-nowrap ${side === "left" ? "text-left" : "text-right"}`}>
             <div className="font-heading text-4xl font-extrabold leading-none tracking-tight text-foreground/95 drop-shadow-[0_2px_10px_rgba(0,0,0,0.5)] sm:text-5xl">
-              {year}
+              {label}
             </div>
             <div className="mt-1.5 inline-flex items-center gap-1.5 text-[11px] font-medium text-muted-foreground">
               <Users className="h-3 w-3" /> {count} {count === 1 ? "jogador" : "jogadores"}
