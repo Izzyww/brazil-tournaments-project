@@ -6,6 +6,10 @@
       "type": "integer",
       "description": "Tournament year"
     },
+    "edition": {
+      "type": "string",
+      "description": "OWC edition id this roster belongs to, e.g. '1', '2', '3', '2013' ... '2025'"
+    },
     "username": {
       "type": "string",
       "description": "Player username"
@@ -17,7 +21,11 @@
     },
     "global_rank": {
       "type": "integer",
-      "description": "Global rank at the time of the tournament"
+      "description": "Current global rank"
+    },
+    "country_rank": {
+      "type": "integer",
+      "description": "Current national (BR) rank"
     }
   },
   "required": [
