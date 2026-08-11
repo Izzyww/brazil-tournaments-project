@@ -1,11 +1,12 @@
 import { Link } from "react-router-dom";
-import { MousePointer2 } from "lucide-react";
 
 export default function HoverLink({ to, href, external, onClick, children, className = "" }) {
   const content = (
-    <span className="inline-flex items-center gap-1.5">
-      <MousePointer2 className="h-3.5 w-3.5 -translate-x-1 opacity-0 transition-all duration-200 ease-out group-hover:translate-x-0 group-hover:opacity-100" />
-      <span className="transition-transform duration-200 ease-out group-hover:translate-x-0.5">{children}</span>
+    <span className="relative inline-flex items-center rounded-md px-2 py-0.5">
+      <span className="absolute inset-0 origin-left scale-x-0 rounded-md bg-secondary opacity-0 transition-all duration-200 ease-out group-hover:scale-x-100 group-hover:opacity-100" />
+      <span className="relative transition-transform duration-200 ease-out group-hover:translate-x-0.5">
+        {children}
+      </span>
     </span>
   );
   const cls = `group ${className}`;
