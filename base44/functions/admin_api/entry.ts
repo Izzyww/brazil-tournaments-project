@@ -69,7 +69,6 @@ export default async function (req) {
     if (action === "addRoster") {
       const row = await base44.asServiceRole.entities.RosterPlayer.create({
         year: Number(body.year),
-        edition: body.edition || String(body.year),
         username: body.username,
         avatar_url: body.avatar_url || null,
         global_rank: body.global_rank != null ? Number(body.global_rank) : null,

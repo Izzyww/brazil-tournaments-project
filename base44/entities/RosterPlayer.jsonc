@@ -6,10 +6,6 @@
       "type": "integer",
       "description": "Tournament year"
     },
-    "edition": {
-      "type": "string",
-      "description": "OWC edition id this roster belongs to, e.g. '1', '2', '3', '2013' ... '2025'"
-    },
     "username": {
       "type": "string",
       "description": "Player username"
