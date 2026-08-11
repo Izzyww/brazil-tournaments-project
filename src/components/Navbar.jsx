@@ -10,10 +10,10 @@ import { Image } from "@/components/ui/image";
 
 const links = [
   { label: "Início", to: "/" },
+  { label: "Tryouts", to: "/results" },
   { label: "Notícias", to: "/news" },
   { label: "Histórico", to: "/history" },
   { label: "Rosters", to: "/rosters" },
-  { label: "Tryouts", to: "/results" },
 ];
 
 export default function Navbar() {
@@ -53,7 +53,7 @@ export default function Navbar() {
             rel="noopener noreferrer"
             aria-label="Servidor do Discord"
             title="Servidor do Discord"
-            className="rounded-md p-2 text-muted-foreground transition-colors hover:text-[#5865F2]"
+            className="rounded-md p-2 text-muted-foreground transition-colors hover:text-[#9095c9]"
           >
             <DiscordIcon className="h-5 w-5" />
           </a>

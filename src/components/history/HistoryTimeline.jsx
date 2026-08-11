@@ -51,12 +51,12 @@ export default function HistoryTimeline({ editions, playersByEdition, standings 
                 {chips.length > 0 && (
                   <div className="mt-3 flex flex-wrap gap-1.5">
                     {chips.map((p) => (
-                      <span key={p.id || p.username} className="rounded-full border border-border bg-secondary px-2 py-0.5 text-xs">
+                      <span key={p.id || p.username} className="rounded-full border border-border bg-secondary px-2.5 py-0.5 text-xs">
                         {p.username}
                       </span>
                     ))}
                     {more > 0 && (
-                      <span className="rounded-full border border-border px-2 py-0.5 text-xs text-muted-foreground">+{more}</span>
+                      <span className="rounded-full border border-border px-2.5 py-0.5 text-xs text-muted-foreground">+{more}</span>
                     )}
                   </div>
                 )}

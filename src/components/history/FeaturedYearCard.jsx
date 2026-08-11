@@ -33,21 +33,23 @@ export default function FeaturedYearCard({ edition, players }) {
           <div className="mt-2 font-heading text-6xl font-extrabold leading-none tracking-tight drop-shadow-[0_2px_10px_rgba(0,0,0,0.5)] sm:text-7xl">
             {edition.label}
           </div>
-          {standing && (
-            <div className="mt-3 inline-flex items-center gap-2 rounded-full border border-border bg-background/60 px-3 py-1 text-xs font-medium backdrop-blur">
-              <span className="text-muted-foreground">{standing.stage}</span>
-              <span className="font-heading font-bold text-primary">· {standing.standing}</span>
+          <div className="mt-3 flex flex-wrap items-center gap-3">
+            {standing && (
+              <div className="inline-flex items-center gap-2 rounded-full border border-border bg-background/60 px-3 py-1 text-xs font-medium backdrop-blur">
+                <span className="text-muted-foreground">{standing.stage}</span>
+                <span className="font-heading font-bold text-primary">· {standing.standing}</span>
+              </div>
+            )}
+            <div className="inline-flex items-center gap-1.5 text-xs text-muted-foreground">
+              <Users className="h-3.5 w-3.5" />
+              {players.length} {players.length === 1 ? "jogador" : "jogadores"} no elenco
             </div>
-          )}
-          <div className="mt-4 inline-flex items-center gap-1.5 text-xs text-muted-foreground">
-            <Users className="h-3.5 w-3.5" />
-            {players.length} {players.length === 1 ? "jogador" : "jogadores"} no elenco
           </div>
         </div>
 
         <div className="flex flex-col items-start gap-3 md:items-end">
           {shown.length > 0 && (
-            <div className="flex -space-x-2">
+            <div className="flex -space-x-3">
               {shown.map((p) => (
                 <div key={p.id || p.username} className="h-10 w-10 overflow-hidden rounded-full border-2 border-background bg-secondary">
                   {p.avatar_url ? (

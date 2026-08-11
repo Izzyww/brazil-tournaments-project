@@ -2,14 +2,11 @@ import { Link } from "react-router-dom";
 
 export default function HoverLink({ to, href, external, onClick, children, className = "" }) {
   const content = (
-    <span className="relative inline-flex items-center rounded-md px-3 py-1.5">
-      <span className="absolute inset-0 origin-left scale-x-90 rounded-md border border-border bg-secondary opacity-0 transition-all duration-200 ease-out group-hover:scale-x-100 group-hover:opacity-100" />
-      <span className="relative transition-transform duration-200 ease-out group-hover:translate-x-0.5">
-        {children}
-      </span>
+    <span className="inline-flex items-center rounded-md px-3 py-1.5 transition-colors hover:bg-secondary">
+      {children}
     </span>
   );
-  const cls = `group ${className}`;
+  const cls = className;
   if (to) {
     return (
       <Link to={to} onClick={onClick} className={cls}>

@@ -39,11 +39,11 @@ export default function CtaCards() {
           
             <div className="absolute inset-0 bg-background/65" />
             <div className="relative z-10 flex max-w-sm flex-col items-center">
-              <h3 className="font-heading text-2xl font-extrabold tracking-tight sm:text-3xl">
+              <h3 className="font-body text-2xl font-extrabold tracking-tight sm:text-3xl">
                 {c.title}
               </h3>
               <p className="mt-3 text-sm text-muted-foreground">{c.text}</p>
-              <span className="mt-6 inline-flex items-center gap-2 rounded-full bg-primary px-6 py-2.5 text-sm font-semibold text-primary-foreground transition-transform group-hover:scale-105">
+              <span className="mt-6 inline-flex items-center gap-2 rounded-full bg-primary px-6 py-2.5 text-sm font-semibold text-primary-foreground transition-transform hover:scale-105">
                 {c.cta} <ArrowUpRight className="h-4 w-4" />
               </span>
             </div>

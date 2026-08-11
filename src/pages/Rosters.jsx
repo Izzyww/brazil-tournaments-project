@@ -100,9 +100,9 @@ export default function Rosters() {
         </p>
 
         {loading ? (
-          <p className="mt-10 text-muted-foreground">Carregando rosters…</p>
+          <p className="mt-12 text-muted-foreground">Carregando rosters…</p>
         ) : activeEdition ? (
-          <div className="mt-10">
+          <div className="mt-12">
             <RosterBanner
               label={activeEdition.label}
               players={playersFor(activeEdition)}
@@ -119,7 +119,7 @@ export default function Rosters() {
             />
           </div>
         ) : (
-          <div className="mt-8">
+          <div className="mt-12">
             <div className="mb-4 flex flex-wrap items-center gap-2">
               <span className="text-xs font-medium text-muted-foreground">Ordenar:</span>
               {SORTS.map((opt) => (

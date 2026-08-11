@@ -39,7 +39,7 @@ export default function RosterWallCard({ label, count, banner, standing, onOpen 
               <div className="text-[11px] font-medium uppercase tracking-widest text-muted-foreground">
                 {standing.stage}
               </div>
-              <div className="mt-1 font-heading text-xl font-extrabold text-primary sm:text-2xl">
+              <div className="mt-0.5 font-heading text-xl font-extrabold text-primary sm:text-2xl">
                 {standing.standing}
               </div>
             </>
