@@ -1,15 +1,20 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.40';
 
-async function verifyAdmin(base44, accessToken) {
+// Admin privilege is enforced server-side on EVERY call: we re-fetch the live
+// osu! identity from the supplied access token and compare the immutable osu!
+// user id against the hardcoded admin list. A tampered client-side session flag
+// cannot grant access — only the real osu! account 15225729 (Exxotl) passes.
+const ADMIN_OSU_IDS = ["15225729"];
+
+async function verifyAdmin(accessToken) {
   if (!accessToken) return null;
   const meRes = await fetch("https://osu.ppy.sh/api/v2/me", {
     headers: { Authorization: "Bearer " + accessToken, Accept: "application/json" },
   });
   if (!meRes.ok) return null;
   const p = await meRes.json();
-  const admins = await base44.asServiceRole.entities.AdminUser.filter({ username: p.username });
-  if (admins && admins.length > 0) return p.username;
-  return null;
+  if (!ADMIN_OSU_IDS.includes(String(p.id))) return null;
+  return p.username;
 }
 
 export default async function (req) {
@@ -17,7 +22,7 @@ export default async function (req) {
     const body = await req.json().catch(() => ({}));
     const base44 = createClientFromRequest(req);
 
-    const adminUsername = await verifyAdmin(base44, body.access_token);
+    const adminUsername = await verifyAdmin(body.access_token);
     if (!adminUsername) {
       return Response.json({ error: "Unauthorized — not an admin or session expired." }, { status: 401 });
     }
@@ -45,25 +50,6 @@ export default async function (req) {
       if (!body.id) return Response.json({ error: "id required" }, { status: 400 });
       const row = await base44.asServiceRole.entities.TryoutSignup.update(body.id, { hearted: !!body.hearted });
       return Response.json({ ok: true, row });
-    }
-
-    if (action === "listAdmins") {
-      const rows = await base44.asServiceRole.entities.AdminUser.list();
-      return Response.json({ rows });
-    }
-
-    if (action === "addAdmin") {
-      if (!body.username) return Response.json({ error: "username required" }, { status: 400 });
-      const existing = await base44.asServiceRole.entities.AdminUser.filter({ username: body.username });
-      if (existing && existing.length > 0) return Response.json({ ok: true, row: existing[0] });
-      const row = await base44.asServiceRole.entities.AdminUser.create({ username: body.username });
-      return Response.json({ ok: true, row });
-    }
-
-    if (action === "removeAdmin") {
-      if (!body.id) return Response.json({ error: "id required" }, { status: 400 });
-      await base44.asServiceRole.entities.AdminUser.delete(body.id);
-      return Response.json({ ok: true });
     }
 
     if (action === "addRoster") {

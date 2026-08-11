@@ -9,7 +9,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Heart, Trash2, Loader2, ShieldAlert, UserPlus, X, CheckCircle2, XCircle } from "lucide-react";
+import { Heart, Trash2, Loader2, ShieldAlert, CheckCircle2, XCircle } from "lucide-react";
 
 const STATUSES = ["pending", "reviewing", "shortlisted", "accepted", "rejected"];
 const RANK_CAP = 10000;
@@ -49,10 +49,8 @@ function NoAccess({ onLogin, message }) {
 export default function Admin() {
   const { session, beginOsu } = useOsuAuth();
   const [rows, setRows] = useState([]);
-  const [admins, setAdmins] = useState([]);
   const [loading, setLoading] = useState(true);
   const [authed, setAuthed] = useState(false);
-  const [newAdmin, setNewAdmin] = useState("");
 
   const api = (action, payload = {}) =>
     base44.functions.invoke("admin_api", {
@@ -68,9 +66,8 @@ export default function Admin() {
     }
     (async () => {
       try {
-        const [a, ad] = await Promise.all([api("listApplicants"), api("listAdmins")]);
+        const a = await api("listApplicants");
         setRows(a.data.rows || []);
-        setAdmins(ad.data.rows || []);
         setAuthed(true);
       } catch {
         setAuthed(false);
@@ -122,28 +119,6 @@ export default function Admin() {
     setRows((prev) => prev.filter((x) => x.id !== r.id));
     try {
       await api("deleteApplicant", { id: r.id });
-    } catch {
-      /* ignore */
-    }
-  };
-
-  const addAdmin = async (e) => {
-    e.preventDefault();
-    if (!newAdmin.trim()) return;
-    try {
-      await api("addAdmin", { username: newAdmin.trim() });
-      setNewAdmin("");
-      const ad = await api("listAdmins");
-      setAdmins(ad.data.rows || []);
-    } catch {
-      /* ignore */
-    }
-  };
-
-  const removeAdmin = async (a) => {
-    try {
-      await api("removeAdmin", { id: a.id });
-      setAdmins((prev) => prev.filter((x) => x.id !== a.id));
     } catch {
       /* ignore */
     }
@@ -241,42 +216,6 @@ export default function Admin() {
           </table>
         </div>
 
-        <div className="mt-10 rounded-2xl border border-border bg-card/60 p-6">
-          <h2 className="font-heading text-xl font-extrabold">Usuários Admin</h2>
-          <p className="mt-1 text-sm text-muted-foreground">Nomes de usuário do osu! com acesso admin.</p>
-          <form onSubmit={addAdmin} className="mt-4 flex gap-2">
-            <input
-              value={newAdmin}
-              onChange={(e) => setNewAdmin(e.target.value)}
-              placeholder="nome de usuário osu!"
-              className="flex-1 rounded-md border border-input bg-background px-3 py-2 text-sm"
-            />
-            <button
-              type="submit"
-              className="inline-flex items-center gap-1.5 rounded-md bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground"
-            >
-              <UserPlus className="h-4 w-4" /> Adicionar
-            </button>
-          </form>
-          <div className="mt-4 flex flex-wrap gap-2">
-            {admins.map((a) => (
-              <span
-                key={a.id}
-                className="inline-flex items-center gap-1.5 rounded-full border border-border bg-secondary px-3 py-1 text-sm"
-              >
-                {a.username}
-                <button
-                  onClick={() => removeAdmin(a)}
-                  aria-label="Remover admin"
-                  className="text-muted-foreground hover:text-destructive"
-                >
-                  <X className="h-3.5 w-3.5" />
-                </button>
-              </span>
-            ))}
-            {admins.length === 0 && <span className="text-sm text-muted-foreground">Nenhum admin.</span>}
-          </div>
-        </div>
       </div>
     </div>
   );

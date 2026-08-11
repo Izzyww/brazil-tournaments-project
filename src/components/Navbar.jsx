@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
-import { Menu, X, LogIn, LogOut, Shield } from "lucide-react";
+import { Menu, X, LogIn, LogOut, Shield, Trophy } from "lucide-react";
 import PopButton from "@/components/PopButton";
 import HoverLink from "@/components/HoverLink";
 import ThemeToggle from "@/components/ThemeToggle";
@@ -57,6 +57,14 @@ export default function Navbar() {
                 />
               )}
               <span className="text-sm font-medium">{session.username}</span>
+              {session.isOwcPlayer && (
+                <span
+                  className="inline-flex items-center gap-1 rounded-md border border-primary/40 bg-primary/5 px-2 py-1 text-xs font-medium text-primary"
+                  title="Jogador que representou o Brasil na OWC"
+                >
+                  <Trophy className="h-3.5 w-3.5" /> OWC
+                </span>
+              )}
               {session.isAdmin && (
                 <Link
                   to="/admin"

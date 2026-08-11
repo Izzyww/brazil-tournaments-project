@@ -1,8 +1,40 @@
-import { createContext, useContext, useState, useCallback } from "react";
+import { createContext, useContext, useState, useCallback, useEffect } from "react";
 import { base44 } from "@/api/base44Client";
+import { PLAYER_ALIASES } from "@/lib/owcEditions";
 
 const OsuAuthContext = createContext(null);
 const KEY = "browc-osu-session";
+
+// Module-level cache of roster usernames so we only fetch once per session.
+let _rosterUsernames = null;
+async function loadRosterUsernames() {
+  if (_rosterUsernames) return _rosterUsernames;
+  try {
+    const data = await base44.entities.RosterPlayer.list("-year", 500);
+    const list = Array.isArray(data) ? data : data?.items || [];
+    _rosterUsernames = new Set(list.map((p) => (p.username || "").toLowerCase()));
+    return _rosterUsernames;
+  } catch {
+    _rosterUsernames = new Set();
+    return _rosterUsernames;
+  }
+}
+
+// A logged-in user is a former OWC player if their current username appears in
+// any historical roster, or is a known OWC identity in the alias map (covers
+// renamed players we've mapped), or their osu! user id matches a mapped alias.
+function computeIsOwcPlayer(username, osuUserId, rosterSet) {
+  const u = (username || "").toLowerCase();
+  if (!u) return false;
+  if (rosterSet.has(u)) return true;
+  if (PLAYER_ALIASES[u]) return true;
+  if (osuUserId) {
+    for (const v of Object.values(PLAYER_ALIASES)) {
+      if (v.user_id && String(v.user_id) === String(osuUserId)) return true;
+    }
+  }
+  return false;
+}
 
 export function OsuAuthProvider({ children }) {
   const [session, setSessionState] = useState(() => {
@@ -30,6 +62,24 @@ export function OsuAuthProvider({ children }) {
     });
     window.location.href = res.data.authUrl;
   }, []);
+
+  // Enrich the session with isOwcPlayer once a user is logged in.
+  useEffect(() => {
+    if (!session?.username || session.isOwcPlayer !== undefined) return;
+    let cancelled = false;
+    loadRosterUsernames().then((rosterSet) => {
+      if (cancelled) return;
+      const isOwcPlayer = computeIsOwcPlayer(
+        session.username,
+        session.osu_user_id,
+        rosterSet
+      );
+      setSession({ ...session, isOwcPlayer });
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [session, setSession]);
 
   return (
     <OsuAuthContext.Provider value={{ session, setSession, logout, beginOsu }}>

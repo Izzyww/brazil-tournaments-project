@@ -42,10 +42,16 @@ export default function Signup() {
       .then((res) => {
         const { profile, isAdmin, signup: sg, access_token } = res.data;
         setSession({
+          osu_user_id: profile.osu_user_id,
           username: profile.username,
           avatar_url: profile.avatar_url,
           global_rank: profile.global_rank,
+          country_rank: profile.country_rank,
+          pp: profile.pp,
+          accuracy: profile.accuracy,
+          play_count: profile.play_count,
           country_code: profile.country_code,
+          playstyle: profile.playstyle,
           isAdmin,
           access_token,
         });

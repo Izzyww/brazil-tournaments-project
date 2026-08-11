@@ -66,10 +66,12 @@ export default async function (req) {
       const stats = p.statistics || {};
       const base44 = createClientFromRequest(req);
 
-      const admins = await base44.asServiceRole.entities.AdminUser.filter({
-        username: p.username,
-      });
-      const isAdmin = !!(admins && admins.length > 0);
+      // Admin privilege is granted strictly by the authenticated osu! user id
+      // (the immutable id returned by osu's own /me endpoint — the verified OAuth
+      // identity), never by nickname or any client-supplied value. To add another
+      // admin, add their osu! user id here. This is the single source of truth.
+      const ADMIN_OSU_IDS = ["15225729"];
+      const isAdmin = ADMIN_OSU_IDS.includes(String(p.id));
 
       let signup = null;
       if (body.createSignup) {
@@ -103,7 +105,9 @@ export default async function (req) {
           country_rank: stats.country_rank ?? null,
           pp: stats.pp ?? null,
           accuracy: stats.hit_accuracy ?? null,
+          play_count: stats.play_count ?? null,
           country_code: p.country && p.country.code ? p.country.code : null,
+          playstyle: Array.isArray(p.playstyle) ? p.playstyle : [],
         },
         isAdmin,
         signup,
