@@ -1,5 +1,4 @@
 import { Link } from "react-router-dom";
-import { Circle } from "lucide-react";
 import HoverLink from "@/components/HoverLink";
 
 function FooterCol({ title, links }) {
@@ -31,7 +30,10 @@ export default function Footer() {
         <div className="flex flex-col items-start justify-between gap-8 md:flex-row">
           <div className="max-w-xs">
             <Link to="/" className="flex items-center gap-2 font-heading text-lg font-extrabold">
-              <Circle className="h-3 w-3 fill-primary text-primary" /> BR <span className="text-primary">OWC</span>
+              <span className="flex h-6 w-6 items-center justify-center rounded-full bg-primary/10 ring-1 ring-primary/30">
+                <span className="h-2 w-2 rounded-full bg-primary" />
+              </span>
+              <span className="text-primary">osu!</span> world cup tryouts
             </Link>
             <p className="mt-3 text-sm text-muted-foreground">
               O hub da equipe de osu! World Cup do Brasil — histórico, destaques e tryouts.
