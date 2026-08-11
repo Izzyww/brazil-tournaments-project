@@ -47,7 +47,7 @@ export const FEATURED_EDITION_ID = "2020";
 // Known username aliases: a player's old name maps to their current identity so
 // historical rosters keep the old name while links/counts resolve to one person.
 export const PLAYER_ALIASES = {
-  "my angelsim": { canonical: "coreanmaluco", user_id: "18289194" },
+  "my angelsim": { canonical: "coreanmaluco", user_id: "3149577" },
 };
 
 export const aliasFor = (username) => PLAYER_ALIASES[(username || "").toLowerCase()];
