@@ -122,3 +122,42 @@ const PLAYER_INDEX = OVERALL_2025.reduce((acc, p) => {
 }, {});
 
 export const playerByName = (name) => PLAYER_INDEX[name];
+
+// --- Skillset rankings (2025: mappool organized by skillset) ---
+// Derived from per-map placements: #1 = 3 pts, #2 = 2 pts, #3 = 1 pt.
+// Ties broken by total raw score across that skillset's maps.
+const PLACE_POINTS = [3, 2, 1];
+
+export const SKILLSET_RANKINGS_2025 = MAP_CATEGORIES_2025.map((cat) => {
+  const tally = {};
+  cat.maps.forEach((m) => {
+    m.top.forEach((entry, i) => {
+      const [name, score] = entry;
+      if (!tally[name]) tally[name] = { points: 0, score: 0 };
+      tally[name].points += PLACE_POINTS[i];
+      tally[name].score += score;
+    });
+  });
+  const rankings = Object.entries(tally)
+    .map(([name, v]) => ({ name, points: v.points, score: v.score }))
+    .sort((a, b) => b.points - a.points || b.score - a.score);
+  rankings.forEach((r, i) => { r.rank = i + 1; });
+  return { cat: cat.cat, label: cat.label, rankings };
+});
+
+// Each player's top 3 best skillsets (by rank, then points).
+export const PLAYER_TOP_SKILLSETS_2025 = (() => {
+  const byPlayer = {};
+  OVERALL_2025.forEach((p) => { byPlayer[p.name] = []; });
+  SKILLSET_RANKINGS_2025.forEach((sk) => {
+    sk.rankings.forEach((r) => {
+      if (byPlayer[r.name]) byPlayer[r.name].push({ skillset: sk.label, cat: sk.cat, rank: r.rank, points: r.points });
+    });
+  });
+  const result = {};
+  Object.entries(byPlayer).forEach(([name, list]) => {
+    list.sort((a, b) => a.rank - b.rank || b.points - a.points);
+    result[name] = list.slice(0, 3);
+  });
+  return result;
+})();

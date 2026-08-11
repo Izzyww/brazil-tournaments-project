@@ -4,12 +4,14 @@ import Footer from "@/components/Footer";
 import OverallLeaderboard from "@/components/results/OverallLeaderboard";
 import MapBreakdown from "@/components/results/MapBreakdown";
 import PlayersList from "@/components/results/PlayersList";
+import SkillsetRankings from "@/components/results/SkillsetRankings";
 import { TRYOUT_YEARS } from "@/lib/tryouts2025";
 import { Lock } from "lucide-react";
 
 const TABS = [
   { id: "overall", label: "Classificação Geral" },
   { id: "maps", label: "Por Mapa" },
+  { id: "skillsets", label: "Skillsets" },
   { id: "players", label: "Jogadores" },
 ];
 
@@ -85,6 +87,7 @@ export default function Results() {
 
             {tab === "overall" && <OverallLeaderboard />}
             {tab === "maps" && <MapBreakdown />}
+            {tab === "skillsets" && <SkillsetRankings />}
             {tab === "players" && <PlayersList />}
           </section>
         )}
