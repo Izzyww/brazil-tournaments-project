@@ -30,7 +30,7 @@ export default function Footer() {
         <div className="flex flex-col items-start justify-between gap-8 md:flex-row">
           <div className="max-w-xs">
             <Link to="/" className="font-heading text-lg font-extrabold">
-              <span className="text-primary">osu!</span> world cup <span className="text-muted-foreground">—</span> BRAZIL
+              <span style={{ color: "#ff66aa" }}>osu!</span> world cup <span className="text-muted-foreground">—</span> BRAZIL
             </Link>
             <p className="mt-3 text-sm text-muted-foreground">
               O hub da equipe de osu! World Cup do Brasil — histórico, destaques e tryouts.
