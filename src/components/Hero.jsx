@@ -25,7 +25,7 @@ export default function Hero() {
 
       <div className="relative z-10 mx-auto flex min-h-[86vh] max-w-7xl flex-col items-center justify-center px-4 py-24 text-center">
         <span className="mb-5 inline-flex items-center gap-2 rounded-full border border-border bg-card/50 px-4 py-1.5 text-xs font-medium text-muted-foreground backdrop-blur">
-          <Trophy className="h-3.5 w-3.5 text-primary" /> osu! World Cup — Team Brazil
+          <Trophy className="h-3.5 w-3.5 text-primary" /> osu! World Cup — Brasil
         </span>
         <h1 className="font-heading text-5xl font-extrabold leading-[1.05] tracking-tight sm:text-7xl md:text-8xl">
           <span className="whitespace-nowrap">osu! world cup 2026</span>
@@ -38,13 +38,13 @@ export default function Hero() {
         </p>
         <div className="mt-9 flex flex-col items-center gap-3 sm:flex-row">
           <PopButton to="/signup" size="lg" className="px-8 text-base">
-            Register for Tryouts
+            Inscreva-se para as Tryouts
           </PopButton>
           <a
             href="#highlights"
             className="inline-flex items-center gap-2 rounded-md px-4 py-2 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground">
             
-            Watch highlights <ArrowDown className="h-4 w-4" />
+            Ver destaques <ArrowDown className="h-4 w-4" />
           </a>
         </div>
       </div>

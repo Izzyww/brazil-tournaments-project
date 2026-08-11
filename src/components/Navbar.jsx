@@ -7,9 +7,9 @@ import { useOsuAuth } from "@/lib/osuAuth";
 import { Image } from "@/components/ui/image";
 
 const links = [
-  { label: "Home", href: "#top" },
-  { label: "Highlights", href: "#highlights" },
-  { label: "History", href: "#history" },
+  { label: "Início", href: "#top" },
+  { label: "Destaques", href: "#highlights" },
+  { label: "Histórico", href: "#history" },
   { label: "Rosters", to: "/rosters" },
 ];
 
@@ -19,7 +19,7 @@ export default function Navbar() {
 
   const login = () =>
     beginOsu("login").catch((e) =>
-      alert(e?.response?.data?.error || "Could not start osu! login")
+      alert(e?.response?.data?.error || "Não foi possível iniciar o login no osu!")
     );
 
   return (
@@ -83,7 +83,7 @@ export default function Navbar() {
               )}
               <button
                 onClick={logout}
-                aria-label="Log out"
+                aria-label="Sair"
                 className="rounded-md p-1.5 text-muted-foreground hover:text-foreground"
               >
                 <LogOut className="h-4 w-4" />
@@ -94,11 +94,11 @@ export default function Navbar() {
               onClick={login}
               className="hidden items-center gap-1.5 rounded-md border border-border px-3 py-1.5 text-sm font-medium hover:bg-secondary sm:inline-flex"
             >
-              <LogIn className="h-4 w-4" /> Log in
+              <LogIn className="h-4 w-4" /> Entrar
             </button>
           )}
           <PopButton to="/signup" variant="default" size="sm" className="hidden sm:inline-flex">
-            Sign Up
+            Inscreva-se
           </PopButton>
           <button
             className="rounded-md p-2 text-muted-foreground md:hidden"
@@ -141,9 +141,9 @@ export default function Navbar() {
                   logout();
                 }}
                 className="py-2 text-left text-sm font-medium text-muted-foreground"
-              >
-                Log out
-              </button>
+                >
+                Sair
+                </button>
             ) : (
               <button
                 onClick={() => {
@@ -152,11 +152,11 @@ export default function Navbar() {
                 }}
                 className="py-2 text-left text-sm font-medium text-muted-foreground"
               >
-                Log in with osu!
+                Entrar com osu!
               </button>
             )}
             <PopButton to="/signup" className="mt-2 w-full">
-              Sign Up for Tryouts
+              Inscreva-se para as Tryouts
             </PopButton>
           </nav>
         </div>

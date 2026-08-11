@@ -41,23 +41,23 @@ export default function Footer() {
               <Circle className="h-3 w-3 fill-primary text-primary" /> BR <span className="text-primary">OWC</span>
             </Link>
             <p className="mt-3 text-sm text-muted-foreground">
-              The hub for Brazil's osu! World Cup team — history, highlights, and tryouts.
+              O hub da equipe de osu! World Cup do Brasil — histórico, destaques e tryouts.
             </p>
           </div>
           <div className="grid grid-cols-2 gap-8 sm:grid-cols-3">
             <FooterCol
-              title="Explore"
+              title="Explorar"
               links={[
-                { label: "Highlights", href: "#highlights" },
-                { label: "History", href: "#history" },
-                { label: "Stats", href: "#stats" },
+                { label: "Destaques", href: "#highlights" },
+                { label: "Histórico", href: "#history" },
+                { label: "Estatísticas", href: "#stats" },
                 { label: "Rosters", to: "/rosters" },
               ]}
             />
             <FooterCol
-              title="Team"
+              title="Equipe"
               links={[
-                { label: "Sign Up", to: "/signup" },
+                { label: "Inscreva-se", to: "/signup" },
                 { label: "Admin", to: "/admin" },
               ]}
             />
@@ -71,7 +71,7 @@ export default function Footer() {
           </div>
         </div>
         <div className="mt-10 border-t border-border pt-6 text-xs text-muted-foreground">
-          © {new Date().getFullYear()} Brazil osu! World Cup. Fan-made portal. osu! is a trademark of ppy Pty Ltd.
+          © {new Date().getFullYear()} Brazil osu! World Cup. Portal feito por fãs. osu! é uma marca de ppy Pty Ltd.
         </div>
       </div>
     </footer>

@@ -21,14 +21,14 @@ function CTASection() {
       <div className="relative overflow-hidden rounded-3xl border border-border bg-card/60 p-10 text-center backdrop-blur-md sm:p-16">
         <div className="absolute inset-0 -z-10 bg-[radial-gradient(ellipse_at_center,hsl(var(--accent)/0.15),transparent_65%)]" />
         <h2 className="font-heading text-3xl font-extrabold tracking-tight sm:text-4xl">
-          Think you have what it takes?
+          Acha que tem o que é preciso?
         </h2>
         <p className="mx-auto mt-3 max-w-xl text-muted-foreground">
-          Sign in with osu!, sync your stats in one click, and throw your name into the hat for Team Brazil.
+          Entre com osu!, sincronize suas estatísticas em um clique e lance seu nome para a Team Brazil.
         </p>
         <div className="mt-7 flex justify-center">
           <PopButton to="/signup" size="lg" className="px-8">
-            Sign Up for Tryouts
+            Inscreva-se para as Tryouts
           </PopButton>
         </div>
       </div>
@@ -47,10 +47,10 @@ export default function Home() {
   }, []);
 
   const stats = [
-    { label: "Best Result", value: "2nd Place", sub: "OWC 2020" },
-    { label: "World Cups", value: String(years.length || "—"), sub: "on record" },
-    { label: "Deepest Run", value: "Grand Finals", sub: "Losers Bracket, 2020" },
-    { label: "Tryouts", value: "Open", sub: "Sign up now" },
+    { label: "Melhor Resultado", value: "2nd Place", sub: "OWC 2020" },
+    { label: "World Cups", value: String(years.length || "—"), sub: "registradas" },
+    { label: "Melhor Campanha", value: "Grand Finals", sub: "Losers Bracket, 2020" },
+    { label: "Tryouts", value: "Abertas", sub: "Inscreva-se agora" },
   ];
 
   return (

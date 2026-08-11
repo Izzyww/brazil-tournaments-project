@@ -64,7 +64,7 @@ export default function Signup() {
         }
       })
       .catch((e) => {
-        setError(e?.response?.data?.error || e?.message || "Failed to sync your osu! profile.");
+        setError(e?.response?.data?.error || e?.message || "Falha ao sincronizar seu perfil do osu!.");
         setStage("error");
         window.history.replaceState({}, "", "/signup");
       });
@@ -76,7 +76,7 @@ export default function Signup() {
     try {
       await beginOsu("signup");
     } catch (e) {
-      setError(e?.response?.data?.error || "Could not start osu! sign-in.");
+      setError(e?.response?.data?.error || "Não foi possível iniciar o login no osu!.");
       setStage("error");
     }
   };
@@ -95,11 +95,11 @@ export default function Signup() {
               osu! World Cup Tryouts
             </span>
             <h1 className="mt-6 font-heading text-4xl font-extrabold tracking-tight sm:text-5xl">
-              Sign up for Team Brazil
+              Inscreva-se para a Team Brazil
             </h1>
             <p className="mx-auto mt-4 max-w-lg text-muted-foreground">
-              Authenticate with your osu! account and we'll pull your profile automatically — username,
-              avatar, global rank, PP, and accuracy. One click and you're registered.
+              Autentique com sua conta osu! e puxaremos seu perfil automaticamente — nome de usuário,
+              avatar, global rank, PP e precisão. Um clique e você está inscrito.
             </p>
             <div className="mt-8 flex justify-center">
               <PopButton onClick={startSignup} size="lg" className="gap-2 px-8">
@@ -107,11 +107,11 @@ export default function Signup() {
                   <span className="absolute inset-0 rounded-full border-2 border-primary-foreground/70" />
                   <span className="h-2 w-2 rounded-full bg-primary-foreground" />
                 </span>
-                Sign in with osu!
+                Entrar com osu!
               </PopButton>
             </div>
             <p className="mt-4 text-xs text-muted-foreground">
-              We only read your public profile. No password, no DMs, no spam.
+              Lemos apenas seu perfil público. Sem senha, sem DMs, sem spam.
             </p>
           </div>
         )}
@@ -119,14 +119,14 @@ export default function Signup() {
         {stage === "authing" && (
           <div className="rounded-3xl border border-border bg-card/60 p-12 text-center backdrop-blur-md">
             <Loader2 className="mx-auto h-8 w-8 animate-spin text-primary" />
-            <p className="mt-4 text-muted-foreground">Redirecting to osu!…</p>
+            <p className="mt-4 text-muted-foreground">Redirecionando para o osu!…</p>
           </div>
         )}
 
         {stage === "fetching" && (
           <div className="rounded-3xl border border-border bg-card/60 p-12 text-center backdrop-blur-md">
             <Loader2 className="mx-auto h-8 w-8 animate-spin text-primary" />
-            <p className="mt-4 text-muted-foreground">Syncing your osu! profile…</p>
+            <p className="mt-4 text-muted-foreground">Sincronizando seu perfil do osu!…</p>
           </div>
         )}
 
@@ -134,7 +134,7 @@ export default function Signup() {
           <div className="rounded-3xl border border-accent/40 bg-card/60 p-8 backdrop-blur-md sm:p-12">
             <div className="flex items-center gap-2 text-accent">
               <CheckCircle2 className="h-5 w-5" />
-              <span className="font-semibold">Profile synced — you're registered!</span>
+              <span className="font-semibold">Perfil sincronizado — você está inscrito!</span>
             </div>
             <div className="mt-6 flex items-center gap-4">
               {signup.avatar_url && (
@@ -157,13 +157,13 @@ export default function Signup() {
               <Stat label="Country Rank" value={signup.country_rank ? `#${signup.country_rank}` : "—"} />
               <Stat label="PP" value={signup.pp != null ? Math.round(signup.pp).toString() : "—"} />
               <Stat
-                label="Accuracy"
+                label="Precisão"
                 value={signup.accuracy != null ? `${Number(signup.accuracy).toFixed(2)}%` : "—"}
               />
             </div>
             <div className="mt-6 rounded-xl border border-border bg-secondary/40 p-4 text-sm text-muted-foreground">
-              <span className="font-semibold text-foreground">Status: Pending review.</span> The coaching
-              staff will evaluate your profile. You're registered for Team Brazil tryouts — boa sorte!
+              <span className="font-semibold text-foreground">Status: Em análise.</span> A comissão
+              técnica avaliará seu perfil. Você está inscrito para as tryouts da Team Brazil — boa sorte!
             </div>
           </div>
         )}
@@ -171,11 +171,11 @@ export default function Signup() {
         {stage === "error" && (
           <div className="rounded-3xl border border-destructive/40 bg-card/60 p-8 text-center backdrop-blur-md sm:p-12">
             <AlertCircle className="mx-auto h-8 w-8 text-destructive" />
-            <p className="mt-4 font-medium">Something went wrong</p>
+            <p className="mt-4 font-medium">Algo deu errado</p>
             <p className="mt-1 text-sm text-muted-foreground">{error}</p>
             <div className="mt-6 flex justify-center">
               <PopButton variant="outline" onClick={() => setStage("idle")}>
-                Try again
+                Tentar novamente
               </PopButton>
             </div>
           </div>

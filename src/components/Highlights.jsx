@@ -5,8 +5,8 @@ export default function Highlights({ clips }) {
   return (
     <section id="highlights" className="mx-auto max-w-7xl px-4 py-16 sm:px-6">
       <div className="mb-8">
-        <h2 className="font-heading text-3xl font-extrabold tracking-tight sm:text-4xl">Hall of Rhythm</h2>
-        <p className="mt-2 text-muted-foreground">Relive Brazil's finest moments on the world stage.</p>
+        <h2 className="font-heading text-3xl font-extrabold tracking-tight sm:text-4xl">Hall do Ritmo</h2>
+        <p className="mt-2 text-muted-foreground">Reviva os melhores momentos do Brasil no palco mundial.</p>
       </div>
 
       {main && (

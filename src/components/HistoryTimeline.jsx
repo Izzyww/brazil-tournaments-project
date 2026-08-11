@@ -10,8 +10,8 @@ export default function HistoryTimeline({ years }) {
   if (!years || years.length === 0) {
     return (
       <section id="history" className="mx-auto max-w-7xl px-4 py-16 sm:px-6">
-        <h2 className="font-heading text-3xl font-extrabold tracking-tight sm:text-4xl">Timeline of Conquest</h2>
-        <p className="mt-4 text-muted-foreground">Loading tournament history…</p>
+        <h2 className="font-heading text-3xl font-extrabold tracking-tight sm:text-4xl">Linha do Tempo</h2>
+        <p className="mt-4 text-muted-foreground">Carregando histórico de torneios…</p>
       </section>
     );
   }
@@ -21,8 +21,8 @@ export default function HistoryTimeline({ years }) {
   return (
     <section id="history" className="mx-auto max-w-7xl px-4 py-16 sm:px-6">
       <div className="mb-8">
-        <h2 className="font-heading text-3xl font-extrabold tracking-tight sm:text-4xl">Timeline of Conquest</h2>
-        <p className="mt-2 text-muted-foreground">Every World Cup, every roster, every run.</p>
+        <h2 className="font-heading text-3xl font-extrabold tracking-tight sm:text-4xl">Linha do Tempo</h2>
+        <p className="mt-2 text-muted-foreground">Cada World Cup, cada roster, cada campanha.</p>
       </div>
       <div className="flex snap-x snap-mandatory gap-5 overflow-x-auto pb-4">
         {sorted.map((y) => (
@@ -66,7 +66,7 @@ export default function HistoryTimeline({ years }) {
                 rel="noreferrer"
                 className="mt-4 inline-block text-xs font-medium text-primary hover:underline"
               >
-                Watch recap →
+                Ver recap →
               </a>
             )}
           </div>

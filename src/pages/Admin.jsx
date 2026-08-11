@@ -23,7 +23,7 @@ function EligibilityBadge({ rank }) {
       }`}
     >
       {eligible ? <CheckCircle2 className="h-3 w-3" /> : <XCircle className="h-3 w-3" />}
-      {eligible ? "Eligible" : "Ineligible"}
+      {eligible ? "Elegível" : "Inelegível"}
     </span>
   );
 }
@@ -32,15 +32,15 @@ function NoAccess({ onLogin, message }) {
   return (
     <div className="flex min-h-screen flex-col items-center justify-center gap-4 px-4 text-center">
       <ShieldAlert className="h-10 w-10 text-primary" />
-      <h1 className="font-heading text-2xl font-extrabold">Admins only</h1>
+      <h1 className="font-heading text-2xl font-extrabold">Apenas admins</h1>
       <p className="max-w-sm text-muted-foreground">
-        {message || "Log in with an admin osu! account to manage applicants."}
+        {message || "Entre com uma conta admin do osu! para gerenciar os candidatos."}
       </p>
       <button
         onClick={onLogin}
         className="rounded-md bg-primary px-5 py-2 text-sm font-semibold text-primary-foreground"
       >
-        Log in with osu!
+        Entrar com osu!
       </button>
     </div>
   );
@@ -94,7 +94,7 @@ export default function Admin() {
     return (
       <NoAccess
         onLogin={() => beginOsu("login").catch(() => {})}
-        message="Your osu! session expired. Please log in again."
+        message="Sua sessão do osu! expirou. Por favor, entre novamente."
       />
     );
   }
@@ -118,7 +118,7 @@ export default function Admin() {
   };
 
   const deleteApplicant = async (r) => {
-    if (!window.confirm(`Remove ${r.username} from applicants?`)) return;
+    if (!window.confirm(`Remover ${r.username} dos candidatos?`)) return;
     setRows((prev) => prev.filter((x) => x.id !== r.id));
     try {
       await api("deleteApplicant", { id: r.id });
@@ -152,9 +152,9 @@ export default function Admin() {
   return (
     <div className="min-h-screen bg-background text-foreground">
       <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6">
-        <h1 className="font-heading text-3xl font-extrabold tracking-tight">Command Center</h1>
+        <h1 className="font-heading text-3xl font-extrabold tracking-tight">Central de Comando</h1>
         <p className="mt-1 text-muted-foreground">
-          {rows.length} tryout applicants · OWC rank cap #{RANK_CAP.toLocaleString()}
+          {rows.length} candidatos às tryouts · limite de rank OWC #{RANK_CAP.toLocaleString()}
         </p>
 
         <div className="mt-6 overflow-x-auto rounded-2xl border border-border">
@@ -162,11 +162,11 @@ export default function Admin() {
             <thead className="bg-secondary/50 text-left text-xs uppercase tracking-wide text-muted-foreground">
               <tr>
                 <th className="p-3"></th>
-                <th className="p-3">Player</th>
+                <th className="p-3">Jogador</th>
                 <th className="p-3">Rank</th>
                 <th className="p-3">PP</th>
-                <th className="p-3">Acc</th>
-                <th className="p-3">Eligibility</th>
+                <th className="p-3">Precisão</th>
+                <th className="p-3">Elegibilidade</th>
                 <th className="p-3">Status</th>
                 <th className="p-3"></th>
               </tr>
@@ -178,7 +178,7 @@ export default function Admin() {
                   className={`border-t border-border transition-colors ${r.hearted ? "bg-accent/5" : ""}`}
                 >
                   <td className="p-3">
-                    <button onClick={() => toggleHeart(r)} aria-label="Shortlist">
+                    <button onClick={() => toggleHeart(r)} aria-label="Favoritar">
                       <Heart
                         className={`h-4 w-4 ${
                           r.hearted ? "fill-accent text-accent" : "text-muted-foreground"
@@ -222,7 +222,7 @@ export default function Admin() {
                   <td className="p-3">
                     <button
                       onClick={() => deleteApplicant(r)}
-                      aria-label="Remove applicant"
+                      aria-label="Remover candidato"
                       className="rounded-md p-1.5 text-muted-foreground hover:text-destructive"
                     >
                       <Trash2 className="h-4 w-4" />
@@ -233,7 +233,7 @@ export default function Admin() {
               {rows.length === 0 && (
                 <tr>
                   <td colSpan={8} className="p-8 text-center text-muted-foreground">
-                    No signups yet.
+                    Nenhuma inscrição ainda.
                   </td>
                 </tr>
               )}
@@ -242,20 +242,20 @@ export default function Admin() {
         </div>
 
         <div className="mt-10 rounded-2xl border border-border bg-card/60 p-6">
-          <h2 className="font-heading text-xl font-extrabold">Admin Users</h2>
-          <p className="mt-1 text-sm text-muted-foreground">osu! usernames with admin access.</p>
+          <h2 className="font-heading text-xl font-extrabold">Usuários Admin</h2>
+          <p className="mt-1 text-sm text-muted-foreground">Nomes de usuário do osu! com acesso admin.</p>
           <form onSubmit={addAdmin} className="mt-4 flex gap-2">
             <input
               value={newAdmin}
               onChange={(e) => setNewAdmin(e.target.value)}
-              placeholder="osu! username"
+              placeholder="nome de usuário osu!"
               className="flex-1 rounded-md border border-input bg-background px-3 py-2 text-sm"
             />
             <button
               type="submit"
               className="inline-flex items-center gap-1.5 rounded-md bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground"
             >
-              <UserPlus className="h-4 w-4" /> Add
+              <UserPlus className="h-4 w-4" /> Adicionar
             </button>
           </form>
           <div className="mt-4 flex flex-wrap gap-2">
@@ -267,14 +267,14 @@ export default function Admin() {
                 {a.username}
                 <button
                   onClick={() => removeAdmin(a)}
-                  aria-label="Remove admin"
+                  aria-label="Remover admin"
                   className="text-muted-foreground hover:text-destructive"
                 >
                   <X className="h-3.5 w-3.5" />
                 </button>
               </span>
             ))}
-            {admins.length === 0 && <span className="text-sm text-muted-foreground">No admins.</span>}
+            {admins.length === 0 && <span className="text-sm text-muted-foreground">Nenhum admin.</span>}
           </div>
         </div>
       </div>
