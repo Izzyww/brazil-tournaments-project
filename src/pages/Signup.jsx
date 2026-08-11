@@ -19,7 +19,7 @@ function Stat({ label, value }) {
 }
 
 export default function Signup() {
-  const { setSession, beginOsu } = useOsuAuth();
+  const { session, setSession, beginOsu } = useOsuAuth();
   const { tryoutsClosed } = useSiteSettings();
   const navigate = useNavigate();
   const [stage, setStage] = useState("idle");
@@ -100,6 +100,17 @@ export default function Signup() {
             </h1>
             <p className="mx-auto mt-4 max-w-lg text-muted-foreground">
               As inscrições para as tryouts da Team Brazil estão fechadas no momento. Volte em breve!
+            </p>
+          </div>
+        ) : session?.alreadyRegistered ? (
+          <div className="rounded-3xl border border-accent/40 bg-card/60 p-8 text-center backdrop-blur-md sm:p-12">
+            <CheckCircle2 className="mx-auto h-8 w-8 text-accent" />
+            <h1 className="mt-4 font-heading text-4xl font-extrabold tracking-tight sm:text-5xl">
+              Você já está inscrito
+            </h1>
+            <p className="mx-auto mt-4 max-w-lg text-muted-foreground">
+              Sua inscrição para as tryouts da Team Brazil já foi registrada. Fique de olho no servidor
+              do Discord para mais atualizações!
             </p>
           </div>
         ) : (

@@ -63,18 +63,27 @@ export function OsuAuthProvider({ children }) {
     window.location.href = res.data.authUrl;
   }, []);
 
-  // Enrich the session with isOwcPlayer once a user is logged in.
+  // Enrich the session with isOwcPlayer and alreadyRegistered once a user is logged in.
   useEffect(() => {
     if (!session?.username || session.isOwcPlayer !== undefined) return;
     let cancelled = false;
-    loadRosterUsernames().then((rosterSet) => {
+    Promise.all([
+      loadRosterUsernames(),
+      session.osu_user_id
+        ? base44.entities.TryoutSignup
+            .filter({ osu_user_id: String(session.osu_user_id) }, "-created_date", 5)
+            .then((d) => (Array.isArray(d) ? d : d?.items || []))
+            .catch(() => [])
+        : [],
+    ]).then(([rosterSet, signups]) => {
       if (cancelled) return;
       const isOwcPlayer = computeIsOwcPlayer(
         session.username,
         session.osu_user_id,
         rosterSet
       );
-      setSession({ ...session, isOwcPlayer });
+      const alreadyRegistered = signups.length > 0;
+      setSession({ ...session, isOwcPlayer, alreadyRegistered });
     });
     return () => {
       cancelled = true;

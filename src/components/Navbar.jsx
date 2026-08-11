@@ -100,11 +100,7 @@ export default function Navbar() {
               <LogIn className="h-4 w-4" /> Entrar
             </button>
           )}
-          {tryoutsClosed ? (
-            <span className="hidden cursor-not-allowed items-center rounded-md border border-border px-3 py-1.5 text-sm font-medium text-muted-foreground sm:inline-flex">
-              Inscrições encerradas
-            </span>
-          ) : (
+          {tryoutsClosed || session?.alreadyRegistered ? null : (
             <PopButton to="/signup" variant="default" size="sm" className="hidden sm:inline-flex">
               Registrar
             </PopButton>
@@ -154,11 +150,7 @@ export default function Navbar() {
                 Entrar com osu!
               </button>
             )}
-            {tryoutsClosed ? (
-              <span className="mt-2 w-full rounded-md border border-border px-3 py-2 text-center text-sm font-medium text-muted-foreground">
-                Inscrições encerradas
-              </span>
-            ) : (
+            {tryoutsClosed || session?.alreadyRegistered ? null : (
               <PopButton to="/signup" className="mt-2 w-full">
                 Registrar para as Tryouts
               </PopButton>
