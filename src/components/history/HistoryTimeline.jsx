@@ -3,7 +3,8 @@ import { Image } from "@/components/ui/image";
 import { Trophy, ArrowRight } from "lucide-react";
 import { STANDINGS } from "@/lib/owcEditions";
 
-export default function HistoryTimeline({ editions, playersByEdition }) {
+export default function HistoryTimeline({ editions, playersByEdition, standings }) {
+  const map = standings || STANDINGS;
   if (!editions || editions.length === 0) {
     return <p className="text-muted-foreground">Carregando linha do tempo…</p>;
   }
@@ -13,7 +14,7 @@ export default function HistoryTimeline({ editions, playersByEdition }) {
       <div className="absolute bottom-2 left-[7px] top-2 w-px bg-border sm:left-[13px]" />
       <div className="space-y-4">
         {editions.map((ed) => {
-          const standing = STANDINGS[ed.id];
+          const standing = map[ed.id];
           const roster = playersByEdition[ed.id] || [];
           const chips = roster.slice(0, 6);
           const more = roster.length - chips.length;

@@ -3,6 +3,7 @@
 // Editions are ordered newest-to-oldest.
 
 export const EDITIONS = [
+  { id: "2026", label: "2026", banner: "" },
   { id: "2025", label: "2025", banner: "https://osu.ppy.sh/wiki/images/Tournaments/OWC/2025/img/owc2025-banner.jpg" },
   { id: "2024", label: "2024", banner: "https://osu.ppy.sh/wiki/images/Tournaments/OWC/2024/img/owc2024-banner.jpg" },
   { id: "2023", label: "2023", banner: "https://osu.ppy.sh/wiki/images/Tournaments/OWC/2023/img/owc2023-banner.jpg" },
@@ -22,6 +23,7 @@ export const EDITIONS = [
 ];
 
 export const STANDINGS = {
+  "2026": { stage: "Em andamento",          standing: "Em andamento" },
   "1":    { stage: "Round of 16",           standing: "17th–28th" },
   "2":    { stage: "Final",                 standing: "3rd place" },
   "3":    { stage: "Round of 16",           standing: "9th–16th" },

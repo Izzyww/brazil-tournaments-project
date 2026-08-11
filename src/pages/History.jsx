@@ -6,7 +6,7 @@ import FeaturedYearCard from "@/components/history/FeaturedYearCard";
 import MomentsGrid from "@/components/history/MomentsGrid";
 import HistoryTimeline from "@/components/history/HistoryTimeline";
 import OwcAppearances from "@/components/history/OwcAppearances";
-import { EDITIONS, getEdition, FEATURED_EDITION_ID } from "@/lib/owcEditions";
+import { EDITIONS, STANDINGS, getEdition, FEATURED_EDITION_ID } from "@/lib/owcEditions";
 
 const FALLBACK_CLIPS = [
   { title: "OWC 2020 — Grand Finals: Japan vs Brazil", youtubeId: "Ns9yHaJjgPQ", label: "Grand Finals" },
@@ -17,18 +17,39 @@ const FALLBACK_CLIPS = [
 
 export default function History() {
   const [players, setPlayers] = useState([]);
+  const [tournamentYears, setTournamentYears] = useState([]);
 
   useEffect(() => {
-    base44.entities.RosterPlayer
-      .list("-year", 500)
-      .then((d) => setPlayers(Array.isArray(d) ? d : d?.items || []))
-      .catch(() => setPlayers([]));
+    Promise.all([
+      base44.entities.RosterPlayer
+        .list("-year", 500)
+        .then((d) => (Array.isArray(d) ? d : d?.items || []))
+        .catch(() => []),
+      base44.entities.TournamentYear
+        .list("-year", 50)
+        .then((d) => (Array.isArray(d) ? d : d?.items || []))
+        .catch(() => []),
+    ]).then(([p, t]) => {
+      setPlayers(p);
+      setTournamentYears(t);
+    });
   }, []);
 
   const byEdition = {};
   players.forEach((p) => {
     (byEdition[p.edition] = byEdition[p.edition] || []).push(p);
   });
+
+  // Merge admin-managed editions (TournamentYear) with the static list.
+  const dbIds = new Set(tournamentYears.map((t) => String(t.year)));
+  const mergedStandings = { ...STANDINGS };
+  const dbEditions = tournamentYears.map((t) => {
+    const id = String(t.year);
+    const standing = { stage: t.placement || "—", standing: t.result_label || "" };
+    mergedStandings[id] = standing;
+    return { id, label: id, banner: t.banner_url || "", standing };
+  });
+  const editions = [...dbEditions, ...EDITIONS.filter((e) => !dbIds.has(e.id))];
 
   const featured = getEdition(FEATURED_EDITION_ID);
   const featuredPlayers = byEdition[featured.id] || [];
@@ -58,7 +79,7 @@ export default function History() {
           <h2 className="font-heading text-2xl font-extrabold tracking-tight sm:text-3xl">Linha do Tempo</h2>
           <p className="mt-2 text-muted-foreground">Clique em um ano para ver o elenco, o standing e os vídeos de cada rodada.</p>
           <div className="mt-6">
-            <HistoryTimeline editions={EDITIONS} playersByEdition={byEdition} />
+            <HistoryTimeline editions={editions} playersByEdition={byEdition} standings={mergedStandings} />
           </div>
         </section>
 
