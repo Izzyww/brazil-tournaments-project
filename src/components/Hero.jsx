@@ -18,7 +18,7 @@ export default function Hero() {
           <Trophy className="h-3.5 w-3.5 text-primary" /> osu! World Cup — Team Brazil
         </span>
         <h1 className="font-heading text-5xl font-extrabold leading-[1.05] tracking-tight sm:text-7xl md:text-8xl">
-          osu! world cup 2026
+          <span className="whitespace-nowrap">osu! world cup 2026</span>
           <br /> <span className="text-primary">Brazil</span>
           <br /> TRYOUTS
         </h1>
