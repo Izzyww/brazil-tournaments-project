@@ -1,20 +1,26 @@
 import RosterCard from "@/components/RosterCard";
+import { Image } from "@/components/ui/image";
 import { ArrowLeft, Trash2 } from "lucide-react";
 
-const RING_BG =
-  "repeating-radial-gradient(circle at 85% 50%, hsl(var(--primary) / 0.5) 0px, hsl(var(--primary) / 0.5) 7px, transparent 7px, transparent 22px)";
-
-export default function RosterBanner({ year, players, onClose, isAdmin, onRemove }) {
+export default function RosterBanner({ year, players, banner, onClose, isAdmin, onRemove }) {
   return (
     <div className="overflow-hidden rounded-3xl border border-border bg-card/60 backdrop-blur-md">
       {/* banner header */}
-      <div className="relative overflow-hidden border-b border-border">
-        <div
-          className="absolute inset-0 opacity-25 blur-lg"
-          style={{ background: RING_BG }}
-        />
-        <div className="absolute inset-0 bg-gradient-to-r from-background/80 via-background/30 to-transparent" />
-        <div className="relative z-10 flex flex-col gap-4 px-6 py-10 sm:flex-row sm:items-center sm:justify-between sm:px-12">
+      <div className="relative h-44 overflow-hidden border-b border-border sm:h-56">
+        <div className="absolute inset-0 opacity-40 blur-md">
+          {banner ? (
+            <Image
+              src={banner}
+              alt=""
+              fittingType="fill"
+              className="h-full w-full scale-110"
+            />
+          ) : (
+            <div className="h-full w-full bg-gradient-to-br from-primary/20 via-accent/10 to-transparent" />
+          )}
+        </div>
+        <div className="absolute inset-0 bg-gradient-to-r from-background/90 via-background/50 to-background/20" />
+        <div className="relative z-10 flex h-full flex-col gap-4 px-6 py-8 sm:flex-row sm:items-center sm:justify-between sm:px-12">
           <div>
             <div className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">
               Roster oficial

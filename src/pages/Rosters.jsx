@@ -7,6 +7,13 @@ import RosterBanner from "@/components/RosterBanner";
 import { useOsuAuth } from "@/lib/osuAuth";
 import { Plus } from "lucide-react";
 
+const BANNERS = [
+  "https://media.base44.com/images/public/6a79dd2a1babbe1d0de5a7cd/916205e6f_generated_image.png",
+  "https://media.base44.com/images/public/6a79dd2a1babbe1d0de5a7cd/89f7f5b98_generated_image.png",
+  "https://media.base44.com/images/public/6a79dd2a1babbe1d0de5a7cd/e196f688d_generated_image.png",
+];
+const bannerFor = (i) => BANNERS[i % BANNERS.length];
+
 export default function Rosters() {
   const { session } = useOsuAuth();
   const [players, setPlayers] = useState([]);
@@ -128,6 +135,7 @@ export default function Rosters() {
             <RosterBanner
               year={activeYear}
               players={byYear[activeYear]}
+              banner={bannerFor(years.indexOf(activeYear))}
               onClose={() => setOpenYear(null)}
               isAdmin={isAdmin}
               onRemove={removePlayer}
@@ -142,6 +150,7 @@ export default function Rosters() {
                   year={y}
                   side="left"
                   count={byYear[y].length}
+                  banner={bannerFor(years.indexOf(y))}
                   onOpen={() => setOpenYear(y)}
                 />
               ))}
@@ -153,6 +162,7 @@ export default function Rosters() {
                   year={y}
                   side="right"
                   count={byYear[y].length}
+                  banner={bannerFor(years.indexOf(y))}
                   onOpen={() => setOpenYear(y)}
                 />
               ))}
