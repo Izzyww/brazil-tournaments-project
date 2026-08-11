@@ -14,6 +14,7 @@ import Admin from '@/pages/Admin';
 import History from '@/pages/History';
 import YearDetail from '@/pages/YearDetail';
 import News from '@/pages/News';
+import Results from '@/pages/Results';
 // Add page imports here
 
 const AuthenticatedApp = () => {
@@ -48,6 +49,7 @@ const AuthenticatedApp = () => {
       <Route path="/history" element={<History />} />
       <Route path="/history/:editionId" element={<YearDetail />} />
       <Route path="/news" element={<News />} />
+      <Route path="/results" element={<Results />} />
       <Route path="/admin" element={<Admin />} />
       <Route path="*" element={<PageNotFound />} />
     </Routes>

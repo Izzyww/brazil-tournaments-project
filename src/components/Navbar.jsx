@@ -12,6 +12,7 @@ const links = [
   { label: "Notícias", to: "/news" },
   { label: "Histórico", to: "/history" },
   { label: "Rosters", to: "/rosters" },
+  { label: "Resultados", to: "/results" },
 ];
 
 export default function Navbar() {
