@@ -29,13 +29,13 @@ export default function RosterCard({ username, avatar_url, global_rank, country_
       <div className="mt-2 flex w-full items-stretch justify-center gap-1.5">
         <div className="flex min-w-0 flex-1 flex-col items-center rounded-md bg-[#aab8ff]/15 px-1 py-1.5">
           <span className="text-[9px] font-semibold uppercase tracking-wide text-muted-foreground">Global</span>
-          <span className="font-heading text-sm font-extrabold leading-none tabular-nums text-[#aab8ff]">
+          <span className="font-mono text-xs font-bold leading-none tabular-nums text-[#aab8ff]">
             {global_rank ? `#${global_rank.toLocaleString("pt-BR")}` : "—"}
           </span>
         </div>
         <div className="flex min-w-0 flex-1 flex-col items-center rounded-md bg-secondary px-1 py-1.5">
           <span className="text-[9px] font-semibold uppercase tracking-wide text-muted-foreground">Nacional</span>
-          <span className="font-heading text-sm font-extrabold leading-none tabular-nums text-foreground">
+          <span className="font-mono text-xs font-bold leading-none tabular-nums text-foreground">
             {country_rank ? `#${country_rank.toLocaleString("pt-BR")}` : "—"}
           </span>
         </div>
