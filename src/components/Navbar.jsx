@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Link } from "react-router-dom";
 import { Menu, X, LogIn, LogOut, Shield } from "lucide-react";
 import PopButton from "@/components/PopButton";
+import HoverLink from "@/components/HoverLink";
 import ThemeToggle from "@/components/ThemeToggle";
 import { useOsuAuth } from "@/lib/osuAuth";
 import { Image } from "@/components/ui/image";
@@ -38,25 +39,16 @@ export default function Navbar() {
         </Link>
 
         <nav className="hidden items-center gap-7 md:flex">
-          {links.map((l) =>
-            l.to ? (
-              <Link
-                key={l.label}
-                to={l.to}
-                className="text-sm font-medium text-muted-foreground transition-colors hover:text-foreground"
-              >
-                {l.label}
-              </Link>
-            ) : (
-              <a
-                key={l.label}
-                href={l.href}
-                className="text-sm font-medium text-muted-foreground transition-colors hover:text-foreground"
-              >
-                {l.label}
-              </a>
-            )
-          )}
+          {links.map((l) => (
+            <HoverLink
+              key={l.label}
+              to={l.to}
+              href={l.href}
+              className="text-sm font-medium text-muted-foreground transition-colors hover:text-foreground"
+            >
+              {l.label}
+            </HoverLink>
+          ))}
         </nav>
 
         <div className="flex items-center gap-2">
@@ -112,27 +104,17 @@ export default function Navbar() {
       {open && (
         <div className="border-t border-border bg-background md:hidden">
           <nav className="flex flex-col gap-1 px-4 py-3">
-            {links.map((l) =>
-              l.to ? (
-                <Link
-                  key={l.label}
-                  to={l.to}
-                  onClick={() => setOpen(false)}
-                  className="py-2 text-sm font-medium text-muted-foreground hover:text-foreground"
-                >
-                  {l.label}
-                </Link>
-              ) : (
-                <a
-                  key={l.label}
-                  href={l.href}
-                  onClick={() => setOpen(false)}
-                  className="py-2 text-sm font-medium text-muted-foreground hover:text-foreground"
-                >
-                  {l.label}
-                </a>
-              )
-            )}
+            {links.map((l) => (
+              <HoverLink
+                key={l.label}
+                to={l.to}
+                href={l.href}
+                onClick={() => setOpen(false)}
+                className="py-2 text-sm font-medium text-muted-foreground hover:text-foreground"
+              >
+                {l.label}
+              </HoverLink>
+            ))}
             {session ? (
               <button
                 onClick={() => {

@@ -1,31 +1,24 @@
 import { Link } from "react-router-dom";
 import { Circle } from "lucide-react";
+import HoverLink from "@/components/HoverLink";
 
 function FooterCol({ title, links }) {
   return (
     <div>
       <div className="text-xs font-semibold uppercase tracking-wide text-muted-foreground/70">{title}</div>
       <ul className="mt-3 space-y-2">
-        {links.map((l) =>
-          l.to ? (
-            <li key={l.label}>
-              <Link to={l.to} className="text-sm text-muted-foreground transition-colors hover:text-foreground">
-                {l.label}
-              </Link>
-            </li>
-          ) : (
-            <li key={l.label}>
-              <a
-                href={l.href}
-                target={l.external ? "_blank" : undefined}
-                rel={l.external ? "noreferrer" : undefined}
-                className="text-sm text-muted-foreground transition-colors hover:text-foreground"
-              >
-                {l.label}
-              </a>
-            </li>
-          )
-        )}
+        {links.map((l) => (
+          <li key={l.label}>
+            <HoverLink
+              to={l.to}
+              href={l.href}
+              external={l.external}
+              className="text-sm text-muted-foreground transition-colors hover:text-foreground"
+            >
+              {l.label}
+            </HoverLink>
+          </li>
+        ))}
       </ul>
     </div>
   );
