@@ -29,10 +29,7 @@ export default function Footer() {
       <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6">
         <div className="flex flex-col items-start justify-between gap-8 md:flex-row">
           <div className="max-w-xs">
-            <Link to="/" className="flex items-center gap-2 font-heading text-lg font-extrabold">
-              <span className="flex h-6 w-6 items-center justify-center rounded-full bg-primary/10 ring-1 ring-primary/30">
-                <span className="h-2 w-2 rounded-full bg-primary" />
-              </span>
+            <Link to="/" className="font-heading text-lg font-extrabold">
               <span className="text-primary">osu!</span> world cup <span className="text-muted-foreground">—</span> BRAZIL
             </Link>
             <p className="mt-3 text-sm text-muted-foreground">

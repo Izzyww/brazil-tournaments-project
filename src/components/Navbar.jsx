@@ -26,10 +26,7 @@ export default function Navbar() {
   return (
     <header className="sticky top-0 z-50 w-full border-b border-border/60 bg-background/70 backdrop-blur-xl">
       <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6">
-        <Link to="/" className="flex items-center gap-2.5 font-heading text-base font-extrabold tracking-tight sm:text-lg">
-          <span className="flex h-7 w-7 items-center justify-center rounded-full bg-primary/10 ring-1 ring-primary/30">
-            <span className="h-2.5 w-2.5 rounded-full bg-primary" />
-          </span>
+        <Link to="/" className="font-heading text-base font-extrabold tracking-tight sm:text-lg">
           <span className="text-primary">osu!</span> world cup <span className="text-muted-foreground">—</span> BRAZIL
         </Link>
 
