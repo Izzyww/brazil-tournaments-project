@@ -169,14 +169,10 @@ export default function Signup() {
                 </div>
               </div>
             </div>
-            <div className="mt-6 grid grid-cols-2 gap-4 sm:grid-cols-4">
+            <div className="mt-6 grid grid-cols-3 gap-4">
               <Stat label="Global Rank" value={signup.global_rank ? `#${signup.global_rank}` : "—"} />
               <Stat label="Country Rank" value={signup.country_rank ? `#${signup.country_rank}` : "—"} />
               <Stat label="PP" value={signup.pp != null ? Math.round(signup.pp).toString() : "—"} />
-              <Stat
-                label="Precisão"
-                value={signup.accuracy != null ? `${Number(signup.accuracy).toFixed(2)}%` : "—"}
-              />
             </div>
             <div className="mt-6 rounded-xl border border-border bg-secondary/40 p-4 text-sm text-muted-foreground">
               <span className="font-semibold text-foreground">Status: Registrado!</span> Verifique o
