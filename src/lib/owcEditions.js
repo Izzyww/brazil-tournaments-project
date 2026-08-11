@@ -67,10 +67,26 @@ export const FEATURED_EDITION_ID = "2020";
 
 // Known username aliases: a player's old name maps to their current identity so
 // historical rosters keep the old name while links/counts resolve to one person.
+// Known username aliases: a player's old name maps to their current identity so
+// historical rosters keep the old name while links/counts resolve to one person.
+// Both the old and current name are listed so they share the same identity key.
 export const PLAYER_ALIASES = {
-  "my angelsim": { canonical: "coreanmaluco", user_id: "3149577" },
+  "my angelsim": { canonical: "Coreanmaluco", user_id: "3149577" },
+  "coreanmaluco": { canonical: "Coreanmaluco", user_id: "3149577" },
   "exxotl": { canonical: "Exxotl", user_id: "15225729" },
   "-izzy": { canonical: "Exxotl", user_id: "15225729" },
+  "mistya": { canonical: "Mystia" },
+  "mystia": { canonical: "Mystia" },
+  "dafonz": { canonical: "Daf0nz" },
+  "daf0nz": { canonical: "Daf0nz" },
+  "niii_san": { canonical: "Niii-san" },
+  "niii-san": { canonical: "Niii-san" },
+  "tio fenrir": { canonical: "Fenrir" },
+  "fenrir": { canonical: "Fenrir" },
+  "caco roth": { canonical: "Caco" },
+  "caco": { canonical: "Caco" },
+  "blue dragon": { canonical: "Blue Dragon", user_id: "19048" },
+  "froslass": { canonical: "Blue Dragon", user_id: "19048" },
 };
 
 export const aliasFor = (username) => PLAYER_ALIASES[(username || "").toLowerCase()];
@@ -78,16 +94,20 @@ export const aliasFor = (username) => PLAYER_ALIASES[(username || "").toLowerCas
 export const canonicalUsername = (username) => aliasFor(username)?.canonical || username;
 
 export const profileUrlFor = (username) => {
-  const id = aliasFor(username)?.user_id;
-  return id
-    ? `https://osu.ppy.sh/users/${id}`
-    : `https://osu.ppy.sh/users/${encodeURIComponent(username)}`;
+  const a = aliasFor(username);
+  if (a?.user_id) return `https://osu.ppy.sh/users/${a.user_id}`;
+  const name = a?.canonical || username;
+  return `https://osu.ppy.sh/users/${encodeURIComponent(name)}`;
 };
 
-// Identity key for counting OWC appearances: merges renamed players (via alias
-// user_id) while falling back to the username for everyone else.
-export const identityKey = (player) =>
-  aliasFor(player?.username)?.user_id || (player?.username || "").toLowerCase();
+// Identity key for counting OWC appearances: merges renamed players via alias
+// user_id (preferred) or canonical name, falling back to the raw username.
+export const identityKey = (player) => {
+  const a = aliasFor(player?.username);
+  if (a?.user_id) return a.user_id;
+  if (a?.canonical) return a.canonical.toLowerCase();
+  return (player?.username || "").toLowerCase();
+};
 
 // Builds a map of identityKey -> number of OWC editions appeared in.
 export const buildOwcCounts = (players) => {
@@ -97,4 +117,22 @@ export const buildOwcCounts = (players) => {
     counts[k] = (counts[k] || 0) + 1;
   }
   return counts;
+};
+
+// Groups roster players by identity and returns a list ordered by OWC
+// appearances (desc), each with display name, count and edition ids.
+export const buildAppearanceList = (players) => {
+  const groups = {};
+  for (const p of players || []) {
+    const k = identityKey(p);
+    if (!groups[k]) groups[k] = { key: k, name: p.username, count: 0, editions: [] };
+    const g = groups[k];
+    g.count += 1;
+    if (!g.editions.includes(String(p.edition))) g.editions.push(String(p.edition));
+    const a = aliasFor(p.username);
+    if (a?.canonical) g.name = a.canonical;
+  }
+  return Object.values(groups).sort(
+    (a, b) => b.count - a.count || a.name.localeCompare(b.name)
+  );
 };

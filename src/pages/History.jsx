@@ -5,6 +5,7 @@ import Footer from "@/components/Footer";
 import FeaturedYearCard from "@/components/history/FeaturedYearCard";
 import MomentsGrid from "@/components/history/MomentsGrid";
 import HistoryTimeline from "@/components/history/HistoryTimeline";
+import OwcAppearances from "@/components/history/OwcAppearances";
 import { EDITIONS, getEdition, FEATURED_EDITION_ID } from "@/lib/owcEditions";
 
 const FALLBACK_CLIPS = [
@@ -60,6 +61,8 @@ export default function History() {
             <HistoryTimeline editions={EDITIONS} playersByEdition={byEdition} />
           </div>
         </section>
+
+        <OwcAppearances players={players} />
       </main>
       <Footer />
     </div>

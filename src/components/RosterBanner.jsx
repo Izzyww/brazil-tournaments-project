@@ -21,7 +21,7 @@ function RosterColumn({ title, players, shared, isAdmin, onRemove, counts }) {
               avatar_url={p.avatar_url}
               global_rank={p.global_rank}
               country_rank={p.country_rank}
-              shared={shared.has(p.username)}
+              shared={shared.has(identityKey(p))}
               owcCount={counts?.[identityKey(p)] || 1}
               reserve={p.reserve}
             />
@@ -77,8 +77,8 @@ export default function RosterBanner({
   const [compareWith, setCompareWith] = useState("");
   const otherPlayers = compareWith ? allByEdition[compareWith] || [] : [];
   const otherLabel = compareWith ? editions.find((e) => e.id === compareWith)?.label : "";
-  const currentNames = new Set(players.map((p) => p.username));
-  const otherNames = new Set(otherPlayers.map((p) => p.username));
+  const currentNames = new Set(players.map((p) => identityKey(p)));
+  const otherNames = new Set(otherPlayers.map((p) => identityKey(p)));
   const sharedCount = [...currentNames].filter((n) => otherNames.has(n)).length;
   const otherStanding = compareWith ? standings?.[compareWith] : null;
 
