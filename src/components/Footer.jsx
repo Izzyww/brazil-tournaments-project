@@ -33,7 +33,7 @@ export default function Footer() {
               <span className="flex h-6 w-6 items-center justify-center rounded-full bg-primary/10 ring-1 ring-primary/30">
                 <span className="h-2 w-2 rounded-full bg-primary" />
               </span>
-              <span className="text-primary">osu!</span> world cup tryouts
+              <span className="text-primary">osu!</span> world cup <span className="text-muted-foreground">—</span> BRAZIL
             </Link>
             <p className="mt-3 text-sm text-muted-foreground">
               O hub da equipe de osu! World Cup do Brasil — histórico, destaques e tryouts.

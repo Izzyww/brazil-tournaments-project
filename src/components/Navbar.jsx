@@ -30,7 +30,7 @@ export default function Navbar() {
           <span className="flex h-7 w-7 items-center justify-center rounded-full bg-primary/10 ring-1 ring-primary/30">
             <span className="h-2.5 w-2.5 rounded-full bg-primary" />
           </span>
-          <span className="text-primary">osu!</span> world cup tryouts
+          <span className="text-primary">osu!</span> world cup <span className="text-muted-foreground">—</span> BRAZIL
         </Link>
 
         <nav className="hidden items-center gap-7 md:flex">
