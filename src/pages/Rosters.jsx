@@ -28,6 +28,27 @@ const EDITIONS = [
   { id: "2025", label: "2025", rosterYear: 2025, banner: "https://i.ppy.sh/bfbd8c25d36afa8c0bc4ab707499565a545a779b/68747470733a2f2f6f73752e7070792e73682f77696b692f696d616765732f546f75726e616d656e74732f4f57432f323032352f696d672f6f7763323032352d62616e6e65722e6a7067" },
 ];
 
+// Brazil's standing per OWC edition — stage reached + placement range, pulled
+// from each edition's wiki "Match results" section (last match = exit round).
+const STANDINGS = {
+  "1":    { stage: "Round of 32",                    standing: "Top 32 (17º–32º)" },
+  "2":    { stage: "Final",                          standing: "3º lugar" },
+  "3":    { stage: "—",                              standing: "Sem registro" },
+  "2013": { stage: "Oitavas de final",               standing: "Top 16 (9º–16º)" },
+  "2014": { stage: "Fase de grupos",                 standing: "Não avançou" },
+  "2015": { stage: "Semifinais",                     standing: "Top 4 (3º–4º)" },
+  "2016": { stage: "Semifinais",                     standing: "Top 4 (3º–4º)" },
+  "2017": { stage: "Semifinais",                     standing: "Top 4 (3º–4º)" },
+  "2018": { stage: "Semifinais",                     standing: "Top 4 (3º–4º)" },
+  "2019": { stage: "Semifinais",                     standing: "Top 4 (3º–4º)" },
+  "2020": { stage: "Final (Loser's Bracket)",        standing: "3º lugar" },
+  "2021": { stage: "Quartas de final",               standing: "Top 8 (5º–8º)" },
+  "2022": { stage: "Quartas de final",               standing: "Top 8 (5º–8º)" },
+  "2023": { stage: "Quartas de final",               standing: "Top 8 (5º–8º)" },
+  "2024": { stage: "Quartas de final",               standing: "Top 8 (5º–8º)" },
+  "2025": { stage: "Quartas de final (Loser's B.)",  standing: "Top 8 (5º–8º)" },
+};
+
 export default function Rosters() {
   const { session } = useOsuAuth();
   const [players, setPlayers] = useState([]);
@@ -81,13 +102,12 @@ export default function Rosters() {
     }
   };
 
-  const byYear = {};
+  const byEdition = {};
   players.forEach((p) => {
-    (byYear[p.year] = byYear[p.year] || []).push(p);
+    (byEdition[p.edition] = byEdition[p.edition] || []).push(p);
   });
 
-  const playersFor = (edition) =>
-    edition.rosterYear != null ? byYear[edition.rosterYear] || [] : [];
+  const playersFor = (edition) => byEdition[edition.id] || [];
 
   const leftEditions = EDITIONS.filter((_, i) => i % 2 === 0);
   const rightEditions = EDITIONS.filter((_, i) => i % 2 === 1);
@@ -150,6 +170,10 @@ export default function Rosters() {
               label={activeEdition.label}
               players={playersFor(activeEdition)}
               banner={activeEdition.banner}
+              standing={STANDINGS[activeEdition.id]}
+              allByEdition={byEdition}
+              editions={EDITIONS}
+              currentId={activeEdition.id}
               onClose={() => setOpenId(null)}
               isAdmin={isAdmin}
               onRemove={removePlayer}
@@ -165,6 +189,7 @@ export default function Rosters() {
                   side="left"
                   count={playersFor(ed).length}
                   banner={ed.banner}
+                  standing={STANDINGS[ed.id]}
                   onOpen={() => setOpenId(ed.id)}
                 />
               ))}
@@ -177,6 +202,7 @@ export default function Rosters() {
                   side="right"
                   count={playersFor(ed).length}
                   banner={ed.banner}
+                  standing={STANDINGS[ed.id]}
                   onOpen={() => setOpenId(ed.id)}
                 />
               ))}
