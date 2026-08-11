@@ -12,7 +12,7 @@ export default function RosterChevron({ year, side, count, banner, onOpen }) {
       {/* offset outline (not touching the card) */}
       <div
         aria-hidden
-        className="absolute inset-0 z-0 scale-[1.035] bg-gradient-to-r from-primary/40 via-accent/25 to-primary/40"
+        className="absolute inset-0 z-0 scale-[1.035] bg-gradient-to-r from-[#ff66aa]/45 via-[#d44a95]/30 to-[#ff66aa]/45"
         style={{ clipPath }}
       />
 
