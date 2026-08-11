@@ -1,12 +1,5 @@
-import { OVERALL_2025, profileUrl, avatarUrl, PLAYER_TOP_SKILLSETS_2025 } from "@/lib/tryouts2025";
+import { OVERALL_2025, profileUrl, avatarUrl, PLAYER_TOP_SKILLSETS_2025, formatOverall } from "@/lib/tryouts2025";
 import { Image } from "@/components/ui/image";
-import { ExternalLink } from "lucide-react";
-
-const SKILL_BADGE = {
-  1: "border-yellow-400/50 bg-yellow-400/10 text-yellow-600",
-  2: "border-slate-300/50 bg-slate-300/10 text-slate-500",
-  3: "border-amber-700/50 bg-amber-700/10 text-amber-700",
-};
 
 export default function PlayersList() {
   return (
@@ -16,6 +9,7 @@ export default function PlayersList() {
         const url = profileUrl(p.osu_id);
         const av = avatarUrl(p.osu_id);
         const Tag = url ? "a" : "div";
+        const top = PLAYER_TOP_SKILLSETS_2025[p.name] || [];
         return (
           <Tag
             key={p.rank}
@@ -37,27 +31,11 @@ export default function PlayersList() {
                 agora <span className="font-medium text-foreground">{p.current}</span>
               </div>
             )}
-            <div className="mt-1 font-mono text-[10px] text-muted-foreground">
-              {p.osu_id ? `#${p.osu_id}` : "ID pendente"}
+            <div className="mt-1 font-mono text-[10px] text-muted-foreground">{p.osu_id ? `#${p.osu_id}` : "ID pendente"}</div>
+            <div className="mt-1 font-mono text-sm font-bold tabular-nums text-primary">{formatOverall(p.score)}</div>
+            <div className="mt-2 text-[11px] text-muted-foreground">
+              {top.length ? top.map((s) => `${s.skillset} #${s.rank}`).join(" · ") : "Sem top 3"}
             </div>
-            {(() => {
-              const top = PLAYER_TOP_SKILLSETS_2025[p.name] || [];
-              if (!top.length) return <div className="mt-2 text-[10px] text-muted-foreground">Sem top 3</div>;
-              return (
-                <div className="mt-2 flex flex-wrap justify-center gap-1">
-                  {top.map((s) => (
-                    <span key={s.cat} className={`rounded-full border px-1.5 py-0.5 text-[9px] font-bold ${SKILL_BADGE[s.rank] || "border-border bg-secondary text-muted-foreground"}`}>
-                      {s.skillset} #{s.rank}
-                    </span>
-                  ))}
-                </div>
-              );
-            })()}
-            {url && (
-              <div className="mt-2 inline-flex items-center gap-1 text-[10px] font-medium text-primary">
-                Ver perfil <ExternalLink className="h-3 w-3" />
-              </div>
-            )}
           </Tag>
         );
       })}
