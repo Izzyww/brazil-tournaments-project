@@ -41,7 +41,7 @@ export default function Hero() {
             Inscreva-se para as Tryouts
           </PopButton>
           <a
-            href="#highlights"
+            href="/history#highlights"
             className="inline-flex items-center gap-2 rounded-md px-4 py-2 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground">
             
             Ver destaques <ArrowDown className="h-4 w-4" />

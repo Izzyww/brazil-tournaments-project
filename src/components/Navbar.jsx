@@ -7,9 +7,8 @@ import { useOsuAuth } from "@/lib/osuAuth";
 import { Image } from "@/components/ui/image";
 
 const links = [
-  { label: "Início", href: "#top" },
-  { label: "Destaques", href: "#highlights" },
-  { label: "Histórico", href: "#history" },
+  { label: "Início", to: "/" },
+  { label: "Histórico", to: "/history" },
   { label: "Rosters", to: "/rosters" },
 ];
 

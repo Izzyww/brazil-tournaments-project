@@ -48,9 +48,9 @@ export default function Footer() {
             <FooterCol
               title="Explorar"
               links={[
-                { label: "Destaques", href: "#highlights" },
-                { label: "Histórico", href: "#history" },
-                { label: "Estatísticas", href: "#stats" },
+                { label: "Destaques", href: "/history#highlights" },
+                { label: "Histórico", href: "/history#history" },
+                { label: "Estatísticas", href: "/history#stats" },
                 { label: "Rosters", to: "/rosters" },
               ]}
             />

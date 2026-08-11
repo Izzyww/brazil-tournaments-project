@@ -11,6 +11,7 @@ import Home from '@/pages/Home';
 import Signup from '@/pages/Signup';
 import Rosters from '@/pages/Rosters';
 import Admin from '@/pages/Admin';
+import History from '@/pages/History';
 // Add page imports here
 
 const AuthenticatedApp = () => {
@@ -42,6 +43,7 @@ const AuthenticatedApp = () => {
       <Route path="/" element={<Home />} />
       <Route path="/signup" element={<Signup />} />
       <Route path="/rosters" element={<Rosters />} />
+      <Route path="/history" element={<History />} />
       <Route path="/admin" element={<Admin />} />
       <Route path="*" element={<PageNotFound />} />
     </Routes>
