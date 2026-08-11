@@ -18,12 +18,12 @@ export default function Hero() {
           <Trophy className="h-3.5 w-3.5 text-primary" /> osu! World Cup — Team Brazil
         </span>
         <h1 className="font-heading text-5xl font-extrabold leading-[1.05] tracking-tight sm:text-7xl md:text-8xl">
-          osu! world cup 2026 <span className="text-primary">Brazil</span>
-          <br /> TRYOUTS
+          The rhythm of <span className="text-primary">Brazil</span>
+          <br /> hits different.
         </h1>
-        <p className="mt-6 max-w-2xl text-lg text-muted-foreground sm:text-xl">
-          Tryouts for the next osu! World Cup are open. Sign in with your osu! account and your stats
-          sync automatically — rank, PP, accuracy, all of it.
+        <p className="mt-6 max-w-2xl text-lg text-muted-foreground sm:text-xl">As Tryouts para 
+
+
         </p>
         <div className="mt-9 flex flex-col items-center gap-3 sm:flex-row">
           <PopButton to="/signup" size="lg" className="px-8 text-base">
@@ -31,12 +31,12 @@ export default function Hero() {
           </PopButton>
           <a
             href="#highlights"
-            className="inline-flex items-center gap-2 rounded-md px-4 py-2 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground"
-          >
+            className="inline-flex items-center gap-2 rounded-md px-4 py-2 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground">
+            
             Watch highlights <ArrowDown className="h-4 w-4" />
           </a>
         </div>
       </div>
-    </section>
-  );
+    </section>);
+
 }
