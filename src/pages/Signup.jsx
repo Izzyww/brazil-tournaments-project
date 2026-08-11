@@ -179,8 +179,9 @@ export default function Signup() {
               />
             </div>
             <div className="mt-6 rounded-xl border border-border bg-secondary/40 p-4 text-sm text-muted-foreground">
-              <span className="font-semibold text-foreground">Status: Em análise.</span> A comissão
-              técnica avaliará seu perfil. Você está inscrito para as tryouts da Team Brazil — boa sorte!
+              <span className="font-semibold text-foreground">Status: Registrado!</span> Verifique o
+              seu registo na página de Tryouts e fique de olho no servidor do Discord para mais
+              atualizações!
             </div>
           </div>
         )}
