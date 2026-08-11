@@ -2,14 +2,16 @@ import { useEffect, useState } from "react";
 import { base44 } from "@/api/base44Client";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
-import RosterCard from "@/components/RosterCard";
+import RosterChevron from "@/components/RosterChevron";
+import RosterBanner from "@/components/RosterBanner";
 import { useOsuAuth } from "@/lib/osuAuth";
-import { Plus, Trash2 } from "lucide-react";
+import { Plus } from "lucide-react";
 
 export default function Rosters() {
   const { session } = useOsuAuth();
   const [players, setPlayers] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [openYear, setOpenYear] = useState(null);
   const [year, setYear] = useState("");
   const [username, setUsername] = useState("");
   const [avatar, setAvatar] = useState("");
@@ -63,13 +65,21 @@ export default function Rosters() {
     (byYear[p.year] = byYear[p.year] || []).push(p);
   });
   const years = Object.keys(byYear).map(Number).sort((a, b) => b - a);
+  const leftYears = years.filter((_, i) => i % 2 === 0);
+  const rightYears = years.filter((_, i) => i % 2 === 1);
+
+  const activeYear = openYear !== null ? years.find((y) => y === openYear) : null;
 
   return (
     <div className="min-h-screen bg-background text-foreground">
       <Navbar />
       <main className="mx-auto max-w-7xl px-4 py-16 sm:px-6">
-        <h1 className="font-heading text-4xl font-extrabold tracking-tight">Hall dos Rosters</h1>
-        <p className="mt-2 text-muted-foreground">Os jogadores que vestiram o verde e amarelo.</p>
+        <h1 className="font-heading text-4xl font-extrabold tracking-tight sm:text-5xl">
+          Hall dos Rosters
+        </h1>
+        <p className="mt-2 max-w-2xl text-muted-foreground">
+          Os jogadores que vestiram o verde e amarelo. Selecione um ano para ver o roster completo.
+        </p>
 
         {isAdmin && (
           <form
@@ -113,33 +123,40 @@ export default function Rosters() {
           <p className="mt-10 text-muted-foreground">Carregando rosters…</p>
         ) : years.length === 0 ? (
           <p className="mt-10 text-muted-foreground">Nenhum roster ainda.</p>
+        ) : activeYear !== null && byYear[activeYear] ? (
+          <div className="mt-10">
+            <RosterBanner
+              year={activeYear}
+              players={byYear[activeYear]}
+              onClose={() => setOpenYear(null)}
+              isAdmin={isAdmin}
+              onRemove={removePlayer}
+            />
+          </div>
         ) : (
-          <div className="mt-10 space-y-12">
-            {years.map((y) => (
-              <section key={y}>
-                <h2 className="font-heading text-2xl font-extrabold tracking-tight">{y}</h2>
-                <div className="mt-4 flex flex-wrap gap-4">
-                  {byYear[y].map((p) => (
-                    <div key={p.id} className="relative">
-                      <RosterCard
-                        username={p.username}
-                        avatar_url={p.avatar_url}
-                        global_rank={p.global_rank}
-                      />
-                      {isAdmin && (
-                        <button
-                          onClick={() => removePlayer(p.id)}
-                          aria-label="Remover jogador"
-                          className="absolute -right-2 -top-2 rounded-full border border-border bg-background p-1 text-muted-foreground hover:text-destructive"
-                        >
-                          <Trash2 className="h-3.5 w-3.5" />
-                        </button>
-                      )}
-                    </div>
-                  ))}
-                </div>
-              </section>
-            ))}
+          <div className="mt-12 grid gap-6 sm:grid-cols-2 sm:gap-12">
+            <div className="space-y-6">
+              {leftYears.map((y) => (
+                <RosterChevron
+                  key={y}
+                  year={y}
+                  side="left"
+                  count={byYear[y].length}
+                  onOpen={() => setOpenYear(y)}
+                />
+              ))}
+            </div>
+            <div className="space-y-6">
+              {rightYears.map((y) => (
+                <RosterChevron
+                  key={y}
+                  year={y}
+                  side="right"
+                  count={byYear[y].length}
+                  onOpen={() => setOpenYear(y)}
+                />
+              ))}
+            </div>
           </div>
         )}
       </main>
