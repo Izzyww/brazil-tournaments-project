@@ -90,7 +90,7 @@ export default function Navbar() {
             </button>
           )}
           <PopButton to="/signup" variant="default" size="sm" className="hidden sm:inline-flex">
-            Inscreva-se
+            Registrar
           </PopButton>
           <button
             className="rounded-md p-2 text-muted-foreground md:hidden"
@@ -138,7 +138,7 @@ export default function Navbar() {
               </button>
             )}
             <PopButton to="/signup" className="mt-2 w-full">
-              Inscreva-se para as Tryouts
+              Registrar para as Tryouts
             </PopButton>
           </nav>
         </div>

@@ -5,6 +5,7 @@ import OverallGrid from "@/components/results/OverallGrid";
 import MapBreakdown from "@/components/results/MapBreakdown";
 import PlayersList from "@/components/results/PlayersList";
 import SkillsetRankings from "@/components/results/SkillsetRankings";
+import TryoutRegistrants from "@/components/results/TryoutRegistrants";
 import { TRYOUT_YEARS } from "@/lib/tryouts2025";
 import { Lock } from "lucide-react";
 
@@ -40,7 +41,11 @@ function YearCard({ year, selected, onSelect }) {
         </div>
       ) : (
         <div className="text-xs font-medium text-primary">
-          {selected ? "Resultados abertos" : "Ver resultados →"}
+          {selected
+            ? "Aberto"
+            : year.kind === "registrants"
+            ? "Ver inscritos →"
+            : "Ver resultados →"}
         </div>
       )}
     </button>
@@ -48,7 +53,7 @@ function YearCard({ year, selected, onSelect }) {
 }
 
 export default function Results() {
-  const [selected, setSelected] = useState(null);
+  const [selected, setSelected] = useState("2026");
   const [tab, setTab] = useState("overall");
 
   return (
@@ -89,6 +94,15 @@ export default function Results() {
             {tab === "maps" && <MapBreakdown />}
             {tab === "skillsets" && <SkillsetRankings />}
             {tab === "players" && <PlayersList />}
+          </section>
+        )}
+
+        {selected === "2026" && (
+          <section className="mt-10">
+            <h2 className="mb-4 font-heading text-xl font-extrabold tracking-tight">
+              Inscritos — Tryouts 2026
+            </h2>
+            <TryoutRegistrants />
           </section>
         )}
       </main>
