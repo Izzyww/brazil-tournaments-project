@@ -1,18 +1,26 @@
 import { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
 import { base44 } from "@/api/base44Client";
 import { useOsuAuth } from "@/lib/osuAuth";
-import { Loader2, ShieldAlert } from "lucide-react";
+import { Loader2, ShieldAlert, ArrowLeft, House, Newspaper, Users, Trophy } from "lucide-react";
 import AdminHome from "@/components/admin/AdminHome";
 import AdminNews from "@/components/admin/AdminNews";
 import AdminRosters from "@/components/admin/AdminRosters";
 import AdminTryouts from "@/components/admin/AdminTryouts";
 
 const TABS = [
-  { id: "home", label: "Início" },
-  { id: "news", label: "Notícias" },
-  { id: "rosters", label: "Rosters" },
-  { id: "tryouts", label: "Tryouts" },
+  { id: "home", label: "Início", icon: House, group: "Geral" },
+  { id: "news", label: "Notícias", icon: Newspaper, group: "Conteúdo" },
+  { id: "rosters", label: "Rosters", icon: Users, group: "Conteúdo" },
+  { id: "tryouts", label: "Tryouts", icon: Trophy, group: "Conteúdo" },
 ];
+
+const SUBTITLES = {
+  home: "Gerencie as configurações gerais do site.",
+  news: "Crie e edite publicações de notícias.",
+  rosters: "Adicione e edite os rosters das edições da OWC.",
+  tryouts: "Importe e gerencie os dados das tryouts.",
+};
 
 function NoAccess({ onLogin, message }) {
   return (
@@ -81,34 +89,91 @@ export default function Admin() {
     );
   }
 
+  const activeLabel = TABS.find((t) => t.id === tab)?.label || "";
+  const groups = Array.from(new Set(TABS.map((t) => t.group)));
+
   return (
     <div className="min-h-screen bg-background text-foreground">
-      <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6">
-        <h1 className="font-heading text-3xl font-extrabold tracking-tight">Central de Comando</h1>
-
-        <div className="mt-6 flex flex-wrap gap-2">
-          {TABS.map((t) => (
-            <button
-              key={t.id}
-              type="button"
-              onClick={() => setTab(t.id)}
-              className={`rounded-full border px-4 py-1.5 text-sm font-medium transition-colors ${
-                tab === t.id
-                  ? "border-primary bg-primary text-primary-foreground"
-                  : "border-border text-muted-foreground hover:text-foreground"
-              }`}
+      <div className="mx-auto flex max-w-7xl flex-col gap-6 px-4 py-6 sm:px-6 lg:flex-row">
+        {/* Sidebar */}
+        <aside className="w-full shrink-0 lg:w-64">
+          <div className="sticky top-6 rounded-2xl border border-border bg-card/60 p-4 backdrop-blur">
+            <Link
+              to="/"
+              className="flex items-center gap-2 rounded-lg px-2 py-1.5 text-sm font-medium text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground"
             >
-              {t.label}
-            </button>
-          ))}
-        </div>
+              <ArrowLeft className="h-4 w-4" />
+              Voltar ao site
+            </Link>
 
-        <div className="mt-8">
-          {tab === "home" && <AdminHome api={api} />}
-          {tab === "news" && <AdminNews api={api} />}
-          {tab === "rosters" && <AdminRosters api={api} />}
-          {tab === "tryouts" && <AdminTryouts api={api} />}
-        </div>
+            <div className="mt-4 px-2">
+              <div className="text-xs font-semibold uppercase tracking-wide text-muted-foreground/70">
+                Settings
+              </div>
+              <h2 className="font-heading text-base font-extrabold tracking-tight">Central de Comando</h2>
+            </div>
+
+            <nav className="mt-4 space-y-4">
+              {groups.map((group) => (
+                <div key={group}>
+                  <div className="px-2 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground/60">
+                    {group}
+                  </div>
+                  <div className="mt-1 space-y-0.5">
+                    {TABS.filter((t) => t.group === group).map((t) => {
+                      const Icon = t.icon;
+                      const active = tab === t.id;
+                      return (
+                        <button
+                          key={t.id}
+                          type="button"
+                          onClick={() => setTab(t.id)}
+                          className={`flex w-full items-center gap-2.5 rounded-lg px-2 py-2 text-sm font-medium transition-colors ${
+                            active
+                              ? "bg-secondary text-foreground"
+                              : "text-muted-foreground hover:bg-secondary/60 hover:text-foreground"
+                          }`}
+                        >
+                          <Icon className="h-4 w-4" />
+                          {t.label}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              ))}
+            </nav>
+
+            <div className="mt-6 flex items-center gap-2 border-t border-border pt-4">
+              {session.avatar_url && (
+                <img
+                  src={session.avatar_url}
+                  alt={session.username}
+                  className="h-8 w-8 rounded-full object-cover"
+                />
+              )}
+              <div className="min-w-0 flex-1">
+                <div className="truncate text-sm font-medium">{session.username}</div>
+                <div className="text-xs text-muted-foreground">Admin</div>
+              </div>
+            </div>
+          </div>
+        </aside>
+
+        {/* Content */}
+        <main className="min-w-0 flex-1">
+          <div className="mb-6">
+            <h1 className="font-heading text-3xl font-extrabold tracking-tight">{activeLabel}</h1>
+            <p className="mt-1 text-sm text-muted-foreground">{SUBTITLES[tab]}</p>
+          </div>
+
+          <div className="rounded-2xl border border-border bg-card/60 p-6 backdrop-blur sm:p-8">
+            {tab === "home" && <AdminHome api={api} />}
+            {tab === "news" && <AdminNews api={api} />}
+            {tab === "rosters" && <AdminRosters api={api} />}
+            {tab === "tryouts" && <AdminTryouts api={api} />}
+          </div>
+        </main>
       </div>
     </div>
   );
