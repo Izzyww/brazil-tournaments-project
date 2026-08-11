@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { base44 } from "@/api/base44Client";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
-import RosterChevron from "@/components/RosterChevron";
+import RosterWallCard from "@/components/RosterWallCard";
 import RosterBanner from "@/components/RosterBanner";
 import { useOsuAuth } from "@/lib/osuAuth";
 import { Plus } from "lucide-react";
@@ -109,8 +109,6 @@ export default function Rosters() {
 
   const playersFor = (edition) => byEdition[edition.id] || [];
 
-  const leftEditions = EDITIONS.filter((_, i) => i % 2 === 0);
-  const rightEditions = EDITIONS.filter((_, i) => i % 2 === 1);
   const activeEdition = openId ? EDITIONS.find((e) => e.id === openId) : null;
 
   return (
@@ -181,33 +179,17 @@ export default function Rosters() {
             />
           </div>
         ) : (
-          <div className="mt-12 grid gap-6 sm:grid-cols-2 sm:gap-10">
-            <div className="space-y-6">
-              {leftEditions.map((ed) => (
-                <RosterChevron
-                  key={ed.id}
-                  label={ed.label}
-                  side="left"
-                  count={playersFor(ed).length}
-                  banner={ed.banner}
-                  standing={STANDINGS[ed.id]}
-                  onOpen={() => setOpenId(ed.id)}
-                />
-              ))}
-            </div>
-            <div className="space-y-6">
-              {rightEditions.map((ed) => (
-                <RosterChevron
-                  key={ed.id}
-                  label={ed.label}
-                  side="right"
-                  count={playersFor(ed).length}
-                  banner={ed.banner}
-                  standing={STANDINGS[ed.id]}
-                  onOpen={() => setOpenId(ed.id)}
-                />
-              ))}
-            </div>
+          <div className="mt-10 grid grid-cols-1 gap-4 md:grid-cols-2">
+            {EDITIONS.map((ed) => (
+              <RosterWallCard
+                key={ed.id}
+                label={ed.label}
+                count={playersFor(ed).length}
+                banner={ed.banner}
+                standing={STANDINGS[ed.id]}
+                onOpen={() => setOpenId(ed.id)}
+              />
+            ))}
           </div>
         )}
       </main>
