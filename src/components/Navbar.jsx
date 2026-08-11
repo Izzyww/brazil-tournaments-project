@@ -27,7 +27,7 @@ export default function Navbar() {
     <header className="sticky top-0 z-50 w-full border-b border-border/60 bg-background/70 backdrop-blur-xl">
       <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6">
         <Link to="/" className="font-heading text-base font-extrabold tracking-tight sm:text-lg">
-          <span style={{ color: "#ff66aa" }}>osu!</span> world cup <span className="text-primary">—</span> <span className="text-primary">BRAZIL</span>
+          <span style={{ color: "#ff66aa" }}>osu!</span> world cup <span className="text-muted-foreground">—</span> <span className="text-primary">BRAZIL</span>
         </Link>
 
         <nav className="hidden items-center gap-7 md:flex">
