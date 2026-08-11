@@ -3,8 +3,8 @@
 // Player osu_id values are matched by identity (renames resolved via current profiles).
 
 export const TRYOUT_YEARS = [
-  { id: "2025", label: "2025", available: true, kind: "results" },
   { id: "2026", label: "2026", available: true, kind: "registrants" },
+  { id: "2025", label: "2025", available: true, kind: "results" },
 ];
 
 // Overall leaderboard. `name` = username at tryout time; `current` = current osu! username.
