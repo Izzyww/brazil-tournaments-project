@@ -37,7 +37,7 @@ export default function Hero() {
 
         </p>
         <div className="mt-9 flex flex-col items-center gap-3 sm:flex-row">
-          <PopButton to="/signup" size="lg" className="px-8 text-base">Rr
+          <PopButton to="/signup" size="lg" className="px-8 text-base">Clique
 
           </PopButton>
           <a
