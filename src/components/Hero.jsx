@@ -37,9 +37,7 @@ export default function Hero() {
 
         </p>
         <div className="mt-9 flex flex-col items-center gap-3 sm:flex-row">
-          <PopButton to="/signup" size="lg" className="px-8 text-base">Clique
-
-          </PopButton>
+          <PopButton to="/signup" size="lg" className="px-8 text-base">Clique aqui para se registrar para os Tryouts</PopButton>
           <a
             href="/history#highlights"
             className="inline-flex items-center gap-2 rounded-md px-4 py-2 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground">
