@@ -68,7 +68,9 @@ export default function Rosters() {
     ...e,
     standing: STANDINGS[e.id] || { stage: "—", standing: "" },
   }));
-  const editions = [...dbEditions, ...staticEditions];
+  const editions = [...dbEditions, ...staticEditions].filter(
+    (e) => (byEdition[e.id] || []).length > 0
+  );
 
   const playersFor = (edition) => byEdition[edition.id] || [];
 
@@ -91,7 +93,7 @@ export default function Rosters() {
       <Navbar />
       <main className="mx-auto max-w-[1800px] px-4 py-16 sm:px-6">
         <h1 className="font-heading text-4xl font-extrabold tracking-tight sm:text-5xl">
-          Hall dos Rosters
+          Roster History
         </h1>
         <p className="mt-2 text-sm text-muted-foreground">
           {uniquePlayers} jogadores · {editions.length} edições
