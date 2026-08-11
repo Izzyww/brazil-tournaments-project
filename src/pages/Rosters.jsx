@@ -171,6 +171,7 @@ export default function Rosters() {
               players={playersFor(activeEdition)}
               banner={activeEdition.banner}
               standing={STANDINGS[activeEdition.id]}
+              standings={STANDINGS}
               allByEdition={byEdition}
               editions={EDITIONS}
               currentId={activeEdition.id}

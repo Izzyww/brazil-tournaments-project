@@ -6,36 +6,53 @@ import { ArrowLeft, Trash2, GitCompare } from "lucide-react";
 function RosterColumn({ title, players, shared, isAdmin, onRemove }) {
   return (
     <div>
-      <div className="mb-3 font-heading text-sm font-bold uppercase tracking-wide text-muted-foreground">{title}</div>
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+      <div className="mb-4 flex items-baseline gap-2">
+        <span className="font-heading text-xl font-extrabold">{title}</span>
+        <span className="text-xs text-muted-foreground">
+          {players.length} {players.length === 1 ? "jogador" : "jogadores"}
+        </span>
+      </div>
+      <div className="grid grid-cols-2 justify-items-center gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">
         {players.map((p) => (
           <div key={p.id} className="relative">
-            <div className={shared.has(p.username) ? "rounded-2xl ring-2 ring-primary" : ""}>
-              <RosterCard
-                username={p.username}
-                avatar_url={p.avatar_url}
-                global_rank={p.global_rank}
-                country_rank={p.country_rank}
-              />
-            </div>
-            {shared.has(p.username) && (
-              <span className="absolute -bottom-2 left-1/2 -translate-x-1/2 rounded-full bg-primary px-2 py-0.5 text-[9px] font-bold text-primary-foreground">
-                em comum
-              </span>
-            )}
+            <RosterCard
+              username={p.username}
+              avatar_url={p.avatar_url}
+              global_rank={p.global_rank}
+              country_rank={p.country_rank}
+              shared={shared.has(p.username)}
+            />
             {isAdmin && onRemove && (
               <button
                 onClick={() => onRemove(p.id)}
                 aria-label="Remover jogador"
-                className="absolute -right-2 -top-2 rounded-full border border-border bg-background p-1 text-muted-foreground hover:text-destructive"
+                className="absolute -right-2 -top-2 z-20 rounded-full border border-border bg-background p-1 text-muted-foreground hover:text-destructive"
               >
                 <Trash2 className="h-3.5 w-3.5" />
               </button>
             )}
           </div>
         ))}
-        {players.length === 0 && <div className="col-span-full text-sm text-muted-foreground">Roster não cadastrado.</div>}
+        {players.length === 0 && (
+          <div className="col-span-full py-6 text-sm text-muted-foreground">Roster não cadastrado.</div>
+        )}
       </div>
+    </div>
+  );
+}
+
+function StandingCard({ label, standing }) {
+  return (
+    <div className="rounded-2xl border border-border bg-background/60 p-4 backdrop-blur">
+      <div className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">Standing</div>
+      <div className="mt-1 font-heading text-2xl font-extrabold leading-none">{label}</div>
+      {standing && standing.stage !== "—" ? (
+        <div className="mt-2 text-sm text-muted-foreground">
+          {standing.stage} · <span className="font-heading font-bold text-primary">{standing.standing}</span>
+        </div>
+      ) : (
+        <div className="mt-2 text-sm text-muted-foreground">Sem registro</div>
+      )}
     </div>
   );
 }
@@ -48,6 +65,7 @@ export default function RosterBanner({
   isAdmin,
   onRemove,
   standing,
+  standings,
   allByEdition,
   editions,
   currentId,
@@ -58,6 +76,7 @@ export default function RosterBanner({
   const currentNames = new Set(players.map((p) => p.username));
   const otherNames = new Set(otherPlayers.map((p) => p.username));
   const sharedCount = [...currentNames].filter((n) => otherNames.has(n)).length;
+  const otherStanding = compareWith ? standings?.[compareWith] : null;
 
   return (
     <div className="overflow-hidden rounded-3xl border border-border bg-card/60 backdrop-blur-md">
@@ -113,31 +132,43 @@ export default function RosterBanner({
         </div>
       </div>
 
-      {/* roster grid or compare view */}
+      {/* compare view */}
       {compareWith ? (
         <div className="p-6 sm:p-10">
-          <div className="mb-5 flex flex-wrap items-center gap-2 text-sm font-medium">
+          {/* standings comparison */}
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <StandingCard label={label} standing={standing} />
+            <StandingCard label={otherLabel} standing={otherStanding} />
+          </div>
+
+          <div className="mt-6 mb-6 flex flex-wrap items-center gap-2 text-sm font-medium">
             <GitCompare className="h-4 w-4 text-primary" />
             <span className="font-heading font-bold">{label}</span>
             <span className="text-muted-foreground">vs</span>
             <span className="font-heading font-bold">{otherLabel}</span>
-            <span className="ml-auto text-xs text-muted-foreground">{sharedCount} jogador(es) em comum</span>
+            <span className="ml-auto text-xs text-muted-foreground">
+              {sharedCount} {sharedCount === 1 ? "jogador" : "jogadores"} em comum
+            </span>
           </div>
-          <div className="grid gap-8 lg:grid-cols-2">
+
+          {/* stacked rosters: top / bottom */}
+          <div className="space-y-10">
             <RosterColumn title={label} players={players} shared={otherNames} isAdmin={isAdmin} onRemove={onRemove} />
+            <div className="border-t border-dashed border-border" />
             <RosterColumn title={otherLabel} players={otherPlayers} shared={currentNames} isAdmin={false} onRemove={undefined} />
           </div>
+
           <button
             onClick={() => setCompareWith("")}
-            className="mt-6 text-sm font-medium text-muted-foreground hover:text-foreground"
+            className="mt-8 inline-flex items-center gap-2 text-sm font-medium text-muted-foreground hover:text-foreground"
           >
-            Sair da comparação
+            <ArrowLeft className="h-4 w-4" /> Sair da comparação
           </button>
         </div>
       ) : (
         players.length > 0 && (
           <div className="p-6 sm:p-10">
-            <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">
+            <div className="grid grid-cols-2 justify-items-center gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">
               {players.map((p) => (
                 <div key={p.id} className="relative">
                   <RosterCard
@@ -150,7 +181,7 @@ export default function RosterBanner({
                     <button
                       onClick={() => onRemove(p.id)}
                       aria-label="Remover jogador"
-                      className="absolute -right-2 -top-2 rounded-full border border-border bg-background p-1 text-muted-foreground hover:text-destructive"
+                      className="absolute -right-2 -top-2 z-20 rounded-full border border-border bg-background p-1 text-muted-foreground hover:text-destructive"
                     >
                       <Trash2 className="h-3.5 w-3.5" />
                     </button>
