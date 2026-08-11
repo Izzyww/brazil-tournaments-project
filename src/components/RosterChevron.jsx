@@ -4,14 +4,14 @@ import { Users } from "lucide-react";
 export default function RosterChevron({ year, side, count, banner, onOpen }) {
   const clipPath =
     side === "left"
-      ? "polygon(0 0, calc(100% - 54px) 0, 100% 50%, calc(100% - 54px) 100%, 0 100%)"
-      : "polygon(54px 0, 100% 0, 100% 100%, 54px 100%, 0 50%)";
+      ? "polygon(0 0, 100% 0, calc(100% - 44px) 100%, 0 100%)"
+      : "polygon(44px 0, 100% 0, 100% 100%, 0 100%)";
 
   return (
     <button
       type="button"
       onClick={onOpen}
-      className="group relative block h-44 w-full overflow-hidden bg-card transition-transform duration-300 hover:scale-[1.015] focus:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+      className="group relative block h-28 w-full overflow-hidden bg-card transition-transform duration-300 hover:scale-[1.01] focus:outline-none focus-visible:ring-2 focus-visible:ring-ring"
       style={{ clipPath }}
     >
       {/* blurred banner image */}

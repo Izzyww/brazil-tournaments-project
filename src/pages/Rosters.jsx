@@ -7,12 +7,15 @@ import RosterBanner from "@/components/RosterBanner";
 import { useOsuAuth } from "@/lib/osuAuth";
 import { Plus } from "lucide-react";
 
-const BANNERS = [
-  "https://media.base44.com/images/public/6a79dd2a1babbe1d0de5a7cd/916205e6f_generated_image.png",
-  "https://media.base44.com/images/public/6a79dd2a1babbe1d0de5a7cd/89f7f5b98_generated_image.png",
-  "https://media.base44.com/images/public/6a79dd2a1babbe1d0de5a7cd/e196f688d_generated_image.png",
-];
-const bannerFor = (i) => BANNERS[i % BANNERS.length];
+const BANNER_BY_YEAR = {
+  2019: "https://media.base44.com/images/public/6a79dd2a1babbe1d0de5a7cd/3be412712_68747470733a2f2f6f73752e7070792e73682f77696b692f696d616765732f546f75726e616d656e74732f4f57432f323031392f696d672f6c6f676f2e6a7067.jpg",
+  2020: "https://media.base44.com/images/public/6a79dd2a1babbe1d0de5a7cd/66bedb7ae_68747470733a2f2f6f73752e7070792e73682f77696b692f696d616765732f7368617265642f6e6577732f62616e6e6572732f4f57435f323032305f62616e6e65722e6a7067.jpg",
+  2021: "https://media.base44.com/images/public/6a79dd2a1babbe1d0de5a7cd/be768c682_68747470733a2f2f6f73752e7070792e73682f77696b692f696d616765732f7368617265642f6e6577732f323032312d30392d31362d6f73752d776f726c642d6375702d323032312d726567697374726174696f6e732d6e6f772d6f70656e2f6f77632d323032312d62616e6e6.jpg",
+  2022: "https://media.base44.com/images/public/6a79dd2a1babbe1d0de5a7cd/4d13668cd_68747470733a2f2f6f73752e7070792e73682f77696b692f696d616765732f546f75726e616d656e74732f4f57432f323032322f696d672f6f7763323032325f62616e6e65722e6a7067.jpg",
+  2023: "https://media.base44.com/images/public/6a79dd2a1babbe1d0de5a7cd/e269b0584_68747470733a2f2f6f73752e7070792e73682f77696b692f696d616765732f546f75726e616d656e74732f4f57432f323032332f696d672f6f7763323032332d62616e6e65722e6a7067.jpg",
+};
+const FALLBACK_BANNERS = Object.values(BANNER_BY_YEAR);
+const bannerFor = (year) => BANNER_BY_YEAR[year] || FALLBACK_BANNERS[year % FALLBACK_BANNERS.length];
 
 export default function Rosters() {
   const { session } = useOsuAuth();
@@ -135,14 +138,14 @@ export default function Rosters() {
             <RosterBanner
               year={activeYear}
               players={byYear[activeYear]}
-              banner={bannerFor(years.indexOf(activeYear))}
+              banner={bannerFor(activeYear)}
               onClose={() => setOpenYear(null)}
               isAdmin={isAdmin}
               onRemove={removePlayer}
             />
           </div>
         ) : (
-          <div className="mt-12 grid gap-6 sm:grid-cols-2 sm:gap-12">
+          <div className="mt-12 grid gap-6 sm:grid-cols-2 sm:gap-3">
             <div className="space-y-6">
               {leftYears.map((y) => (
                 <RosterChevron
@@ -150,7 +153,7 @@ export default function Rosters() {
                   year={y}
                   side="left"
                   count={byYear[y].length}
-                  banner={bannerFor(years.indexOf(y))}
+                  banner={bannerFor(y)}
                   onOpen={() => setOpenYear(y)}
                 />
               ))}
@@ -162,7 +165,7 @@ export default function Rosters() {
                   year={y}
                   side="right"
                   count={byYear[y].length}
-                  banner={bannerFor(years.indexOf(y))}
+                  banner={bannerFor(y)}
                   onOpen={() => setOpenYear(y)}
                 />
               ))}
