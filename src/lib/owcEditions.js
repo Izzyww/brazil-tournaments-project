@@ -1,0 +1,45 @@
+// Shared OWC edition metadata + Brazil's standing per edition.
+// Single source of truth used by the Rosters, History, and YearDetail pages.
+
+export const EDITIONS = [
+  { id: "1", label: "#1", banner: "https://osu.ppy.sh/wiki/images/Tournaments/OWC/1/img/logo.png" },
+  { id: "2", label: "#2", banner: "https://osu.ppy.sh/wiki/images/Tournaments/OWC/2/img/logo.png" },
+  { id: "3", label: "#3", banner: "https://osu.ppy.sh/wiki/images/Tournaments/OWC/3/img/logo.png" },
+  { id: "2013", label: "2013", banner: "https://osu.ppy.sh/wiki/images/Tournaments/OWC/2013/img/logo.jpg" },
+  { id: "2014", label: "2014", banner: "https://osu.ppy.sh/wiki/images/Tournaments/OWC/2014/img/logo.png" },
+  { id: "2015", label: "2015", banner: "https://osu.ppy.sh/wiki/images/Tournaments/OWC/2015/img/logo.jpg" },
+  { id: "2016", label: "2016", banner: "https://osu.ppy.sh/wiki/images/Tournaments/OWC/2016/img/logo.jpg" },
+  { id: "2017", label: "2017", banner: "https://osu.ppy.sh/wiki/images/Tournaments/OWC/2017/img/logo.png" },
+  { id: "2018", label: "2018", banner: "https://osu.ppy.sh/wiki/images/Tournaments/OWC/2018/img/logo.jpg" },
+  { id: "2019", label: "2019", banner: "https://osu.ppy.sh/wiki/images/Tournaments/OWC/2019/img/logo.jpg" },
+  { id: "2020", label: "2020", banner: "https://osu.ppy.sh/wiki/images/shared/news/banners/OWC_2020_banner.jpg" },
+  { id: "2021", label: "2021", banner: "https://osu.ppy.sh/wiki/images/shared/news/2021-09-16-osu-world-cup-2021-registrations-now-open/owc-2021-banner.jpg" },
+  { id: "2022", label: "2022", banner: "https://osu.ppy.sh/wiki/images/Tournaments/OWC/2022/img/owc2022_banner.jpg" },
+  { id: "2023", label: "2023", banner: "https://osu.ppy.sh/wiki/images/Tournaments/OWC/2023/img/owc2023-banner.jpg" },
+  { id: "2024", label: "2024", banner: "https://osu.ppy.sh/wiki/images/Tournaments/OWC/2024/img/owc2024-banner.jpg" },
+  { id: "2025", label: "2025", banner: "https://osu.ppy.sh/wiki/images/Tournaments/OWC/2025/img/owc2025-banner.jpg" },
+];
+
+export const STANDINGS = {
+  "1":    { stage: "Round of 16",           standing: "17th–28th" },
+  "2":    { stage: "Final",                 standing: "3rd place" },
+  "3":    { stage: "Round of 16",           standing: "9th–16th" },
+  "2013": { stage: "Round of 16",           standing: "9th–16th" },
+  "2014": { stage: "Group Stage",           standing: "Did not advance" },
+  "2015": { stage: "Semifinals #1 (LB)",    standing: "9th–12th" },
+  "2016": { stage: "Semifinals #1 (LB)",    standing: "9th–12th" },
+  "2017": { stage: "Semifinals #1 (LB)",    standing: "9th–12th" },
+  "2018": { stage: "Semifinals #2 (LB)",    standing: "7th–8th" },
+  "2019": { stage: "Semifinals #2 (LB)",    standing: "7th–8th" },
+  "2020": { stage: "Finals #1 (LB)",       standing: "5th–6th" },
+  "2021": { stage: "Quarterfinals #2 (LB)", standing: "13th–16th" },
+  "2022": { stage: "Quarterfinals #2 (LB)", standing: "13th–16th" },
+  "2023": { stage: "Quarterfinals #2 (LB)", standing: "13th–16th" },
+  "2024": { stage: "Quarterfinals #1 (LB)", standing: "17th–24th" },
+  "2025": { stage: "Quarterfinals #2 (LB)", standing: "13th–16th" },
+};
+
+export const getEdition = (id) => EDITIONS.find((e) => e.id === String(id));
+
+// Featured past edition shown on the History hero — Brazil's best OWC run.
+export const FEATURED_EDITION_ID = "2020";

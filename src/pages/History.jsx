@@ -1,10 +1,11 @@
 import { useEffect, useState } from "react";
 import { base44 } from "@/api/base44Client";
 import Navbar from "@/components/Navbar";
-import StatsBar from "@/components/StatsBar";
-import Highlights from "@/components/Highlights";
-import HistoryTimeline from "@/components/HistoryTimeline";
 import Footer from "@/components/Footer";
+import FeaturedYearCard from "@/components/history/FeaturedYearCard";
+import MomentsGrid from "@/components/history/MomentsGrid";
+import HistoryTimeline from "@/components/history/HistoryTimeline";
+import { EDITIONS, getEdition, FEATURED_EDITION_ID } from "@/lib/owcEditions";
 
 const FALLBACK_CLIPS = [
   { title: "OWC 2020 — Grand Finals: Japan vs Brazil", youtubeId: "Ns9yHaJjgPQ", label: "Grand Finals" },
@@ -14,35 +15,51 @@ const FALLBACK_CLIPS = [
 ];
 
 export default function History() {
-  const [years, setYears] = useState([]);
+  const [players, setPlayers] = useState([]);
 
   useEffect(() => {
-    base44.entities.TournamentYear
-      .list("-year", 50)
-      .then((data) => setYears(Array.isArray(data) ? data : data?.items || []))
-      .catch(() => setYears([]));
+    base44.entities.RosterPlayer
+      .list("-year", 500)
+      .then((d) => setPlayers(Array.isArray(d) ? d : d?.items || []))
+      .catch(() => setPlayers([]));
   }, []);
 
-  const stats = [
-    { label: "Melhor Resultado", value: "2nd Place", sub: "OWC 2020" },
-    { label: "World Cups", value: String(years.length || "—"), sub: "registradas" },
-    { label: "Melhor Campanha", value: "Grand Finals", sub: "Losers Bracket, 2020" },
-    { label: "Tryouts", value: "Abertas", sub: "Inscreva-se agora" },
-  ];
+  const byEdition = {};
+  players.forEach((p) => {
+    (byEdition[p.edition] = byEdition[p.edition] || []).push(p);
+  });
+
+  const featured = getEdition(FEATURED_EDITION_ID);
+  const featuredPlayers = byEdition[featured.id] || [];
 
   return (
     <div className="min-h-screen bg-background text-foreground">
       <Navbar />
-      <main>
-        <section className="mx-auto max-w-7xl px-4 pt-24 sm:px-6">
-          <h1 className="font-heading text-4xl font-extrabold tracking-tight sm:text-5xl">Histórico</h1>
-          <p className="mt-2 text-muted-foreground">
-            Destaques e a linha do tempo das World Cups do Brasil.
-          </p>
+      <main className="mx-auto max-w-7xl px-4 pb-20 pt-24 sm:px-6">
+        <h1 className="font-heading text-4xl font-extrabold tracking-tight sm:text-5xl">Histórico</h1>
+        <p className="mt-2 max-w-2xl text-muted-foreground">
+          Destaques e a linha do tempo das World Cups do Brasil.
+        </p>
+
+        <div className="mt-8">
+          <FeaturedYearCard edition={featured} players={featuredPlayers} />
+        </div>
+
+        <section className="mt-16">
+          <h2 className="font-heading text-2xl font-extrabold tracking-tight sm:text-3xl">Hall de Melhores Momentos</h2>
+          <p className="mt-2 text-muted-foreground">Reviva os melhores momentos do Brasil no palco mundial.</p>
+          <div className="mt-6">
+            <MomentsGrid clips={FALLBACK_CLIPS} />
+          </div>
         </section>
-        <StatsBar stats={stats} />
-        <Highlights clips={FALLBACK_CLIPS} />
-        <HistoryTimeline years={years} />
+
+        <section className="mt-16">
+          <h2 className="font-heading text-2xl font-extrabold tracking-tight sm:text-3xl">Linha do Tempo</h2>
+          <p className="mt-2 text-muted-foreground">Clique em um ano para ver o elenco, o standing e os vídeos de cada rodada.</p>
+          <div className="mt-6">
+            <HistoryTimeline editions={EDITIONS} playersByEdition={byEdition} />
+          </div>
+        </section>
       </main>
       <Footer />
     </div>

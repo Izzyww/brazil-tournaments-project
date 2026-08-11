@@ -1,6 +1,6 @@
 import { Image } from "@/components/ui/image";
 
-export default function RosterCard({ username, avatar_url, global_rank, country_rank, shared }) {
+export default function RosterCard({ username, avatar_url, global_rank, country_rank, shared, owcCount }) {
   const profile = `https://osu.ppy.sh/users/${encodeURIComponent(username)}`;
   return (
     <a
@@ -14,6 +14,11 @@ export default function RosterCard({ username, avatar_url, global_rank, country_
       {shared && (
         <span className="absolute -top-2.5 left-1/2 z-10 -translate-x-1/2 rounded-full bg-primary px-2 py-0.5 text-[9px] font-bold text-primary-foreground shadow-sm">
           em comum
+        </span>
+      )}
+      {owcCount >= 2 && (
+        <span className="absolute right-1.5 top-1.5 z-10 rounded-full border border-border bg-secondary px-1.5 py-0.5 text-[9px] font-bold text-foreground shadow-sm">
+          {owcCount}x OWC
         </span>
       )}
       <div className="h-20 w-20 overflow-hidden rounded-full border-2 border-primary/30 transition-colors group-hover:border-primary/60">
