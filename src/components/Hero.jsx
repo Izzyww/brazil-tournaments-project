@@ -6,15 +6,15 @@ export default function Hero() {
     <section id="top" className="relative overflow-hidden">
       <div className="pointer-events-none absolute inset-0 -z-10 overflow-hidden">
         <video
-          className="absolute inset-0 h-full w-full scale-125 object-cover opacity-60 blur-md"
+          className="absolute inset-0 h-full w-full scale-125 object-cover blur-md"
           src="https://media.base44.com/videos/public/6a79dd2a1babbe1d0de5a7cd/7d0a17507_aim1.mp4"
           autoPlay
           loop
           muted
           playsInline
         />
-        <div className="absolute inset-0 bg-background/70" />
-        <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,transparent,hsl(var(--background)/0.85))]" />
+        <div className="absolute inset-0 bg-background/50" />
+        <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,transparent_40%,hsl(var(--background)/0.7))]" />
         <div className="absolute left-1/2 top-1/2 h-[40rem] w-[40rem] -translate-x-1/2 -translate-y-1/2 rounded-full border border-primary/20 animate-pulse-ring" />
         <div className="absolute left-[20%] top-[28%] h-3 w-3 rounded-full bg-accent animate-float" />
         <div className="absolute right-[18%] top-[55%] h-2 w-2 rounded-full bg-primary animate-float" style={{ animationDelay: "1.5s" }} />
