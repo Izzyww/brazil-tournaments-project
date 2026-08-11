@@ -1,4 +1,5 @@
-import { profileUrlFor, buildAppearanceList, getEdition } from "@/lib/owcEditions";
+import { buildAppearanceList, profileUrlFor } from "@/lib/owcEditions";
+import { Image } from "@/components/ui/image";
 
 export default function OwcAppearances({ players }) {
   const list = buildAppearanceList(players);
@@ -13,48 +14,36 @@ export default function OwcAppearances({ players }) {
         Participações em OWCs ordenadas por número de aparições.
       </p>
 
-      <div className="mt-6 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+      <div className="mt-6 grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
         {list.map((g, i) => {
           const url = profileUrlFor(g.name);
-          const editions = g.editions
-            .map((id) => getEdition(id))
-            .filter(Boolean)
-            .sort((a, b) => {
-              const ai = parseInt(a.id, 10);
-              const bi = parseInt(b.id, 10);
-              if (isNaN(ai) || isNaN(bi)) return 0;
-              return bi - ai;
-            });
           return (
             <a
               key={g.key}
               href={url}
               target="_blank"
               rel="noopener noreferrer"
-              className="group flex items-center gap-3 rounded-2xl border border-border bg-card/50 p-3 backdrop-blur transition-colors hover:bg-card"
+              className="group flex items-center gap-3 rounded-xl border border-border bg-card/40 px-3 py-2.5 transition-colors hover:bg-card/80"
             >
-              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-border bg-secondary font-mono text-xs font-bold text-muted-foreground">
+              <span className="w-5 shrink-0 text-right font-mono text-xs text-muted-foreground">
                 {i + 1}
               </span>
-              <div className="min-w-0 flex-1">
-                <div className="truncate font-heading text-sm font-extrabold">{g.name}</div>
-                <div className="mt-1 flex flex-wrap gap-1">
-                  {editions.slice(0, 8).map((e) => (
-                    <span
-                      key={e.id}
-                      className="rounded-full bg-secondary px-1.5 py-0.5 text-[9px] font-medium text-muted-foreground"
-                    >
-                      {e.label}
-                    </span>
-                  ))}
-                  {editions.length > 8 && (
-                    <span className="text-[9px] font-medium text-muted-foreground">
-                      +{editions.length - 8}
-                    </span>
-                  )}
-                </div>
-              </div>
-              <span className="shrink-0 rounded-full border border-primary/30 bg-primary/10 px-2 py-1 text-[10px] font-bold text-primary">
+              {g.avatar_url ? (
+                <Image
+                  src={g.avatar_url}
+                  alt={g.name}
+                  className="h-9 w-9 shrink-0 rounded-full"
+                  fittingType="fill"
+                />
+              ) : (
+                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-secondary font-heading text-xs font-bold text-muted-foreground">
+                  {g.name.charAt(0).toUpperCase()}
+                </span>
+              )}
+              <span className="min-w-0 flex-1 truncate text-sm font-semibold">
+                {g.name}
+              </span>
+              <span className="shrink-0 font-mono text-sm font-bold text-primary">
                 {g.count}x
               </span>
             </a>

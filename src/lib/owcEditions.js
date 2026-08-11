@@ -127,10 +127,11 @@ export const buildAppearanceList = (players) => {
   const groups = {};
   for (const p of players || []) {
     const k = identityKey(p);
-    if (!groups[k]) groups[k] = { key: k, name: p.username, count: 0, editions: [] };
+    if (!groups[k]) groups[k] = { key: k, name: p.username, count: 0, editions: [], avatar_url: null };
     const g = groups[k];
     g.count += 1;
     if (!g.editions.includes(String(p.edition))) g.editions.push(String(p.edition));
+    if (!g.avatar_url && p.avatar_url) g.avatar_url = p.avatar_url;
     const a = aliasFor(p.username);
     if (a?.canonical) g.name = a.canonical;
   }
