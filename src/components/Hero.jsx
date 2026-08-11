@@ -18,8 +18,9 @@ export default function Hero() {
           <Trophy className="h-3.5 w-3.5 text-primary" /> osu! World Cup — Team Brazil
         </span>
         <h1 className="font-heading text-5xl font-extrabold leading-[1.05] tracking-tight sm:text-7xl md:text-8xl">
-          The rhythm of <span className="text-primary">Brazil</span>
-          <br /> hits different.
+          osu! world cup 2026
+          <br /> <span className="text-primary">Brazil</span>
+          <br /> TRYOUTS
         </h1>
         <p className="mt-6 max-w-2xl text-lg text-muted-foreground sm:text-xl">As Tryouts para a osu! world cup 2026 já abriram, venham participar!
 
