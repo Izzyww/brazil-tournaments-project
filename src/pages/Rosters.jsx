@@ -31,22 +31,22 @@ const EDITIONS = [
 // Brazil's standing per OWC edition — stage reached + final placement, per the
 // official OWC results table.
 const STANDINGS = {
-  "1":    { stage: "Oitavas de final",               standing: "17º–28º" },
-  "2":    { stage: "Final",                          standing: "3º lugar" },
-  "3":    { stage: "Oitavas de final",               standing: "9º–16º" },
-  "2013": { stage: "Oitavas de final",               standing: "9º–16º" },
-  "2014": { stage: "Fase de grupos",                 standing: "Não avançou" },
-  "2015": { stage: "Oitavas de final (Loser's B.)",  standing: "9º–12º" },
-  "2016": { stage: "Oitavas de final (Loser's B.)",  standing: "9º–12º" },
-  "2017": { stage: "Oitavas de final (Loser's B.)",  standing: "9º–12º" },
-  "2018": { stage: "Quartas de final",               standing: "7º–8º" },
-  "2019": { stage: "Quartas de final",               standing: "7º–8º" },
-  "2020": { stage: "Semifinais (Loser's B.)",         standing: "5º–6º" },
-  "2021": { stage: "Oitavas de final",               standing: "13º–16º" },
-  "2022": { stage: "Oitavas de final",               standing: "13º–16º" },
-  "2023": { stage: "Oitavas de final",               standing: "13º–16º" },
-  "2024": { stage: "Fase de grupos",                 standing: "17º–24º" },
-  "2025": { stage: "Oitavas de final",               standing: "13º–16º" },
+  "1":    { stage: "Round of 16",             standing: "17th–28th" },
+  "2":    { stage: "Final",                   standing: "3rd place" },
+  "3":    { stage: "Round of 16",             standing: "9th–16th" },
+  "2013": { stage: "Round of 16",             standing: "9th–16th" },
+  "2014": { stage: "Group Stage",             standing: "Did not advance" },
+  "2015": { stage: "Semifinals #1 (LB)",      standing: "9th–12th" },
+  "2016": { stage: "Semifinals #1 (LB)",      standing: "9th–12th" },
+  "2017": { stage: "Semifinals #1 (LB)",      standing: "9th–12th" },
+  "2018": { stage: "Semifinals #2 (LB)",      standing: "7th–8th" },
+  "2019": { stage: "Semifinals #2 (LB)",      standing: "7th–8th" },
+  "2020": { stage: "Finals #1 (LB)",          standing: "5th–6th" },
+  "2021": { stage: "Quarterfinals #2 (LB)",   standing: "13th–16th" },
+  "2022": { stage: "Quarterfinals #2 (LB)",   standing: "13th–16th" },
+  "2023": { stage: "Quarterfinals #2 (LB)",   standing: "13th–16th" },
+  "2024": { stage: "Quarterfinals #1 (LB)",   standing: "17th–24th" },
+  "2025": { stage: "Quarterfinals #2 (LB)",   standing: "13th–16th" },
 };
 
 export default function Rosters() {
