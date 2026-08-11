@@ -3,7 +3,7 @@ import { Link } from "react-router-dom";
 import { Menu, X, LogIn, LogOut, Shield, Trophy } from "lucide-react";
 import PopButton from "@/components/PopButton";
 import HoverLink from "@/components/HoverLink";
-import ThemeToggle from "@/components/ThemeToggle";
+import DiscordIcon from "@/components/DiscordIcon";
 import { useOsuAuth } from "@/lib/osuAuth";
 import { useSiteSettings } from "@/lib/siteSettings";
 import { Image } from "@/components/ui/image";
@@ -47,7 +47,16 @@ export default function Navbar() {
         </nav>
 
         <div className="flex items-center gap-2">
-          <ThemeToggle />
+          <a
+            href="https://discord.gg/x6bpurKzz6"
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label="Servidor do Discord"
+            title="Servidor do Discord"
+            className="rounded-md p-2 text-muted-foreground transition-colors hover:text-[#5865F2]"
+          >
+            <DiscordIcon className="h-5 w-5" />
+          </a>
           {session ? (
             <div className="hidden items-center gap-2 sm:flex">
               {session.avatar_url && (
