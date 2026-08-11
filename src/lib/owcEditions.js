@@ -1,23 +1,24 @@
 // Shared OWC edition metadata + Brazil's standing per edition.
 // Single source of truth used by the Rosters, History, and YearDetail pages.
+// Editions are ordered newest-to-oldest.
 
 export const EDITIONS = [
-  { id: "1", label: "#1", banner: "https://osu.ppy.sh/wiki/images/Tournaments/OWC/1/img/logo.png" },
-  { id: "2", label: "#2", banner: "https://osu.ppy.sh/wiki/images/Tournaments/OWC/2/img/logo.png" },
-  { id: "3", label: "#3", banner: "https://osu.ppy.sh/wiki/images/Tournaments/OWC/3/img/logo.png" },
-  { id: "2013", label: "2013", banner: "https://osu.ppy.sh/wiki/images/Tournaments/OWC/2013/img/logo.jpg" },
-  { id: "2014", label: "2014", banner: "https://osu.ppy.sh/wiki/images/Tournaments/OWC/2014/img/logo.png" },
-  { id: "2015", label: "2015", banner: "https://osu.ppy.sh/wiki/images/Tournaments/OWC/2015/img/logo.jpg" },
-  { id: "2016", label: "2016", banner: "https://osu.ppy.sh/wiki/images/Tournaments/OWC/2016/img/logo.jpg" },
-  { id: "2017", label: "2017", banner: "https://osu.ppy.sh/wiki/images/Tournaments/OWC/2017/img/logo.png" },
-  { id: "2018", label: "2018", banner: "https://osu.ppy.sh/wiki/images/Tournaments/OWC/2018/img/logo.jpg" },
-  { id: "2019", label: "2019", banner: "https://osu.ppy.sh/wiki/images/Tournaments/OWC/2019/img/logo.jpg" },
-  { id: "2020", label: "2020", banner: "https://osu.ppy.sh/wiki/images/shared/news/banners/OWC_2020_banner.jpg" },
-  { id: "2021", label: "2021", banner: "https://osu.ppy.sh/wiki/images/shared/news/2021-09-16-osu-world-cup-2021-registrations-now-open/owc-2021-banner.jpg" },
-  { id: "2022", label: "2022", banner: "https://osu.ppy.sh/wiki/images/Tournaments/OWC/2022/img/owc2022_banner.jpg" },
-  { id: "2023", label: "2023", banner: "https://osu.ppy.sh/wiki/images/Tournaments/OWC/2023/img/owc2023-banner.jpg" },
-  { id: "2024", label: "2024", banner: "https://osu.ppy.sh/wiki/images/Tournaments/OWC/2024/img/owc2024-banner.jpg" },
   { id: "2025", label: "2025", banner: "https://osu.ppy.sh/wiki/images/Tournaments/OWC/2025/img/owc2025-banner.jpg" },
+  { id: "2024", label: "2024", banner: "https://osu.ppy.sh/wiki/images/Tournaments/OWC/2024/img/owc2024-banner.jpg" },
+  { id: "2023", label: "2023", banner: "https://osu.ppy.sh/wiki/images/Tournaments/OWC/2023/img/owc2023-banner.jpg" },
+  { id: "2022", label: "2022", banner: "https://osu.ppy.sh/wiki/images/Tournaments/OWC/2022/img/owc2022_banner.jpg" },
+  { id: "2021", label: "2021", banner: "https://osu.ppy.sh/wiki/images/shared/news/2021-09-16-osu-world-cup-2021-registrations-now-open/owc-2021-banner.jpg" },
+  { id: "2020", label: "2020", banner: "https://osu.ppy.sh/wiki/images/shared/news/banners/OWC_2020_banner.jpg" },
+  { id: "2019", label: "2019", banner: "https://osu.ppy.sh/wiki/images/Tournaments/OWC/2019/img/logo.jpg" },
+  { id: "2018", label: "2018", banner: "https://osu.ppy.sh/wiki/images/Tournaments/OWC/2018/img/logo.jpg" },
+  { id: "2017", label: "2017", banner: "https://osu.ppy.sh/wiki/images/Tournaments/OWC/2017/img/logo.png" },
+  { id: "2016", label: "2016", banner: "https://osu.ppy.sh/wiki/images/Tournaments/OWC/2016/img/logo.jpg" },
+  { id: "2015", label: "2015", banner: "https://osu.ppy.sh/wiki/images/Tournaments/OWC/2015/img/logo.jpg" },
+  { id: "2014", label: "2014", banner: "https://osu.ppy.sh/wiki/images/Tournaments/OWC/2014/img/logo.png" },
+  { id: "2013", label: "2013", banner: "https://osu.ppy.sh/wiki/images/Tournaments/OWC/2013/img/logo.jpg" },
+  { id: "3", label: "#3", banner: "https://osu.ppy.sh/wiki/images/Tournaments/OWC/3/img/logo.png" },
+  { id: "2", label: "#2", banner: "https://osu.ppy.sh/wiki/images/Tournaments/OWC/2/img/logo.png" },
+  { id: "1", label: "#1", banner: "https://osu.ppy.sh/wiki/images/Tournaments/OWC/1/img/logo.png" },
 ];
 
 export const STANDINGS = {
@@ -39,6 +40,26 @@ export const STANDINGS = {
   "2025": { stage: "Quarterfinals #2 (LB)", standing: "13th–16th" },
 };
 
+// Best-to-worst standing rank (lower = better). Used by the Rosters "best standing" sort.
+export const STANDING_RANK = {
+  "2": 1,
+  "2020": 2,
+  "2019": 3,
+  "2018": 4,
+  "2017": 5,
+  "2016": 6,
+  "2015": 7,
+  "2013": 8,
+  "3": 9,
+  "2025": 10,
+  "2023": 11,
+  "2022": 12,
+  "2021": 13,
+  "2024": 14,
+  "1": 15,
+  "2014": 16,
+};
+
 export const getEdition = (id) => EDITIONS.find((e) => e.id === String(id));
 
 // Featured past edition shown on the History hero — Brazil's best OWC run.
@@ -48,6 +69,8 @@ export const FEATURED_EDITION_ID = "2020";
 // historical rosters keep the old name while links/counts resolve to one person.
 export const PLAYER_ALIASES = {
   "my angelsim": { canonical: "coreanmaluco", user_id: "3149577" },
+  "exxotl": { canonical: "Exxotl", user_id: "15225729" },
+  "-izzy": { canonical: "Exxotl", user_id: "15225729" },
 };
 
 export const aliasFor = (username) => PLAYER_ALIASES[(username || "").toLowerCase()];
@@ -59,4 +82,19 @@ export const profileUrlFor = (username) => {
   return id
     ? `https://osu.ppy.sh/users/${id}`
     : `https://osu.ppy.sh/users/${encodeURIComponent(username)}`;
+};
+
+// Identity key for counting OWC appearances: merges renamed players (via alias
+// user_id) while falling back to the username for everyone else.
+export const identityKey = (player) =>
+  aliasFor(player?.username)?.user_id || (player?.username || "").toLowerCase();
+
+// Builds a map of identityKey -> number of OWC editions appeared in.
+export const buildOwcCounts = (players) => {
+  const counts = {};
+  for (const p of players || []) {
+    const k = identityKey(p);
+    counts[k] = (counts[k] || 0) + 1;
+  }
+  return counts;
 };

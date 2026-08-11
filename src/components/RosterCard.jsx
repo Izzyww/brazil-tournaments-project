@@ -1,7 +1,7 @@
 import { Image } from "@/components/ui/image";
 import { profileUrlFor } from "@/lib/owcEditions";
 
-export default function RosterCard({ username, avatar_url, global_rank, country_rank, shared, owcCount }) {
+export default function RosterCard({ username, avatar_url, global_rank, country_rank, shared, owcCount, reserve }) {
   const profile = profileUrlFor(username);
   return (
     <a
@@ -15,6 +15,11 @@ export default function RosterCard({ username, avatar_url, global_rank, country_
       {shared && (
         <span className="absolute -top-2.5 left-1/2 z-10 -translate-x-1/2 rounded-full bg-primary px-2 py-0.5 text-[9px] font-bold text-primary-foreground shadow-sm">
           em comum
+        </span>
+      )}
+      {reserve && (
+        <span className="absolute left-1.5 top-1.5 z-10 rounded-full border border-border bg-secondary px-1.5 py-0.5 text-[9px] font-bold text-muted-foreground shadow-sm">
+          Reserva
         </span>
       )}
       {owcCount >= 2 && (

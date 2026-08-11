@@ -26,6 +26,11 @@
     "country_rank": {
       "type": "integer",
       "description": "Current national (BR) rank"
+    },
+    "reserve": {
+      "type": "boolean",
+      "default": false,
+      "description": "Whether this player was a reserve (non-starting) member of the roster"
     }
   },
   "required": [

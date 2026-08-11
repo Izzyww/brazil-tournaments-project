@@ -6,17 +6,20 @@ import RosterWallCard from "@/components/RosterWallCard";
 import RosterBanner from "@/components/RosterBanner";
 import { useOsuAuth } from "@/lib/osuAuth";
 import { Plus } from "lucide-react";
-import { EDITIONS, STANDINGS } from "@/lib/owcEditions";
+import { EDITIONS, STANDINGS, STANDING_RANK, buildOwcCounts } from "@/lib/owcEditions";
 
-
-
-
+const SORTS = [
+  { id: "newest", label: "Mais recente" },
+  { id: "oldest", label: "Mais antiga" },
+  { id: "best", label: "Melhor standing" },
+];
 
 export default function Rosters() {
   const { session } = useOsuAuth();
   const [players, setPlayers] = useState([]);
   const [loading, setLoading] = useState(true);
   const [openId, setOpenId] = useState(null);
+  const [sort, setSort] = useState("newest");
   const [year, setYear] = useState("");
   const [username, setUsername] = useState("");
   const [avatar, setAvatar] = useState("");
@@ -71,6 +74,14 @@ export default function Rosters() {
   });
 
   const playersFor = (edition) => byEdition[edition.id] || [];
+  const counts = buildOwcCounts(players);
+  const uniquePlayers = Object.keys(counts).length;
+
+  const sortedEditions = (() => {
+    if (sort === "oldest") return [...EDITIONS].reverse();
+    if (sort === "best") return [...EDITIONS].sort((a, b) => STANDING_RANK[a.id] - STANDING_RANK[b.id]);
+    return EDITIONS;
+  })();
 
   const activeEdition = openId ? EDITIONS.find((e) => e.id === openId) : null;
 
@@ -81,8 +92,8 @@ export default function Rosters() {
         <h1 className="font-heading text-4xl font-extrabold tracking-tight sm:text-5xl">
           Hall dos Rosters
         </h1>
-        <p className="mt-2 max-w-2xl text-muted-foreground">
-          Os jogadores que vestiram o verde e amarelo. Selecione uma edição para ver o roster completo.
+        <p className="mt-2 text-sm text-muted-foreground">
+          {uniquePlayers} jogadores · {EDITIONS.length} edições
         </p>
 
         {isAdmin && (
@@ -136,23 +147,43 @@ export default function Rosters() {
               allByEdition={byEdition}
               editions={EDITIONS}
               currentId={activeEdition.id}
+              counts={counts}
               onClose={() => setOpenId(null)}
               isAdmin={isAdmin}
               onRemove={removePlayer}
             />
           </div>
         ) : (
-          <div className="mt-10 grid grid-cols-1 gap-4 md:grid-cols-2">
-            {EDITIONS.map((ed) => (
-              <RosterWallCard
-                key={ed.id}
-                label={ed.label}
-                count={playersFor(ed).length}
-                banner={ed.banner}
-                standing={STANDINGS[ed.id]}
-                onOpen={() => setOpenId(ed.id)}
-              />
-            ))}
+          <div className="mt-8">
+            <div className="mb-4 flex flex-wrap items-center gap-2">
+              <span className="text-xs font-medium text-muted-foreground">Ordenar:</span>
+              {SORTS.map((opt) => (
+                <button
+                  key={opt.id}
+                  type="button"
+                  onClick={() => setSort(opt.id)}
+                  className={`rounded-full border px-3 py-1 text-xs font-medium transition-colors ${
+                    sort === opt.id
+                      ? "border-primary bg-primary/10 text-primary"
+                      : "border-border text-muted-foreground hover:text-foreground"
+                  }`}
+                >
+                  {opt.label}
+                </button>
+              ))}
+            </div>
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+              {sortedEditions.map((ed) => (
+                <RosterWallCard
+                  key={ed.id}
+                  label={ed.label}
+                  count={playersFor(ed).length}
+                  banner={ed.banner}
+                  standing={STANDINGS[ed.id]}
+                  onOpen={() => setOpenId(ed.id)}
+                />
+              ))}
+            </div>
           </div>
         )}
       </main>

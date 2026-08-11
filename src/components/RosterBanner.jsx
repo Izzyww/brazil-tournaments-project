@@ -2,8 +2,9 @@ import { useState } from "react";
 import RosterCard from "@/components/RosterCard";
 import { Image } from "@/components/ui/image";
 import { ArrowLeft, Trash2, GitCompare } from "lucide-react";
+import { identityKey } from "@/lib/owcEditions";
 
-function RosterColumn({ title, players, shared, isAdmin, onRemove }) {
+function RosterColumn({ title, players, shared, isAdmin, onRemove, counts }) {
   return (
     <div>
       <div className="mb-4 flex items-baseline gap-2">
@@ -21,6 +22,8 @@ function RosterColumn({ title, players, shared, isAdmin, onRemove }) {
               global_rank={p.global_rank}
               country_rank={p.country_rank}
               shared={shared.has(p.username)}
+              owcCount={counts?.[identityKey(p)] || 1}
+              reserve={p.reserve}
             />
             {isAdmin && onRemove && (
               <button
@@ -69,6 +72,7 @@ export default function RosterBanner({
   allByEdition,
   editions,
   currentId,
+  counts,
 }) {
   const [compareWith, setCompareWith] = useState("");
   const otherPlayers = compareWith ? allByEdition[compareWith] || [] : [];
@@ -96,7 +100,7 @@ export default function RosterBanner({
             <div className="mt-2 font-heading text-6xl font-extrabold leading-none tracking-tight sm:text-7xl">{label}</div>
             <div className="mt-2 text-sm text-muted-foreground">
               {players.length
-                ? `${players.length} ${players.length === 1 ? "jogador" : "jogadores"} vestindo o verde e amarelo.`
+                ? `${players.length} ${players.length === 1 ? "jogador" : "jogadores"}`
                 : "Roster ainda não cadastrado para esta edição."}
             </div>
             {standing && standing.stage !== "—" && (
@@ -153,9 +157,9 @@ export default function RosterBanner({
 
           {/* stacked rosters: top / bottom */}
           <div className="space-y-10">
-            <RosterColumn title={label} players={players} shared={otherNames} isAdmin={isAdmin} onRemove={onRemove} />
+            <RosterColumn title={label} players={players} shared={otherNames} isAdmin={isAdmin} onRemove={onRemove} counts={counts} />
             <div className="border-t border-dashed border-border" />
-            <RosterColumn title={otherLabel} players={otherPlayers} shared={currentNames} isAdmin={false} onRemove={undefined} />
+            <RosterColumn title={otherLabel} players={otherPlayers} shared={currentNames} isAdmin={false} onRemove={undefined} counts={counts} />
           </div>
 
           <button
@@ -176,6 +180,8 @@ export default function RosterBanner({
                     avatar_url={p.avatar_url}
                     global_rank={p.global_rank}
                     country_rank={p.country_rank}
+                    owcCount={counts?.[identityKey(p)] || 1}
+                    reserve={p.reserve}
                   />
                   {isAdmin && (
                     <button
