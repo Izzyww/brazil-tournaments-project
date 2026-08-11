@@ -89,6 +89,14 @@ export const PLAYER_ALIASES = {
   "caco": { canonical: "Caco" },
   "blue dragon": { canonical: "Blue Dragon", user_id: "19048" },
   "froslass": { canonical: "Blue Dragon", user_id: "19048" },
+  "xxluizxx47": { canonical: "Dropinx" },
+  "dropinx": { canonical: "Dropinx" },
+  "alust": { canonical: "MouseEasy", user_id: "1558603" },
+  "mouseeasy": { canonical: "MouseEasy", user_id: "1558603" },
+  "tusk": { canonical: "zubs", user_id: "4253615" },
+  "zubs": { canonical: "zubs", user_id: "4253615" },
+  "igor cabra": { canonical: "Mirtrax", user_id: "2290888" },
+  "mirtrax": { canonical: "Mirtrax", user_id: "2290888" },
 };
 
 export const aliasFor = (username) => PLAYER_ALIASES[(username || "").toLowerCase()];
