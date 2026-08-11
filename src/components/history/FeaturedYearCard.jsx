@@ -4,7 +4,7 @@ import { ArrowRight, Users } from "lucide-react";
 import { STANDINGS } from "@/lib/owcEditions";
 
 export default function FeaturedYearCard({ edition, players }) {
-  const standing = STANDINGS[edition.id];
+  const standing = edition.standing || STANDINGS[edition.id];
   const shown = players.slice(0, 8);
   const more = Math.max(0, players.length - shown.length);
 

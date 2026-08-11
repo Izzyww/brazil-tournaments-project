@@ -1,0 +1,28 @@
+{
+  "name": "PlayerCommentary",
+  "type": "object",
+  "properties": {
+    "edition": {
+      "type": "string",
+      "description": "OWC edition id"
+    },
+    "username": {
+      "type": "string",
+      "description": "osu! username of the roster player"
+    },
+    "avatar_url": {
+      "type": "string",
+      "format": "uri",
+      "description": "osu! avatar URL"
+    },
+    "text": {
+      "type": "string",
+      "description": "Commentary / quote text"
+    }
+  },
+  "required": [
+    "edition",
+    "username",
+    "text"
+  ]
+}

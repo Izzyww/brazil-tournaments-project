@@ -1,0 +1,27 @@
+{
+  "name": "RoundVideo",
+  "type": "object",
+  "properties": {
+    "edition": {
+      "type": "string",
+      "description": "OWC edition id this video belongs to"
+    },
+    "round": {
+      "type": "string",
+      "description": "Round label, e.g. Group Stage, Round of 16, Quarterfinals, Semifinals, Finals"
+    },
+    "video_id": {
+      "type": "string",
+      "description": "YouTube video id"
+    },
+    "title": {
+      "type": "string",
+      "description": "Optional display title"
+    }
+  },
+  "required": [
+    "edition",
+    "round",
+    "video_id"
+  ]
+}

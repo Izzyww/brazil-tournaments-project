@@ -40,18 +40,30 @@ export default function History() {
     (byEdition[p.edition] = byEdition[p.edition] || []).push(p);
   });
 
-  // Merge admin-managed editions (TournamentYear) with the static list.
-  const dbIds = new Set(tournamentYears.map((t) => String(t.year)));
+  // Overlay admin-managed TournamentYear data onto the static edition list so
+  // years with a static banner keep it unless the admin sets one, and 2026
+  // (no static banner) fills in once the admin adds one.
   const mergedStandings = { ...STANDINGS };
-  const dbEditions = tournamentYears.map((t) => {
-    const id = String(t.year);
-    const standing = { stage: t.placement || "—", standing: t.result_label || "" };
-    mergedStandings[id] = standing;
-    return { id, label: id, banner: t.banner_url || "", standing };
+  const editions = EDITIONS.map((e) => {
+    const t = tournamentYears.find((ty) => String(ty.year) === e.id);
+    if (!t) return e;
+    mergedStandings[e.id] = { stage: t.placement || "—", standing: t.result_label || "" };
+    return { ...e, banner: t.banner_url || e.banner, standing: mergedStandings[e.id] };
   });
-  const editions = [...dbEditions, ...EDITIONS.filter((e) => !dbIds.has(e.id))];
+  // DB-only editions not present in the static list (e.g. a brand new year).
+  const staticIds = new Set(EDITIONS.map((e) => e.id));
+  for (const t of tournamentYears) {
+    const id = String(t.year);
+    if (!staticIds.has(id)) {
+      mergedStandings[id] = { stage: t.placement || "—", standing: t.result_label || "" };
+      editions.unshift({ id, label: id, banner: t.banner_url || "", standing: mergedStandings[id] });
+    }
+  }
 
-  const featured = getEdition(FEATURED_EDITION_ID);
+  // Featured/highlight year: admin picks via TournamentYear.featured, fallback 2020.
+  const featuredDb = tournamentYears.find((t) => t.featured);
+  const featuredId = featuredDb ? String(featuredDb.year) : FEATURED_EDITION_ID;
+  const featured = editions.find((e) => e.id === featuredId) || getEdition(FEATURED_EDITION_ID);
   const featuredPlayers = byEdition[featured.id] || [];
 
   return (

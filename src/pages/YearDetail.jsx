@@ -4,43 +4,80 @@ import { base44 } from "@/api/base44Client";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 import RosterCard from "@/components/RosterCard";
+import YearAdminPanel from "@/components/history/YearAdminPanel";
 import { Image } from "@/components/ui/image";
-import { STANDINGS, getEdition, canonicalUsername } from "@/lib/owcEditions";
+import { STANDINGS, getEdition, canonicalUsername, profileUrlFor } from "@/lib/owcEditions";
+import { useOsuAuth } from "@/lib/osuAuth";
 import { ArrowLeft, Trophy, MessageSquare, Film } from "lucide-react";
 
-const ROUNDS = ["Group Stage", "Round of 16", "Quarterfinals", "Semifinals", "Finals"];
+const ROUND_ORDER = ["Group Stage", "Round of 32", "Round of 16", "Quarterfinals", "Semifinals", "Finals", "Grand Finals"];
+const roundRank = (r) => {
+  const i = ROUND_ORDER.indexOf(r);
+  return i === -1 ? 99 : i;
+};
 
 export default function YearDetail() {
   const { editionId } = useParams();
-  const edition = getEdition(editionId);
+  const staticEdition = getEdition(editionId);
+  const edition = staticEdition || { id: editionId, label: editionId, banner: "" };
+  const { session } = useOsuAuth();
+  const isAdmin = !!session?.isAdmin;
+
   const [players, setPlayers] = useState([]);
   const [year, setYear] = useState(null);
+  const [roundVideos, setRoundVideos] = useState([]);
+  const [commentary, setCommentary] = useState([]);
   const [counts, setCounts] = useState({});
   const [loading, setLoading] = useState(true);
 
-  useEffect(() => {
+  const api = (action, payload = {}) =>
+    base44.functions.invoke("admin_api", {
+      access_token: session?.access_token,
+      action,
+      ...payload,
+    });
+
+  const load = () => {
+    setLoading(true);
     Promise.all([
-      base44.entities.RosterPlayer.list("-year", 500)
+      base44.entities.RosterPlayer
+        .list("-year", 500)
         .then((d) => (Array.isArray(d) ? d : d?.items || []))
         .catch(() => []),
-      base44.entities.TournamentYear.list("-year", 50)
+      base44.entities.TournamentYear
+        .list("-year", 50)
         .then((d) => (Array.isArray(d) ? d : d?.items || []))
         .catch(() => []),
-    ]).then(([allPlayers, years]) => {
+      base44.entities.RoundVideo
+        .filter({ edition: String(editionId) })
+        .then((d) => (Array.isArray(d) ? d : d?.items || []))
+        .catch(() => []),
+      base44.entities.PlayerCommentary
+        .filter({ edition: String(editionId) })
+        .then((d) => (Array.isArray(d) ? d : d?.items || []))
+        .catch(() => []),
+    ]).then(([allPlayers, years, vids, comm]) => {
       setPlayers(allPlayers.filter((p) => p.edition === editionId));
+      const yr = parseInt(editionId, 10);
+      setYear(!isNaN(yr) ? years.find((y) => y.year === yr) || null : null);
       const c = {};
       allPlayers.forEach((p) => {
         const key = canonicalUsername(p.username);
         c[key] = (c[key] || 0) + 1;
       });
       setCounts(c);
-      const yr = parseInt(editionId, 10);
-      setYear(!isNaN(yr) ? years.find((y) => y.year === yr) || null : null);
+      setRoundVideos(vids);
+      setCommentary(comm);
       setLoading(false);
     });
+  };
+
+  useEffect(() => {
+    load();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [editionId]);
 
-  if (!edition) {
+  if (!loading && !staticEdition && !year) {
     return (
       <div className="min-h-screen bg-background text-foreground">
         <Navbar />
@@ -55,7 +92,12 @@ export default function YearDetail() {
     );
   }
 
-  const standing = STANDINGS[edition.id];
+  const banner = year?.banner_url || edition.banner;
+  const standing = year
+    ? { stage: year.placement || "—", standing: year.result_label || "" }
+    : STANDINGS[edition.id];
+  const description = year?.description;
+  const sortedVideos = [...roundVideos].sort((a, b) => roundRank(a.round) - roundRank(b.round));
 
   return (
     <div className="min-h-screen bg-background text-foreground">
@@ -65,10 +107,24 @@ export default function YearDetail() {
           <ArrowLeft className="h-4 w-4" /> Voltar ao Histórico
         </Link>
 
+        {isAdmin && (
+          <div className="mt-4">
+            <YearAdminPanel
+              editionId={editionId}
+              year={year}
+              roster={players}
+              roundVideos={roundVideos}
+              commentary={commentary}
+              api={api}
+              reload={load}
+            />
+          </div>
+        )}
+
         <div className="relative mt-4 overflow-hidden rounded-3xl border border-border bg-card/60 backdrop-blur-md">
           <div className="absolute inset-0">
-            {edition.banner ? (
-              <Image src={edition.banner} alt="" fittingType="fill" className="h-full w-full scale-125 object-cover opacity-40 blur-sm" />
+            {banner ? (
+              <Image src={banner} alt="" fittingType="fill" className="h-full w-full scale-125 object-cover opacity-40 blur-sm" />
             ) : (
               <div className="h-full w-full bg-gradient-to-br from-primary/20 via-accent/10 to-transparent" />
             )}
@@ -89,10 +145,10 @@ export default function YearDetail() {
           </div>
         </div>
 
-        {year?.description && (
+        {description && (
           <section className="mt-10">
             <h2 className="font-heading text-xl font-extrabold tracking-tight">A campanha</h2>
-            <p className="mt-2 max-w-3xl leading-relaxed text-muted-foreground">{year.description}</p>
+            <p className="mt-2 max-w-3xl leading-relaxed text-muted-foreground">{description}</p>
           </section>
         )}
 
@@ -121,43 +177,65 @@ export default function YearDetail() {
 
         <section className="mt-10">
           <h2 className="font-heading text-xl font-extrabold tracking-tight">Vídeos das rodadas</h2>
-          <p className="mt-1 text-sm text-muted-foreground">Links de cada jogo — alguns serão adicionados em breve.</p>
-          <div className="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {ROUNDS.map((round) => {
-              const id = round === "Finals" && year?.highlight_video_id ? year.highlight_video_id : "";
-              return (
-                <div key={round} className="overflow-hidden rounded-2xl border border-border bg-card/60 backdrop-blur-md">
+          <p className="mt-1 text-sm text-muted-foreground">Links de cada jogo — adicionados pelo admin.</p>
+          {sortedVideos.length === 0 ? (
+            <div className="mt-5 rounded-2xl border border-dashed border-border p-8 text-center text-sm text-muted-foreground">
+              <Film className="mx-auto mb-2 h-6 w-6 opacity-50" />
+              Nenhum vídeo cadastrado para esta edição ainda.
+            </div>
+          ) : (
+            <div className="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+              {sortedVideos.map((v) => (
+                <div key={v.id} className="overflow-hidden rounded-2xl border border-border bg-card/60 backdrop-blur-md">
                   <div className="relative aspect-video overflow-hidden bg-secondary">
-                    {id ? (
-                      <a href={`https://www.youtube.com/watch?v=${id}`} target="_blank" rel="noreferrer" className="group block h-full w-full">
-                        <img src={`https://i.ytimg.com/vi/${id}/hqdefault.jpg`} alt={round} loading="lazy" className="h-full w-full object-cover opacity-80 transition-transform group-hover:scale-105" />
-                        <div className="absolute inset-0 flex items-center justify-center bg-background/30">
-                          <span className="flex h-12 w-12 items-center justify-center rounded-full border border-border bg-background/70 backdrop-blur">
-                            <Film className="h-5 w-5 text-primary" />
-                          </span>
-                        </div>
-                      </a>
-                    ) : (
-                      <div className="flex h-full w-full flex-col items-center justify-center gap-2 text-muted-foreground">
-                        <Film className="h-6 w-6" />
-                        <span className="text-xs">Link a ser adicionado</span>
+                    <a href={`https://www.youtube.com/watch?v=${v.video_id}`} target="_blank" rel="noreferrer" className="group block h-full w-full">
+                      <img src={`https://i.ytimg.com/vi/${v.video_id}/hqdefault.jpg`} alt={v.round} loading="lazy" className="h-full w-full object-cover opacity-80 transition-transform group-hover:scale-105" />
+                      <div className="absolute inset-0 flex items-center justify-center bg-background/30">
+                        <span className="flex h-12 w-12 items-center justify-center rounded-full border border-border bg-background/70 backdrop-blur">
+                          <Film className="h-5 w-5 text-primary" />
+                        </span>
                       </div>
-                    )}
+                    </a>
                   </div>
-                  <div className="p-3 text-sm font-medium">{round}</div>
+                  <div className="p-3">
+                    <div className="text-sm font-medium">{v.round}</div>
+                    {v.title && <div className="text-xs text-muted-foreground">{v.title}</div>}
+                  </div>
                 </div>
-              );
-            })}
-          </div>
+              ))}
+            </div>
+          )}
         </section>
 
         <section className="mt-10">
           <h2 className="font-heading text-xl font-extrabold tracking-tight">Vozes do elenco</h2>
           <p className="mt-1 text-sm text-muted-foreground">Depoimentos dos jogadores sobre a campanha.</p>
-          <div className="mt-5 rounded-2xl border border-dashed border-border p-8 text-center text-sm text-muted-foreground">
-            <MessageSquare className="mx-auto mb-2 h-6 w-6 opacity-50" />
-            Sem depoimentos cadastrados para esta edição ainda.
-          </div>
+          {commentary.length === 0 ? (
+            <div className="mt-5 rounded-2xl border border-dashed border-border p-8 text-center text-sm text-muted-foreground">
+              <MessageSquare className="mx-auto mb-2 h-6 w-6 opacity-50" />
+              Sem depoimentos cadastrados para esta edição ainda.
+            </div>
+          ) : (
+            <div className="mt-5 grid grid-cols-1 gap-4 md:grid-cols-2">
+              {commentary.map((c) => (
+                <div key={c.id} className="rounded-2xl border border-border bg-card/60 p-5 backdrop-blur-md">
+                  <div className="flex items-center gap-3">
+                    {c.avatar_url ? (
+                      <Image src={c.avatar_url} alt={c.username} className="h-10 w-10 rounded-full" fittingType="fill" />
+                    ) : (
+                      <div className="flex h-10 w-10 items-center justify-center rounded-full bg-secondary font-heading text-sm font-extrabold text-muted-foreground">
+                        {c.username ? c.username.charAt(0).toUpperCase() : "?"}
+                      </div>
+                    )}
+                    <a href={profileUrlFor(c.username)} target="_blank" rel="noreferrer" className="text-sm font-semibold hover:text-primary">
+                      {c.username}
+                    </a>
+                  </div>
+                  <p className="mt-3 text-sm leading-relaxed text-muted-foreground">{c.text}</p>
+                </div>
+              ))}
+            </div>
+          )}
         </section>
       </main>
       <Footer />

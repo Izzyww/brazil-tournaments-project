@@ -200,6 +200,112 @@ export default async function (req) {
       return Response.json({ ok: true });
     }
 
+    // ---- Edition upsert (create-or-update for a year, partial fields) ----
+    if (action === "upsertEdition") {
+      const yr = Number(body.year);
+      if (!yr) return Response.json({ error: "year required" }, { status: 400 });
+      const data = {};
+      if (body.banner_url !== undefined) data.banner_url = body.banner_url || null;
+      if (body.placement !== undefined) data.placement = body.placement;
+      if (body.result_label !== undefined) data.result_label = body.result_label;
+      if (body.ongoing !== undefined) data.ongoing = !!body.ongoing;
+      if (body.description !== undefined) data.description = body.description;
+      if (body.highlight_video_id !== undefined) data.highlight_video_id = body.highlight_video_id || null;
+      const existing = await base44.asServiceRole.entities.TournamentYear.filter({ year: yr });
+      let row;
+      if (existing && existing.length > 0) {
+        row = await base44.asServiceRole.entities.TournamentYear.update(existing[0].id, data);
+      } else {
+        row = await base44.asServiceRole.entities.TournamentYear.create({
+          year: yr,
+          placement: "Em andamento",
+          result_label: "Em andamento",
+          ...data,
+        });
+      }
+      return Response.json({ ok: true, row });
+    }
+
+    if (action === "setFeaturedEdition") {
+      const yr = Number(body.year);
+      if (!yr) return Response.json({ error: "year required" }, { status: 400 });
+      const all = await base44.asServiceRole.entities.TournamentYear.list("-year", 100);
+      const exists = all.find((t) => t.year === yr);
+      if (!exists) {
+        await base44.asServiceRole.entities.TournamentYear.create({
+          year: yr,
+          placement: "Em andamento",
+          result_label: "Em andamento",
+          featured: true,
+        });
+      }
+      for (const t of all) {
+        const want = t.year === yr;
+        if (!!t.featured !== want) {
+          await base44.asServiceRole.entities.TournamentYear.update(t.id, { featured: want });
+        }
+      }
+      return Response.json({ ok: true });
+    }
+
+    // ---- Round videos ----
+    if (action === "listRoundVideos") {
+      const rows = await base44.asServiceRole.entities.RoundVideo.filter({ edition: String(body.edition) });
+      return Response.json({ rows: rows || [] });
+    }
+    if (action === "saveRoundVideo") {
+      if (!body.edition || !body.round || !body.video_id) {
+        return Response.json({ error: "edition, round, video_id required" }, { status: 400 });
+      }
+      const data = {
+        edition: String(body.edition),
+        round: body.round,
+        video_id: body.video_id,
+        title: body.title || "",
+      };
+      let row;
+      if (body.id) {
+        row = await base44.asServiceRole.entities.RoundVideo.update(body.id, data);
+      } else {
+        row = await base44.asServiceRole.entities.RoundVideo.create(data);
+      }
+      return Response.json({ ok: true, row });
+    }
+    if (action === "deleteRoundVideo") {
+      if (!body.id) return Response.json({ error: "id required" }, { status: 400 });
+      await base44.asServiceRole.entities.RoundVideo.delete(body.id);
+      return Response.json({ ok: true });
+    }
+
+    // ---- Player commentary ----
+    if (action === "listCommentary") {
+      const rows = await base44.asServiceRole.entities.PlayerCommentary.filter({ edition: String(body.edition) });
+      return Response.json({ rows: rows || [] });
+    }
+    if (action === "saveCommentary") {
+      if (!body.edition || !body.username || !body.text) {
+        return Response.json({ error: "edition, username, text required" }, { status: 400 });
+      }
+      const data = {
+        edition: String(body.edition),
+        username: body.username,
+        avatar_url: body.avatar_url || null,
+        text: body.text,
+      };
+      let row;
+      if (body.id) {
+        row = await base44.asServiceRole.entities.PlayerCommentary.update(body.id, data);
+      } else {
+        row = await base44.asServiceRole.entities.PlayerCommentary.create(data);
+      }
+      return Response.json({ ok: true, row });
+    }
+    if (action === "deleteCommentary") {
+      if (!body.id) return Response.json({ error: "id required" }, { status: 400 });
+      await base44.asServiceRole.entities.PlayerCommentary.delete(body.id);
+      return Response.json({ ok: true });
+    }
+
     // ---- Tryout applicants ----
     if (action === "listApplicants") {
       const rows = await base44.asServiceRole.entities.TryoutSignup.list("-created_date", 200);
