@@ -124,40 +124,56 @@ const PLAYER_INDEX = OVERALL_2025.reduce((acc, p) => {
 export const playerByName = (name) => PLAYER_INDEX[name];
 
 // --- Skillset rankings (2025: mappool organized by skillset) ---
-// Derived from per-map placements: #1 = 3 pts, #2 = 2 pts, #3 = 1 pt.
-// Ties broken by total raw score across that skillset's maps.
-const PLACE_POINTS = [3, 2, 1];
+// Real per-skillset ranks (1–16) taken from the official tryouts grid sheet.
+export const SKILLSETS_2025 = [
+  { key: "AIM", label: "Aim", short: "Aim" },
+  { key: "STAMINA", label: "Stamina", short: "Sta" },
+  { key: "FLOW", label: "Flow", short: "Flo" },
+  { key: "READING", label: "Reading", short: "Read" },
+  { key: "SPEED", label: "Speed", short: "Spd" },
+  { key: "TECH", label: "Tech", short: "Tech" },
+  { key: "ALT", label: "Alt", short: "Alt" },
+  { key: "PRECISION", label: "Precision", short: "Prec" },
+  { key: "FINGER CONTROL", label: "Finger Control", short: "FC" },
+];
 
-export const SKILLSET_RANKINGS_2025 = MAP_CATEGORIES_2025.map((cat) => {
-  const tally = {};
-  cat.maps.forEach((m) => {
-    m.top.forEach((entry, i) => {
-      const [name, score] = entry;
-      if (!tally[name]) tally[name] = { points: 0, score: 0 };
-      tally[name].points += PLACE_POINTS[i];
-      tally[name].score += score;
-    });
-  });
-  const rankings = Object.entries(tally)
-    .map(([name, v]) => ({ name, points: v.points, score: v.score }))
-    .sort((a, b) => b.points - a.points || b.score - a.score);
-  rankings.forEach((r, i) => { r.rank = i + 1; });
-  return { cat: cat.cat, label: cat.label, rankings };
+export const PLAYER_SKILLSET_RANKS_2025 = {
+  "VitorSkull":    { AIM: 6, STAMINA: 1, FLOW: 3, READING: 3, SPEED: 1, TECH: 4, ALT: 5, PRECISION: 6, "FINGER CONTROL": 6 },
+  "-izzy":         { AIM: 1, STAMINA: 10, FLOW: 2, READING: 1, SPEED: 7, TECH: 2, ALT: 2, PRECISION: 1, "FINGER CONTROL": 8 },
+  "Coreanmaluco":  { AIM: 4, STAMINA: 4, FLOW: 7, READING: 5, SPEED: 2, TECH: 5, ALT: 6, PRECISION: 1, "FINGER CONTROL": 6 },
+  "Nyash":         { AIM: 2, STAMINA: 5, FLOW: 1, READING: 8, SPEED: 8, TECH: 12, ALT: 4, PRECISION: 3, "FINGER CONTROL": 4 },
+  "shwq":          { AIM: 5, STAMINA: 13, FLOW: 4, READING: 4, SPEED: 9, TECH: 3, ALT: 3, PRECISION: 4, "FINGER CONTROL": 3 },
+  "Kurumiw":       { AIM: 3, STAMINA: 11, FLOW: 13, READING: 7, SPEED: 4, TECH: 1, ALT: 1, PRECISION: 8, "FINGER CONTROL": 2 },
+  "tayko":         { AIM: 10, STAMINA: 2, FLOW: 10, READING: 13, SPEED: 3, TECH: 8, ALT: 8, PRECISION: 10, "FINGER CONTROL": 9 },
+  "preisteixo":    { AIM: 8, STAMINA: 12, FLOW: 6, READING: 12, SPEED: 10, TECH: 6, ALT: 7, PRECISION: 5, "FINGER CONTROL": 5 },
+  "kannyaws":      { AIM: 9, STAMINA: 7, FLOW: 5, READING: 10, SPEED: 5, TECH: 11, ALT: 13, PRECISION: 7, "FINGER CONTROL": 11 },
+  "kagiura":       { AIM: 7, STAMINA: 7, FLOW: 10, READING: 6, SPEED: 12, TECH: 7, ALT: 9, PRECISION: 10, "FINGER CONTROL": 7 },
+  "Froslass":      { AIM: 11, STAMINA: 5, FLOW: 9, READING: 2, SPEED: 6, TECH: 11, ALT: 11, PRECISION: 11, "FINGER CONTROL": 10 },
+  "monte":         { AIM: 9, STAMINA: 6, FLOW: 7, READING: 8, SPEED: 13, TECH: 9, ALT: 10, PRECISION: 8, "FINGER CONTROL": 11 },
+  "- Sasori":      { AIM: 13, STAMINA: 16, FLOW: 9, READING: 14, SPEED: 15, TECH: 10, ALT: 9, PRECISION: 12, "FINGER CONTROL": 13 },
+  "furry viada":   { AIM: 14, STAMINA: 3, FLOW: 11, READING: 11, SPEED: 14, TECH: 14, ALT: 15, PRECISION: 15, "FINGER CONTROL": 15 },
+  "Misustia":      { AIM: 15, STAMINA: 15, FLOW: 12, READING: 15, SPEED: 11, TECH: 15, ALT: 14, PRECISION: 14, "FINGER CONTROL": 14 },
+  "Takamiya Mio":  { AIM: 16, STAMINA: 14, FLOW: 16, READING: 16, SPEED: 16, TECH: 16, ALT: 16, PRECISION: 16, "FINGER CONTROL": 16 },
+};
+
+export const SKILLSET_RANKINGS_2025 = SKILLSETS_2025.map((s) => {
+  const rankings = OVERALL_2025
+    .map((p) => ({ name: p.name, rank: (PLAYER_SKILLSET_RANKS_2025[p.name] || {})[s.key] }))
+    .filter((r) => r.rank)
+    .sort((a, b) => a.rank - b.rank);
+  return { key: s.key, label: s.label, rankings };
 });
 
-// Each player's top 3 best skillsets (by rank, then points).
+// Each player's top 3 best skillsets (by rank).
 export const PLAYER_TOP_SKILLSETS_2025 = (() => {
-  const byPlayer = {};
-  OVERALL_2025.forEach((p) => { byPlayer[p.name] = []; });
-  SKILLSET_RANKINGS_2025.forEach((sk) => {
-    sk.rankings.forEach((r) => {
-      if (byPlayer[r.name]) byPlayer[r.name].push({ skillset: sk.label, cat: sk.cat, rank: r.rank, points: r.points });
-    });
-  });
   const result = {};
-  Object.entries(byPlayer).forEach(([name, list]) => {
-    list.sort((a, b) => a.rank - b.rank || b.points - a.points);
-    result[name] = list.slice(0, 3);
+  OVERALL_2025.forEach((p) => {
+    const ranks = PLAYER_SKILLSET_RANKS_2025[p.name] || {};
+    const list = SKILLSETS_2025
+      .map((s) => ({ skillset: s.label, cat: s.key, rank: ranks[s.key] }))
+      .filter((x) => x.rank)
+      .sort((a, b) => a.rank - b.rank);
+    result[p.name] = list.slice(0, 3);
   });
   return result;
 })();

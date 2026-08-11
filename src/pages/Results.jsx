@@ -1,7 +1,7 @@
 import { useState } from "react";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
-import OverallLeaderboard from "@/components/results/OverallLeaderboard";
+import OverallGrid from "@/components/results/OverallGrid";
 import MapBreakdown from "@/components/results/MapBreakdown";
 import PlayersList from "@/components/results/PlayersList";
 import SkillsetRankings from "@/components/results/SkillsetRankings";
@@ -85,7 +85,7 @@ export default function Results() {
               ))}
             </div>
 
-            {tab === "overall" && <OverallLeaderboard />}
+            {tab === "overall" && <OverallGrid />}
             {tab === "maps" && <MapBreakdown />}
             {tab === "skillsets" && <SkillsetRankings />}
             {tab === "players" && <PlayersList />}
