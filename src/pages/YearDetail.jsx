@@ -5,7 +5,7 @@ import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 import RosterCard from "@/components/RosterCard";
 import { Image } from "@/components/ui/image";
-import { STANDINGS, getEdition } from "@/lib/owcEditions";
+import { STANDINGS, getEdition, canonicalUsername } from "@/lib/owcEditions";
 import { ArrowLeft, Trophy, MessageSquare, Film } from "lucide-react";
 
 const ROUNDS = ["Group Stage", "Round of 16", "Quarterfinals", "Semifinals", "Finals"];
@@ -30,7 +30,8 @@ export default function YearDetail() {
       setPlayers(allPlayers.filter((p) => p.edition === editionId));
       const c = {};
       allPlayers.forEach((p) => {
-        c[p.username] = (c[p.username] || 0) + 1;
+        const key = canonicalUsername(p.username);
+        c[key] = (c[key] || 0) + 1;
       });
       setCounts(c);
       const yr = parseInt(editionId, 10);
@@ -111,7 +112,7 @@ export default function YearDetail() {
                   avatar_url={p.avatar_url}
                   global_rank={p.global_rank}
                   country_rank={p.country_rank}
-                  owcCount={counts[p.username]}
+                  owcCount={counts[canonicalUsername(p.username)]}
                 />
               ))}
             </div>

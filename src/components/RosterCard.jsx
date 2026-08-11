@@ -1,7 +1,8 @@
 import { Image } from "@/components/ui/image";
+import { profileUrlFor } from "@/lib/owcEditions";
 
 export default function RosterCard({ username, avatar_url, global_rank, country_rank, shared, owcCount }) {
-  const profile = `https://osu.ppy.sh/users/${encodeURIComponent(username)}`;
+  const profile = profileUrlFor(username);
   return (
     <a
       href={profile}

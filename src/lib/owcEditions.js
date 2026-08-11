@@ -43,3 +43,20 @@ export const getEdition = (id) => EDITIONS.find((e) => e.id === String(id));
 
 // Featured past edition shown on the History hero — Brazil's best OWC run.
 export const FEATURED_EDITION_ID = "2020";
+
+// Known username aliases: a player's old name maps to their current identity so
+// historical rosters keep the old name while links/counts resolve to one person.
+export const PLAYER_ALIASES = {
+  "my angelsim": { canonical: "coreanmaluco", user_id: "18289194" },
+};
+
+export const aliasFor = (username) => PLAYER_ALIASES[(username || "").toLowerCase()];
+
+export const canonicalUsername = (username) => aliasFor(username)?.canonical || username;
+
+export const profileUrlFor = (username) => {
+  const id = aliasFor(username)?.user_id;
+  return id
+    ? `https://osu.ppy.sh/users/${id}`
+    : `https://osu.ppy.sh/users/${encodeURIComponent(username)}`;
+};
