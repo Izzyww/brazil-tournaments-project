@@ -9,6 +9,7 @@ import { Image } from "@/components/ui/image";
 
 const links = [
   { label: "Início", to: "/" },
+  { label: "Notícias", to: "/news" },
   { label: "Histórico", to: "/history" },
   { label: "Rosters", to: "/rosters" },
 ];

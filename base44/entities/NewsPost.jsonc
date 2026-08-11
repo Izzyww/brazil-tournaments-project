@@ -1,0 +1,44 @@
+{
+  "name": "NewsPost",
+  "type": "object",
+  "properties": {
+    "title": {
+      "type": "string",
+      "description": "Headline of the announcement"
+    },
+    "body": {
+      "type": "string",
+      "description": "Full announcement text"
+    },
+    "image_url": {
+      "type": "string",
+      "format": "uri",
+      "description": "Banner image URL"
+    },
+    "author": {
+      "type": "string",
+      "description": "Author / source label",
+      "default": "Equipe BR OWC"
+    },
+    "publish_date": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Publication date"
+    },
+    "category": {
+      "type": "string",
+      "enum": [
+        "an\u00fancio",
+        "tryouts",
+        "roster",
+        "resultado",
+        "comunidade"
+      ],
+      "default": "an\u00fancio"
+    }
+  },
+  "required": [
+    "title",
+    "body"
+  ]
+}
