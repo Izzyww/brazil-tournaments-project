@@ -21,7 +21,7 @@ export default function Hero() {
           The rhythm of <span className="text-primary">Brazil</span>
           <br /> hits different.
         </h1>
-        <p className="mt-6 max-w-2xl text-lg text-muted-foreground sm:text-xl">As Tryouts para a osu! world cup 2026 já abriram! Venham participar!
+        <p className="mt-6 max-w-2xl text-lg text-muted-foreground sm:text-xl">As Tryouts para a osu! world cup 2026 já abriram, venham participar!
 
 
         </p>
