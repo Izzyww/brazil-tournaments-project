@@ -51,12 +51,12 @@ function MapRow({ m }) {
         <div className="line-clamp-1 text-sm font-medium">{[m.artist, m.title].filter(Boolean).join(" - ")}</div>
         <div className="line-clamp-1 text-xs text-muted-foreground">[{m.version || "—"}]</div>
       </td>
-      <td className="px-2 py-2.5 text-right font-mono text-xs">{fmtSr(sr)}</td>
-      <td className="px-2 py-2.5 text-right font-mono text-xs">{attrs.bpm ?? "–"}</td>
-      <td className="px-2 py-2.5 text-right font-mono text-xs">{fmtLength(attrs.length)}</td>
-      <td className="px-2 py-2.5 text-right font-mono text-xs">{attrs.cs ?? "–"}</td>
-      <td className="px-2 py-2.5 text-right font-mono text-xs">{attrs.ar ?? "–"}</td>
-      <td className="px-2 py-2.5 text-right font-mono text-xs">{attrs.od ?? "–"}</td>
+      <td className="px-2 py-2.5 text-center font-mono text-xs">{fmtSr(sr)}</td>
+      <td className="px-2 py-2.5 text-center font-mono text-xs">{attrs.bpm ?? "–"}</td>
+      <td className="px-2 py-2.5 text-center font-mono text-xs">{fmtLength(attrs.length)}</td>
+      <td className="px-2 py-2.5 text-center font-mono text-xs">{attrs.cs ?? "–"}</td>
+      <td className="px-2 py-2.5 text-center font-mono text-xs">{attrs.ar ?? "–"}</td>
+      <td className="px-2 py-2.5 text-center font-mono text-xs">{attrs.od ?? "–"}</td>
     </tr>
   );
 }
@@ -73,12 +73,12 @@ export default function MappoolTable({ maps }) {
             <th className="px-2 py-2">Banner</th>
             <th className="px-3 py-2">ID</th>
             <th className="px-3 py-2">Beatmap</th>
-            <th className="px-2 py-2 text-right">★</th>
-            <th className="px-2 py-2 text-right">BPM</th>
-            <th className="px-2 py-2 text-right">Duração</th>
-            <th className="px-2 py-2 text-right">CS</th>
-            <th className="px-2 py-2 text-right">AR</th>
-            <th className="px-2 py-2 text-right">OD</th>
+            <th className="px-2 py-2 text-center">★</th>
+            <th className="px-2 py-2 text-center">BPM</th>
+            <th className="px-2 py-2 text-center">Duração</th>
+            <th className="px-2 py-2 text-center">CS</th>
+            <th className="px-2 py-2 text-center">AR</th>
+            <th className="px-2 py-2 text-center">OD</th>
           </tr>
         </thead>
         <tbody>
