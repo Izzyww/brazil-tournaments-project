@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Loader2, Plus, Trash2, Upload, Lock, CheckCircle2, ChevronDown } from "lucide-react";
 import { parseCsv, readFileText } from "@/lib/csv";
+import { parseQualifiersStats } from "@/lib/qualifiersStats";
 
 const KINDS = [
   { id: "score", label: "Score (leaderboard + avg)", files: [
@@ -15,6 +16,8 @@ const KINDS = [
     { key: "maps", label: "maps.csv", cols: "map_key,rank,player,score" },
     { key: "mapmeta", label: "mapmeta.csv", cols: "key,name,mult,cat" },
   ] },
+  { id: "qualifiers_multi", label: "Qualifiers osu! (multi-pool)", dynamic: true,
+    hint: "Exports de stats do osu! (Fácil/Difícil). Um CSV por pool, com rótulo." },
 ];
 
 const kindById = (id) => KINDS.find((k) => k.id === id);
@@ -44,6 +47,29 @@ function buildData(kind, fileTexts) {
       points: num(r.points),
     }));
     return { kind, players };
+  }
+  if (kind === "qualifiers_multi") {
+    const pools = (fileTexts.pools || [])
+      .filter((p) => p && p.text && p.label)
+      .map((p) => ({ label: p.label, players: parseQualifiersStats(p.text) }));
+    const merged = {};
+    for (const pool of pools) {
+      for (const p of pool.players) {
+        if (!merged[p.name]) merged[p.name] = { name: p.name, score: 0, maps: 0 };
+        merged[p.name].score += p.score;
+        merged[p.name].maps += p.maps || 0;
+      }
+    }
+    const players = Object.values(merged)
+      .map((p) => ({
+        name: p.name,
+        score: p.score,
+        avg: p.maps ? Math.round(p.score / p.maps) : 0,
+        maps: p.maps,
+      }))
+      .sort((a, b) => b.score - a.score)
+      .map((p, i) => ({ ...p, rank: i + 1 }));
+    return { kind, pools, players };
   }
   const overall = parseCsv(fileTexts.overall || "").map((r) => ({
     rank: num(r.rank) ?? 0,
@@ -228,8 +254,10 @@ export default function AdminTryoutYears({ api }) {
 
 function HuskRow({ h, expanded, onToggle, onRemove, onImport, importing }) {
   const kind = kindById(h.kind);
+  const isDynamic = !!kind?.dynamic;
   const [files, setFiles] = useState({});
   const [texts, setTexts] = useState({});
+  const [pools, setPools] = useState([{ label: "", text: "" }]);
 
   const handleFile = async (key, file) => {
     if (!file) return;
@@ -238,7 +266,18 @@ function HuskRow({ h, expanded, onToggle, onRemove, onImport, importing }) {
     setTexts((t) => ({ ...t, [key]: txt }));
   };
 
-  const doImport = () => onImport(h, texts);
+  const handlePoolFile = async (idx, file) => {
+    if (!file) return;
+    const txt = await readFileText(file);
+    setPools((ps) => ps.map((p, i) => (i === idx ? { ...p, text: txt, filename: file.name } : p)));
+  };
+  const setPoolLabel = (idx, label) =>
+    setPools((ps) => ps.map((p, i) => (i === idx ? { ...p, label } : p)));
+  const addPool = () => setPools((ps) => [...ps, { label: "", text: "" }]);
+  const removePool = (idx) =>
+    setPools((ps) => ps.filter((_, i) => i !== idx));
+
+  const doImport = () => onImport(h, isDynamic ? { pools } : texts);
 
   return (
     <div className="rounded-2xl border border-border bg-card/60 backdrop-blur">
@@ -279,37 +318,91 @@ function HuskRow({ h, expanded, onToggle, onRemove, onImport, importing }) {
 
       {expanded && (
         <div className="border-t border-border p-4">
-          <div className="space-y-3">
-            {kind.files.map((f) => (
-              <div key={f.key} className="flex flex-wrap items-center gap-2">
-                <div className="text-sm font-medium">{f.label}</div>
-                <code className="rounded bg-secondary px-2 py-0.5 text-[11px] text-muted-foreground">
-                  {f.cols}
-                </code>
-                <input
-                  type="file"
-                  accept=".csv,text/csv"
-                  onChange={(e) => handleFile(f.key, e.target.files?.[0])}
-                  className="text-xs"
-                />
-                {files[f.key] && (
-                  <span className="text-xs text-accent">{files[f.key].name}</span>
-                )}
-              </div>
-            ))}
-            <button
-              onClick={doImport}
-              disabled={importing}
-              className="inline-flex items-center gap-1.5 rounded-md bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground disabled:opacity-60"
-            >
-              {importing ? <Loader2 className="h-4 w-4 animate-spin" /> : <Upload className="h-4 w-4" />} Importar dados
-            </button>
-            {h.available && (
-              <p className="text-xs text-muted-foreground">
-                Reimportar sobrescreve os dados atuais deste ano.
-              </p>
-            )}
-          </div>
+          {isDynamic ? (
+            <div className="space-y-3">
+              {kind.hint && (
+                <p className="text-xs text-muted-foreground">{kind.hint}</p>
+              )}
+              {pools.map((p, idx) => (
+                <div key={idx} className="flex flex-wrap items-center gap-2 rounded-md border border-border bg-background p-2">
+                  <input
+                    value={p.label}
+                    onChange={(e) => setPoolLabel(idx, e.target.value)}
+                    placeholder={`Rótulo da pool ${idx + 1} (ex: Fácil)`}
+                    className="w-44 rounded-md border border-input bg-background px-2.5 py-1.5 text-xs"
+                  />
+                  <input
+                    type="file"
+                    accept=".csv,text/csv"
+                    onChange={(e) => handlePoolFile(idx, e.target.files?.[0])}
+                    className="text-xs"
+                  />
+                  {p.filename && (
+                    <span className="text-xs text-accent">{p.filename}</span>
+                  )}
+                  {pools.length > 1 && (
+                    <button
+                      onClick={() => removePool(idx)}
+                      className="ml-auto rounded-md p-1.5 text-muted-foreground hover:text-destructive"
+                      aria-label="Remover pool"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                    </button>
+                  )}
+                </div>
+              ))}
+              <button
+                onClick={addPool}
+                className="inline-flex items-center gap-1.5 rounded-md border border-border px-3 py-1.5 text-xs font-medium hover:bg-secondary"
+              >
+                <Plus className="h-3.5 w-3.5" /> Adicionar pool
+              </button>
+              <button
+                onClick={doImport}
+                disabled={importing}
+                className="inline-flex items-center gap-1.5 rounded-md bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground disabled:opacity-60"
+              >
+                {importing ? <Loader2 className="h-4 w-4 animate-spin" /> : <Upload className="h-4 w-4" />} Importar dados
+              </button>
+              {h.available && (
+                <p className="text-xs text-muted-foreground">
+                  Reimportar sobrescreve os dados atuais deste ano.
+                </p>
+              )}
+            </div>
+          ) : (
+            <div className="space-y-3">
+              {kind.files.map((f) => (
+                <div key={f.key} className="flex flex-wrap items-center gap-2">
+                  <div className="text-sm font-medium">{f.label}</div>
+                  <code className="rounded bg-secondary px-2 py-0.5 text-[11px] text-muted-foreground">
+                    {f.cols}
+                  </code>
+                  <input
+                    type="file"
+                    accept=".csv,text/csv"
+                    onChange={(e) => handleFile(f.key, e.target.files?.[0])}
+                    className="text-xs"
+                  />
+                  {files[f.key] && (
+                    <span className="text-xs text-accent">{files[f.key].name}</span>
+                  )}
+                </div>
+              ))}
+              <button
+                onClick={doImport}
+                disabled={importing}
+                className="inline-flex items-center gap-1.5 rounded-md bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground disabled:opacity-60"
+              >
+                {importing ? <Loader2 className="h-4 w-4 animate-spin" /> : <Upload className="h-4 w-4" />} Importar dados
+              </button>
+              {h.available && (
+                <p className="text-xs text-muted-foreground">
+                  Reimportar sobrescreve os dados atuais deste ano.
+                </p>
+              )}
+            </div>
+          )}
         </div>
       )}
     </div>

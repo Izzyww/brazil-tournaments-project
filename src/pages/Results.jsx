@@ -9,6 +9,7 @@ import SkillsetResults from "@/components/results/SkillsetResults";
 import ScoreLeaderboard from "@/components/results/ScoreLeaderboard";
 import TryoutRegistrants from "@/components/results/TryoutRegistrants";
 import CustomResults from "@/components/results/CustomResults";
+import MultiPoolResults from "@/components/results/MultiPoolResults";
 import { base44 } from "@/api/base44Client";
 import { Lock } from "lucide-react";
 
@@ -147,6 +148,15 @@ export default function Results() {
 
           {active?.husk && active.available && active.kind === "custom" && (
             <CustomResults data={active.husk.data} />
+          )}
+
+          {active?.husk && active.available && active.kind === "qualifiers_multi" && (
+            <>
+              <h2 className="mb-4 font-heading text-xl font-extrabold tracking-tight">
+                Classificação — Tryouts {active.label}
+              </h2>
+              <MultiPoolResults data={active.husk.data} />
+            </>
           )}
 
           {active?.husk && !active.available && active.id !== "2026" && (
