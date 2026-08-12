@@ -1,5 +1,5 @@
-import { Image } from "@/components/ui/image";
 import { fmtSr, fmtLength, resolveModdedAttrs } from "@/lib/poolConstants";
+import PlayableBanner from "@/components/pool/PlayableBanner";
 
 const MOD_TONES = {
   NM: "border-blue-400/50 text-blue-500 dark:text-blue-300",
@@ -31,11 +31,7 @@ function MapRow({ m }) {
         </span>
       </td>
       <td className="px-2 py-2">
-        <div className="h-9 w-16 shrink-0 overflow-hidden rounded border border-border bg-secondary">
-          {m.cover?.list ? (
-            <Image src={m.cover.list} alt="" className="h-full w-full object-cover" fittingType="fill" />
-          ) : null}
-        </div>
+        <PlayableBanner map={m} className="h-9 w-16 rounded" />
       </td>
       <td className="px-3 py-2.5">
         <a

@@ -1,6 +1,6 @@
-import { Image } from "@/components/ui/image";
 import { Ban, X, ArrowRight, User } from "lucide-react";
 import { fmtLength, fmtSr, resolveModdedAttrs } from "@/lib/poolConstants";
+import PlayableBanner from "@/components/pool/PlayableBanner";
 
 // Renders a single map (either a saved PoolMap record or a fresh osu! preview).
 // `onAssign` / `onRemove` / `onMove` are optional action callbacks.
@@ -12,7 +12,6 @@ export default function MapCard({
   compact = false,
 }) {
   const disallowed = map.disallowed;
-  const cover = map.cover?.card || map.cover?.list || map.cover?.cover;
   const srChanged =
     map.modded_sr != null && map.base_sr != null && Math.abs(map.modded_sr - map.base_sr) > 0.005;
 
@@ -25,14 +24,7 @@ export default function MapCard({
       }`}
     >
       <div className="flex gap-3">
-        {cover && (
-          <Image
-            src={cover}
-            alt={map.title || map.version || ""}
-            className="h-14 w-24 shrink-0 rounded-md object-cover"
-            fittingType="fill"
-          />
-        )}
+        <PlayableBanner map={map} className="h-14 w-24 rounded-md" />
         <div className="min-w-0 flex-1">
           <div className="flex items-start justify-between gap-2">
             <div className="min-w-0">

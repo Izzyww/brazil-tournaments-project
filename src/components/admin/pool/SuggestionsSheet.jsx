@@ -1,8 +1,8 @@
 import { useEffect, useState } from "react";
 import { Loader2, Plus, Trash2, Ban, SlidersHorizontal } from "lucide-react";
 import { Popover, PopoverTrigger, PopoverContent } from "@/components/ui/popover";
-import { Image } from "@/components/ui/image";
 import { MODS, resolveModdedAttrs, fmtSr, fmtLength } from "@/lib/poolConstants";
+import PlayableBanner from "@/components/pool/PlayableBanner";
 
 // A per-skillset weight editor for one map. Opens a portaled popover (not
 // clipped by the table's overflow) with a numeric input per config skillset.
@@ -168,11 +168,7 @@ export default function SuggestionsSheet({ pool, config, suggestions, onAdd, onA
               return (
                 <tr key={m.id} className={"border-t border-border/50 hover:bg-secondary/20 " + (m.disallowed ? "bg-destructive/5" : "")}>
                   <td className="px-2 py-1.5">
-                    <div className="h-10 w-16 overflow-hidden rounded border border-border bg-secondary">
-                      {m.cover?.list ? (
-                        <Image src={m.cover.list} alt="" className="h-full w-full object-cover" fittingType="fill" />
-                      ) : null}
-                    </div>
+                    <PlayableBanner map={m} className="h-10 w-16 rounded" />
                   </td>
                   <td className="px-2 py-1.5">
                     <a href={`https://osu.ppy.sh/beatmaps/${m.beatmap_id}`} target="_blank" rel="noreferrer" className="font-mono text-primary hover:underline">

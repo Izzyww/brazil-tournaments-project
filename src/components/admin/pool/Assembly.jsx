@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Loader2, X, Ban, Star } from "lucide-react";
-import { Image } from "@/components/ui/image";
 import { MODS, resolveModdedAttrs, fmtSr, fmtLength } from "@/lib/poolConstants";
+import PlayableBanner from "@/components/pool/PlayableBanner";
 
 // Middle panel of the Master Pool: the slot husks. Each empty slot has a
 // beatmap-id input that loads a map into the slot; each filled slot shows the
@@ -53,7 +53,6 @@ export default function Assembly({ slots, assembly, onSlotLoad, onClearSlot, onU
                 const map = bySlot(sl.label);
                 if (map) {
                   const { modded, base } = resolveModdedAttrs(map);
-                  const cover = map.cover?.card || map.cover?.list || map.cover?.cover;
                   return (
                     <tr key={sl.label} className={"border-t border-border/50 " + (map.disallowed ? "bg-destructive/5" : "")}>
                       <td className="px-2 py-1.5">
@@ -62,11 +61,7 @@ export default function Assembly({ slots, assembly, onSlotLoad, onClearSlot, onU
                       </td>
                       <td className="px-2 py-1.5">
                         <div className="flex items-center gap-2">
-                          {cover ? (
-                            <Image src={cover} alt="" className="h-9 w-16 shrink-0 rounded object-cover" fittingType="fill" />
-                          ) : (
-                            <div className="h-9 w-16 shrink-0 rounded bg-secondary" />
-                          )}
+                          <PlayableBanner map={map} className="h-9 w-16 rounded" />
                           <div className="min-w-0">
                             <a
                               href={`https://osu.ppy.sh/beatmaps/${map.beatmap_id}`}

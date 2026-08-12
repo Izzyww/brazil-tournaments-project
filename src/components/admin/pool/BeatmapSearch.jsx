@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import { ArrowRightToLine, Ban } from "lucide-react";
-import { Image } from "@/components/ui/image";
 import { resolveModdedAttrs, fmtSr, fmtLength } from "@/lib/poolConstants";
+import PlayableBanner from "@/components/pool/PlayableBanner";
 
 // Top-weighted skillset on a map (used to pick which slot to quick-assign to).
 function topSkill(m) {
@@ -71,16 +71,11 @@ export default function BeatmapSearch({ suggestions, config, slots, filledSlots,
                 const bpm = modded?.bpm ?? base.bpm;
                 const len = modded?.length ?? base.length;
                 const target = nextEmptySlot(topSkill(m));
-                const cover = m.cover?.card || m.cover?.list || m.cover?.cover;
                 const chips = Object.entries(m.weights || {}).filter(([, v]) => Number(v) > 0).slice(0, 3);
                 return (
                   <tr key={m.id} className="border-b border-border/50 hover:bg-secondary/30">
                     <td className="px-2 py-1.5 align-middle">
-                      {cover ? (
-                        <Image src={cover} alt="" className="h-9 w-16 rounded object-cover" fittingType="fill" />
-                      ) : (
-                        <div className="h-9 w-16 rounded bg-secondary" />
-                      )}
+                      <PlayableBanner map={m} className="h-9 w-16 rounded" />
                     </td>
                     <td className="px-2 py-1.5 align-middle">
                       <a
