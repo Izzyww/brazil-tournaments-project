@@ -6,7 +6,7 @@ export default function OwcAppearances({ players }) {
   if (list.length === 0) return null;
 
   return (
-    <section className="mt-16">
+    <section className="mt-12">
       <h2 className="font-heading text-2xl font-extrabold tracking-tight sm:text-3xl">
         Todos os jogadores
       </h2>
@@ -14,7 +14,7 @@ export default function OwcAppearances({ players }) {
         Participações em OWCs ordenadas por número de aparições.
       </p>
 
-      <div className="mt-6 grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
+      <div className="mt-4 grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
         {list.map((g, i) => {
           const url = profileUrlFor(g.name);
           return (
@@ -23,7 +23,7 @@ export default function OwcAppearances({ players }) {
               href={url}
               target="_blank"
               rel="noopener noreferrer"
-              className="group flex items-center gap-3 rounded-xl border border-border bg-card/40 px-3 py-2.5 transition-colors hover:bg-card/80"
+              className="group flex items-center gap-3 rounded-xl border border-border bg-card/40 px-2.5 py-2 transition-colors hover:bg-card/80"
             >
               <span className="w-5 shrink-0 text-right font-mono text-xs text-muted-foreground">
                 {i + 1}

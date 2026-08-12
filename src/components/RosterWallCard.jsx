@@ -23,7 +23,7 @@ export default function RosterWallCard({ label, count, banner, standing, onOpen 
       </div>
       <div className="absolute inset-0 bg-gradient-to-t from-background via-background/55 to-background/10" />
 
-      <div className="relative z-10 flex h-full flex-col justify-between p-5 sm:p-6">
+      <div className="relative z-10 flex h-full flex-col justify-between p-4 sm:p-5">
         <div className="flex items-start justify-end">
           {hasStanding && (
             <span className="rounded-full border border-primary/30 bg-background/70 px-3 py-1 text-xs font-bold text-primary backdrop-blur">
@@ -35,7 +35,7 @@ export default function RosterWallCard({ label, count, banner, standing, onOpen 
           <div className="font-heading text-5xl font-extrabold leading-none tracking-tight drop-shadow-[0_2px_12px_rgba(0,0,0,0.6)] sm:text-6xl">
             {label}
           </div>
-          <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
+          <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
             <span className="inline-flex items-center gap-1.5">
               <Users className="h-3.5 w-3.5" />
               {count} {count === 1 ? "jogador" : "jogadores"}

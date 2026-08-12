@@ -25,7 +25,7 @@ export default function Hero() {
         <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,hsl(var(--primary)/0.12),transparent_60%)]" />
       </div>
 
-      <div className="relative z-10 mx-auto flex min-h-[78vh] max-w-7xl flex-col items-center justify-center px-4 py-16 text-center">
+      <div className="relative z-10 mx-auto flex min-h-[72vh] max-w-7xl flex-col items-center justify-center px-4 py-12 text-center">
         <h1 className="font-heading text-4xl font-extrabold leading-[1.1] tracking-tight sm:text-6xl md:text-7xl lg:text-8xl">
           <span style={{ color: "#ff66aa" }}>osu!</span> world cup 2026
           <br /> <span className="text-primary">Brazil</span>

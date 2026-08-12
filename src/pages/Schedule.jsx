@@ -105,7 +105,7 @@ export default function Schedule() {
   return (
     <div className="min-h-screen flex flex-col">
       <Navbar />
-      <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-6 sm:px-6">
+      <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-5 sm:px-6">
         <div className="mb-4">
           <h1 className="font-heading text-2xl font-extrabold tracking-tight sm:text-3xl">
             Agendamento de Lobbies

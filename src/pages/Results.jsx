@@ -85,7 +85,7 @@ export default function Results() {
   return (
     <div className="min-h-screen bg-background text-foreground">
       <Navbar />
-      <main className="mx-auto max-w-5xl px-4 pb-14 pt-20 sm:px-6">
+      <main className="mx-auto max-w-5xl px-4 pb-10 pt-16 sm:px-6">
         <h1 className="font-heading text-4xl font-extrabold tracking-tight sm:text-5xl">Tryouts</h1>
         <p className="mt-2 max-w-2xl text-muted-foreground">
           Inscritos e arquivos das tryouts da seleção brasileira. Selecione um ano para ver os inscritos, a classificação, o desempenho por mapa e os jogadores.

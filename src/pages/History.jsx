@@ -69,7 +69,7 @@ export default function History() {
   return (
     <div className="min-h-screen bg-background text-foreground">
       <Navbar />
-      <main className="mx-auto max-w-7xl px-4 pb-14 pt-20 sm:px-6">
+      <main className="mx-auto max-w-7xl px-4 pb-10 pt-16 sm:px-6">
         <h1 className="font-body text-4xl font-extrabold tracking-tight sm:text-5xl">Histórico</h1>
         <p className="mt-2 max-w-2xl text-muted-foreground">
           Destaques e a linha do tempo das World Cups do Brasil.
