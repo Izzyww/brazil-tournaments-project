@@ -83,14 +83,15 @@ function ValuesCell({ map, config, onSave }) {
 
 // The Suggestions tab: add maps by id, tag a mod, and set per-skillset weight
 // values via the Values popover. Stats are read-only from fetched attributes.
-export default function SuggestionsSheet({ pool, config, suggestions, onAdd, onUpdate, onRemove, adding }) {
+export default function SuggestionsSheet({ pool, config, suggestions, onAdd, onAddMany, onUpdate, onRemove, adding }) {
   const [beatmapId, setBeatmapId] = useState("");
   const [mod, setMod] = useState("NM");
 
   const submit = () => {
-    const id = beatmapId.replace(/\D/g, "");
-    if (!id) return;
-    onAdd(id, mod);
+    const ids = [...new Set(beatmapId.split(/[\s,;]+/).map((s) => s.replace(/\D/g, "")).filter(Boolean))];
+    if (!ids.length) return;
+    if (ids.length === 1) onAdd(ids[0], mod);
+    else onAddMany(ids, mod);
     setBeatmapId("");
   };
 
@@ -98,13 +99,14 @@ export default function SuggestionsSheet({ pool, config, suggestions, onAdd, onU
     <div className="space-y-3">
       <div className="flex flex-wrap items-end gap-2 rounded-xl border border-border bg-card/40 p-3">
         <div>
-          <label className="text-[11px] text-muted-foreground">Beatmap ID</label>
-          <input
+          <label className="text-[11px] text-muted-foreground">Beatmap IDs <span className="text-muted-foreground/70">(cole vários — um por linha ou separados por vírgula)</span></label>
+          <textarea
             value={beatmapId}
             onChange={(e) => setBeatmapId(e.target.value)}
-            onKeyDown={(e) => e.key === "Enter" && submit()}
-            placeholder="4864424"
-            className="mt-0.5 w-40 rounded-md border border-input bg-background px-2.5 py-1.5 text-sm"
+            onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); submit(); } }}
+            placeholder={"4864424\n3366726\n4864428"}
+            rows={3}
+            className="mt-0.5 w-64 rounded-md border border-input bg-background px-2.5 py-1.5 font-mono text-sm"
           />
         </div>
         <div>

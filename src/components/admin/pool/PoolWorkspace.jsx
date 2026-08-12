@@ -81,6 +81,29 @@ export default function PoolWorkspace({ pool, api, session, onBack, onPoolChange
     }
   };
 
+  const addSuggestions = async (ids, mod) => {
+    const unique = ids.filter((id) => !maps.some((m) => String(m.beatmap_id) === String(id)));
+    if (!unique.length) {
+      alert("Esses beatmaps já estão no pool.");
+      return;
+    }
+    setAdding(true);
+    const failed = [];
+    for (const id of unique) {
+      try {
+        const bm = await fetchBeatmap(id, mod, session?.access_token);
+        await api("createPoolMap", {
+          data: { ...bm, mappool_id: pool.id, slot: "", skillset: "", secondary_skillset: "", mod, notes: "", suggestor_name: suggestorName, suggestor_id: suggestorId, weights: {} },
+        });
+      } catch (e) {
+        failed.push(id);
+      }
+    }
+    setAdding(false);
+    loadMaps();
+    if (failed.length) alert(`Falha ao buscar: ${failed.join(", ")}`);
+  };
+
   const updateMap = async (id, data) => {
     await api("updatePoolMap", { id, data });
     loadMaps();
@@ -219,6 +242,7 @@ export default function PoolWorkspace({ pool, api, session, onBack, onPoolChange
               config={config}
               suggestions={suggestions}
               onAdd={addSuggestion}
+              onAddMany={addSuggestions}
               onUpdate={updateMap}
               onRemove={removeMap}
               adding={adding}

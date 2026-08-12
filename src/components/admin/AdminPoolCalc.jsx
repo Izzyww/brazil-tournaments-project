@@ -2,17 +2,47 @@ import { useEffect, useState, useMemo } from "react";
 import { Loader2, Plus, X, Calculator, AlertTriangle } from "lucide-react";
 import { base44 } from "@/api/base44Client";
 import { useOsuAuth } from "@/lib/osuAuth";
-import PoolSelect from "@/components/PoolSelect";
 import ScoreReview from "./pool/ScoreReview";
 import RankingPreview from "./pool/RankingPreview";
 
-// Admin calc flow: pick pool → paste osu! match IDs → fetch scores →
+// When combining multiple pools, renumber colliding skillset slots so that
+// pool 1's SPEED1/SPEED2 stay 1/2 and pool 2's SPEED1/SPEED2 become SPEED3/SPEED4.
+// Skillsets without collisions keep their original labels untouched.
+function unifySlots(poolMaps, orderedPoolIds) {
+  const slotFor = {};
+  const bySkill = {};
+  for (const pid of orderedPoolIds) {
+    const arr = poolMaps
+      .filter((m) => m.mappool_id === pid)
+      .sort((a, b) => (a.order || 0) - (b.order || 0));
+    for (const m of arr) {
+      const sk = m.skillset || "_";
+      (bySkill[sk] = bySkill[sk] || []).push(m);
+    }
+  }
+  for (const arr of Object.values(bySkill)) {
+    const labeled = arr.filter((m) => m.slot && /\d/.test(String(m.slot)));
+    const counts = {};
+    for (const m of labeled) counts[m.slot] = (counts[m.slot] || 0) + 1;
+    const collision = Object.values(counts).some((c) => c > 1);
+    if (!collision) continue;
+    let n = 1;
+    for (const m of labeled) {
+      const prefix = String(m.slot).replace(/\d+\s*$/, "");
+      slotFor[m.id] = `${prefix}${n}`;
+      n++;
+    }
+  }
+  return slotFor;
+}
+
+// Admin calc flow: pick pool(s) → paste osu! match IDs → fetch scores →
 // review/toggle/edit → recalc (legacy ranking math) → publish to a husk.
 export default function AdminPoolCalc() {
   const { session } = useOsuAuth();
   const accessToken = session?.access_token;
   const [pools, setPools] = useState(null);
-  const [activePoolId, setActivePoolId] = useState(null);
+  const [activePoolIds, setActivePoolIds] = useState([]);
   const [poolMaps, setPoolMaps] = useState([]);
 
   const [matchIds, setMatchIds] = useState([]);
@@ -36,7 +66,7 @@ export default function AdminPoolCalc() {
   const loadPools = async () => {
     const res = await base44.entities.Mappool.list("-created_date", 50);
     setPools(res || []);
-    if (!activePoolId && res && res.length) setActivePoolId(res[0].id);
+    if (!activePoolIds.length && res && res.length) setActivePoolIds([res[0].id]);
   };
   const loadHusks = async () => {
     const res = await base44.entities.TryoutYear.list("-year", 50);
@@ -50,24 +80,33 @@ export default function AdminPoolCalc() {
   }, []);
 
   useEffect(() => {
-    if (!activePoolId) {
+    if (!activePoolIds.length) {
       setPoolMaps([]);
       return;
     }
     (async () => {
-      const res = await base44.entities.PoolMap.filter({ mappool_id: activePoolId }, "order", 200);
-      setPoolMaps(res || []);
+      const results = [];
+      for (const pid of activePoolIds) {
+        const res = await base44.entities.PoolMap.filter({ mappool_id: pid }, "order", 200);
+        results.push(...(res || []));
+      }
+      setPoolMaps(results);
       resetResults();
     })();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [activePoolId]);
+  }, [activePoolIds]);
 
-  const activePool = useMemo(() => pools?.find((p) => p.id === activePoolId) || null, [pools, activePoolId]);
-  const poolOptions = useMemo(
-    () => (pools || []).map((p) => ({ value: p.id, label: p.name, hint: `${p.tournament} · Pool ${p.pool_number}` })),
-    [pools]
+  const selectedPools = useMemo(
+    () => (pools || [])
+      .filter((p) => activePoolIds.includes(p.id))
+      .sort((a, b) => (a.pool_number || 0) - (b.pool_number || 0) || String(a.created_date || "").localeCompare(String(b.created_date || ""))),
+    [pools, activePoolIds]
   );
-  const canPublish = !!activePool && activePool.website_tournament !== false;
+  const orderedPoolIds = useMemo(() => selectedPools.map((p) => p.id), [selectedPools]);
+  const slotFor = useMemo(() => unifySlots(poolMaps, orderedPoolIds), [poolMaps, orderedPoolIds]);
+  const slotOf = (m) => slotFor[m.id] || m.slot;
+  const togglePool = (id) => setActivePoolIds((cur) => (cur.includes(id) ? cur.filter((x) => x !== id) : [...cur, id]));
+  const canPublish = selectedPools.length > 0 && selectedPools.every((p) => p.website_tournament !== false);
 
   const resetResults = () => {
     setRows([]);
@@ -79,15 +118,16 @@ export default function AdminPoolCalc() {
   };
 
   const addMatch = () => {
-    const id = matchInput.replace(/\D/g, "");
-    if (!id || matchIds.includes(id)) return;
-    setMatchIds((m) => [...m, id]);
+    const ids = [...new Set((matchInput.match(/\d+/g) || []).map((s) => s.trim()))];
+    const fresh = ids.filter((id) => !matchIds.includes(id));
     setMatchInput("");
+    if (!fresh.length) return;
+    setMatchIds((m) => [...m, ...fresh]);
     resetResults();
   };
 
   const fetchAll = async () => {
-    if (!activePoolId || !matchIds.length) return;
+    if (!activePoolIds.length || !matchIds.length) return;
     setFetching(true);
     setError(null);
     resetResults();
@@ -123,7 +163,7 @@ export default function AdminPoolCalc() {
             allRows.push({
               ...base,
               poolMapId: pm.id,
-              slot: pm.slot,
+              slot: slotOf(pm),
               title: `${pm.artist || ""} - ${pm.title || ""}`.trim(),
             });
           } else {
@@ -163,7 +203,7 @@ export default function AdminPoolCalc() {
   const recalc = async () => {
     const maps = poolMaps.map((m) => ({
       id: m.id,
-      slot: m.slot,
+      slot: slotOf(m),
       skillset: m.skillset,
       weights: m.weights || (m.skillset ? { [m.skillset]: 1 } : {}),
     }));
@@ -193,10 +233,11 @@ export default function AdminPoolCalc() {
       const payload = {
         action: "publish",
         kind: "custom",
-        mappool_id: activePoolId,
+        mappool_id: activePoolIds[0],
+        mappool_ids: activePoolIds,
         ranking: {
           ...rk,
-          pool_name: activePool?.name,
+          pool_name: selectedPools.map((p) => p.name).join(" + "),
           matches: matchIds,
           generated_at: new Date().toISOString(),
         },
@@ -219,14 +260,27 @@ export default function AdminPoolCalc() {
       {/* Step 1: pool + match IDs */}
       <div className="rounded-2xl border border-border bg-card/60 p-4">
         <div className="mb-3 flex flex-wrap items-center gap-2">
-          <PoolSelect
-            value={activePoolId || ""}
-            onChange={setActivePoolId}
-            options={poolOptions}
-            placeholder={(!pools || pools.length === 0) ? "Nenhum pool" : "Selecionar pool"}
-            className="w-64"
-          />
-          <span className="text-xs text-muted-foreground">{poolMaps.length} mapas no pool</span>
+          <span className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">Pools</span>
+          <div className="flex flex-wrap gap-1.5">
+            {(pools || []).map((p) => {
+              const on = activePoolIds.includes(p.id);
+              return (
+                <button
+                  key={p.id}
+                  type="button"
+                  onClick={() => togglePool(p.id)}
+                  className={"inline-flex items-center gap-1 rounded-md border px-2.5 py-1.5 text-xs font-semibold transition-colors " + (on ? "border-primary bg-primary text-primary-foreground" : "border-border text-muted-foreground hover:bg-secondary")}
+                >
+                  {p.name}
+                </button>
+              );
+            })}
+            {(!pools || pools.length === 0) && <span className="text-xs text-muted-foreground">Nenhum pool</span>}
+          </div>
+          <span className="text-xs text-muted-foreground">{poolMaps.length} mapas · {selectedPools.length} pool(s)</span>
+          {selectedPools.length > 1 && (
+            <span className="text-[11px] text-amber-600 dark:text-amber-400">Slots de skillsets em conflito são renumerados (pool 1 primeiro).</span>
+          )}
           <label className="ml-auto flex items-center gap-1.5 text-xs font-medium">
             <input
               type="checkbox"
@@ -254,7 +308,7 @@ export default function AdminPoolCalc() {
           </button>
           <button
             onClick={fetchAll}
-            disabled={fetching || !matchIds.length || !activePoolId}
+            disabled={fetching || !matchIds.length || !activePoolIds.length}
             className="inline-flex items-center gap-1.5 rounded-md bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground disabled:opacity-60"
           >
             {fetching ? <Loader2 className="h-4 w-4 animate-spin" /> : <Calculator className="h-4 w-4" />}
@@ -319,7 +373,7 @@ export default function AdminPoolCalc() {
       {ranking && (
         <RankingPreview
           ranking={ranking}
-          poolName={activePool?.name}
+          poolName={selectedPools.map((p) => p.name).join(" + ")}
           husks={husks}
           canPublish={canPublish}
           onPublish={publish}
