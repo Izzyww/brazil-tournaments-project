@@ -5,23 +5,29 @@ import AdminPoolCalc from "./AdminPoolCalc";
 import AdminSchedule from "./AdminSchedule";
 
 // The "Mappool & Resultados" studio — a sub-view grouping the tryout logistics
-// (pool creation, scoring/calc, lobby scheduling) under internal tabs, with a
-// more data-dense, spreadsheet-inspired look that still matches the site.
+// (pool creation, scoring/calc, lobby scheduling) under internal tabs. Tabs are
+// filtered by the caller's roles: pooler sees only Criação, ref only Agendamento,
+// admin sees all three.
 const STUDIO_TABS = [
-  { id: "mappool", label: "Criação do Mappool", icon: LayoutList },
-  { id: "calc", label: "Cálculo & Resultados", icon: Calculator },
-  { id: "schedule", label: "Agendamento", icon: CalendarClock },
+  { id: "mappool", label: "Criação do Mappool", icon: LayoutList, roles: ["admin", "pooler"] },
+  { id: "calc", label: "Cálculo & Resultados", icon: Calculator, roles: ["admin"] },
+  { id: "schedule", label: "Agendamento", icon: CalendarClock, roles: ["admin", "ref"] },
 ];
 
-export default function AdminTryoutStudio({ api }) {
-  const [tab, setTab] = useState("mappool");
+export default function AdminTryoutStudio({ api, roles = [] }) {
+  const myRoles = Array.isArray(roles) ? roles : [];
+  const tabs = STUDIO_TABS.filter((t) => myRoles.some((r) => t.roles.includes(r)));
+  const [tab, setTab] = useState(tabs[0]?.id || "mappool");
+
+  // If the active tab isn't allowed for the current roles, snap to the first one.
+  const safeTab = tabs.some((t) => t.id === tab) ? tab : tabs[0]?.id;
 
   return (
     <div className="space-y-5">
       <div className="flex flex-wrap items-center gap-1.5 rounded-xl border border-border bg-card/60 p-1.5 backdrop-blur">
-        {STUDIO_TABS.map((t) => {
+        {tabs.map((t) => {
           const Icon = t.icon;
-          const active = tab === t.id;
+          const active = safeTab === t.id;
           return (
             <button
               key={t.id}
@@ -40,9 +46,9 @@ export default function AdminTryoutStudio({ api }) {
         })}
       </div>
 
-      {tab === "mappool" && <AdminMappool api={api} />}
-      {tab === "calc" && <AdminPoolCalc />}
-      {tab === "schedule" && <AdminSchedule api={api} />}
+      {safeTab === "mappool" && <AdminMappool api={api} />}
+      {safeTab === "calc" && <AdminPoolCalc />}
+      {safeTab === "schedule" && <AdminSchedule api={api} />}
     </div>
   );
 }

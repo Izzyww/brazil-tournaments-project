@@ -71,7 +71,14 @@ export default async function (req) {
       // identity), never by nickname or any client-supplied value. To add another
       // admin, add their osu! user id here. This is the single source of truth.
       const ADMIN_OSU_IDS = ["15225729"];
-      const isAdmin = ADMIN_OSU_IDS.includes(String(p.id));
+      let roles = [];
+      try {
+        const staffRows = await base44.asServiceRole.entities.AdminUser.filter({ osu_user_id: String(p.id) });
+        if (staffRows && staffRows.length > 0 && Array.isArray(staffRows[0].roles)) roles = staffRows[0].roles;
+      } catch (_) {}
+      if (ADMIN_OSU_IDS.includes(String(p.id)) && !roles.includes("admin")) roles = [...roles, "admin"];
+      const isAdmin = roles.includes("admin");
+      const isStaff = roles.length > 0;
 
       let signup = null;
       if (body.createSignup) {
@@ -110,6 +117,8 @@ export default async function (req) {
           playstyle: Array.isArray(p.playstyle) ? p.playstyle : [],
         },
         isAdmin,
+        roles,
+        isStaff,
         signup,
         access_token: token.access_token,
       });

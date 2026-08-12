@@ -1,20 +1,35 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.40';
 
-// Admin privilege is enforced server-side on EVERY call: we re-fetch the live
-// osu! identity from the supplied access token and compare the immutable osu!
-// user id against the hardcoded admin list. A tampered client-side session flag
-// cannot grant access — only the real osu! account 15225729 (Exxotl) passes.
+// Staff access is role-based: the caller's osu! user id (verified via the live
+// /me endpoint) is looked up in the AdminUser table, which stores roles
+// (admin / news / pooler / ref). The hardcoded super-admin (15225729 / Exxotl)
+// always has the "admin" role on top of any DB roles. A tampered client-side
+// session flag cannot grant access — only the real osu! identity passes.
 const ADMIN_OSU_IDS = ["15225729"];
+const VALID_ROLES = ["admin", "news", "pooler", "ref"];
 
-async function verifyAdmin(accessToken) {
+async function osuMe(accessToken) {
   if (!accessToken) return null;
   const meRes = await fetch("https://osu.ppy.sh/api/v2/me", {
     headers: { Authorization: "Bearer " + accessToken, Accept: "application/json" },
   });
   if (!meRes.ok) return null;
-  const p = await meRes.json();
-  if (!ADMIN_OSU_IDS.includes(String(p.id))) return null;
-  return p;
+  return await meRes.json();
+}
+
+// Verify the caller is a staff member (has at least one role) and return roles.
+async function verifyStaff(accessToken, svc) {
+  const p = await osuMe(accessToken);
+  if (!p) return null;
+  const osuId = String(p.id);
+  let roles = [];
+  try {
+    const rows = await svc.entities.AdminUser.filter({ osu_user_id: osuId });
+    if (rows && rows.length > 0 && Array.isArray(rows[0].roles)) roles = rows[0].roles;
+  } catch (_) {}
+  if (ADMIN_OSU_IDS.includes(osuId) && !roles.includes("admin")) roles = [...roles, "admin"];
+  if (!roles.length) return null;
+  return { profile: p, roles, osuId };
 }
 
 // Any valid osu! user (not necessarily admin) — for public lobby signups.
@@ -72,9 +87,32 @@ export default async function (req) {
       return Response.json({ ok: true, players: updated.players });
     }
 
-    const admin = await verifyAdmin(body.access_token);
-    if (!admin) {
-      return Response.json({ error: "Unauthorized — not an admin or session expired." }, { status: 401 });
+    const staff = await verifyStaff(body.access_token, svc);
+    if (!staff) {
+      return Response.json({ error: "Unauthorized — not staff or session expired." }, { status: 401 });
+    }
+    const isAdmin = staff.roles.includes("admin");
+
+    // Per-action role gate. Each action maps to the single role required to run
+    // it; the "admin" role satisfies every requirement.
+    const ROLE_FOR_ACTION = {
+      getSettings: "admin", setSettings: "admin",
+      listNews: "news", createNews: "news", updateNews: "news", deleteNews: "news",
+      listEditions: "admin", createEdition: "admin", updateEdition: "admin", deleteEdition: "admin",
+      upsertEdition: "admin", setFeaturedEdition: "admin",
+      listRosters: "admin", addRosterByOsuId: "admin", addRoster: "admin", removeRoster: "admin",
+      listRoundVideos: "admin", saveRoundVideo: "admin", deleteRoundVideo: "admin",
+      listCommentary: "admin", saveCommentary: "admin", deleteCommentary: "admin",
+      listApplicants: "admin", deleteApplicant: "admin", setApplicantStatus: "admin", toggleHeart: "admin",
+      createPool: "pooler", updatePool: "pooler", deletePool: "pooler",
+      createPoolMap: "pooler", updatePoolMap: "pooler", deletePoolMap: "pooler",
+      createLobby: "ref", updateLobby: "ref", deleteLobby: "ref",
+      createSchedule: "ref", updateSchedule: "ref", deleteSchedule: "ref", createScheduleFull: "ref",
+      listStaff: "admin", addStaff: "admin", updateStaff: "admin", removeStaff: "admin",
+    };
+    const required = ROLE_FOR_ACTION[action];
+    if (required && !(isAdmin || staff.roles.includes(required))) {
+      return Response.json({ error: "Forbidden — your role cannot perform this action." }, { status: 403 });
     }
 
     // ---- Site settings (closed toggle) ----
@@ -454,6 +492,41 @@ export default async function (req) {
         }
       }
       return Response.json({ ok: true, schedule: sched });
+    }
+
+    // ---- Staff management (admin only — gated by ROLE_FOR_ACTION) ----
+    if (action === "listStaff") {
+      const rows = await svc.entities.AdminUser.list("-created_date", 200);
+      return Response.json({ rows });
+    }
+    if (action === "addStaff") {
+      if (!body.osu_id) return Response.json({ error: "osu_id required" }, { status: 400 });
+      const prof = await fetchOsuUser(body.osu_id, body.access_token);
+      if (!prof) return Response.json({ error: "Não foi possível buscar esse perfil no osu!." }, { status: 502 });
+      const roles = (Array.isArray(body.roles) ? body.roles : []).filter((r) => VALID_ROLES.includes(r));
+      const data = { osu_user_id: prof.osu_user_id, username: prof.username, avatar_url: prof.avatar_url, roles };
+      const existing = await svc.entities.AdminUser.filter({ osu_user_id: prof.osu_user_id });
+      let row;
+      if (existing && existing.length > 0) {
+        row = await svc.entities.AdminUser.update(existing[0].id, data);
+      } else {
+        row = await svc.entities.AdminUser.create(data);
+      }
+      return Response.json({ ok: true, row });
+    }
+    if (action === "updateStaff") {
+      if (!body.id) return Response.json({ error: "id required" }, { status: 400 });
+      const roles = (Array.isArray(body.roles) ? body.roles : []).filter((r) => VALID_ROLES.includes(r));
+      const row = await svc.entities.AdminUser.update(body.id, { roles });
+      return Response.json({ ok: true, row });
+    }
+    if (action === "removeStaff") {
+      if (!body.id) return Response.json({ error: "id required" }, { status: 400 });
+      await svc.entities.AdminUser.delete(body.id);
+      return Response.json({ ok: true });
+    }
+    if (action === "staffPing") {
+      return Response.json({ ok: true, roles: staff.roles, username: staff.profile.username });
     }
 
     return Response.json({ error: "Unknown action" }, { status: 400 });

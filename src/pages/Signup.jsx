@@ -42,7 +42,7 @@ export default function Signup() {
         createSignup: state === "signup",
       })
       .then((res) => {
-        const { profile, isAdmin, signup: sg, access_token } = res.data;
+        const { profile, isAdmin, roles, isStaff, signup: sg, access_token } = res.data;
         setSession({
           osu_user_id: profile.osu_user_id,
           username: profile.username,
@@ -55,6 +55,8 @@ export default function Signup() {
           country_code: profile.country_code,
           playstyle: profile.playstyle,
           isAdmin,
+          roles: roles || (isAdmin ? ["admin"] : []),
+          isStaff: isStaff ?? isAdmin,
           access_token,
         });
         window.history.replaceState({}, "", "/signup");

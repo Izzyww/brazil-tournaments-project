@@ -76,7 +76,7 @@ export default function Navbar() {
                 />
               )}
               <span className="text-sm font-medium">{session.username}</span>
-              {session.isAdmin && (
+              {(session.isAdmin || session.isStaff) && (
                 <Link
                   to="/admin"
                   className="inline-flex items-center gap-1 rounded-md border border-border px-2 py-1 text-xs font-medium text-primary hover:bg-secondary"
@@ -149,7 +149,7 @@ export default function Navbar() {
                 </Link>
               )
             )}
-            {session?.isAdmin && (
+            {(session?.isAdmin || session?.isStaff) && (
               <Link
                 to="/admin"
                 onClick={() => setOpen(false)}

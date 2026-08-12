@@ -54,9 +54,10 @@ const AuthenticatedApp = () => {
   const isOsuCallback = location.pathname === '/signup' && new URLSearchParams(window.location.search).has('code');
 
   if (!isOsuCallback) {
-    // Maintenance takes precedence — the public site is down. Admins can still
+    // Maintenance takes precedence — the public site is down. Staff can still
     // reach /admin (their own console); every other page is hidden.
-    const adminOnAdmin = session?.isAdmin && location.pathname.startsWith('/admin');
+    const isStaff = session?.isAdmin || session?.isStaff;
+    const adminOnAdmin = isStaff && location.pathname.startsWith('/admin');
     if (maintenance && !adminOnAdmin) {
       return (
         <div className="min-h-screen">
@@ -69,8 +70,8 @@ const AuthenticatedApp = () => {
     // Require an osu! login to view the site...
     if (!session) return <LoginGate />;
 
-    // ...and a Brazilian flag on the osu! profile (admins bypass).
-    if (!session.isAdmin && session.country_code !== 'BR') {
+    // ...and a Brazilian flag on the osu! profile (staff bypass).
+    if (!session.isAdmin && !session.isStaff && session.country_code !== 'BR') {
       return <NotBrazilianGate session={session} onLogout={logout} />;
     }
   }

@@ -2,12 +2,57 @@
   "name": "AdminUser",
   "type": "object",
   "properties": {
+    "osu_user_id": {
+      "type": "string",
+      "description": "osu! user id of the staff member"
+    },
     "username": {
       "type": "string",
-      "description": "osu! username granted admin access"
+      "description": "osu! username (cached at add time)"
+    },
+    "avatar_url": {
+      "type": "string",
+      "format": "uri",
+      "description": "osu! avatar URL (cached)"
+    },
+    "roles": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "enum": [
+          "admin",
+          "news",
+          "pooler",
+          "ref"
+        ]
+      },
+      "default": [],
+      "description": "Roles granted: admin (full), news (not\u00edcias), pooler (mappool only \u2014 no calc/scheduling), ref (scheduling only)."
     }
   },
   "required": [
-    "username"
-  ]
+    "osu_user_id"
+  ],
+  "rls": {
+    "read": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
 }
