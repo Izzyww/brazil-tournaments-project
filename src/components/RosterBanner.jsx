@@ -85,7 +85,7 @@ export default function RosterBanner({
   return (
     <div className="overflow-hidden rounded-3xl border border-border bg-card/60 backdrop-blur-md">
       {/* banner header */}
-      <div className="relative h-44 overflow-hidden border-b border-border sm:h-56">
+      <div className="relative overflow-hidden border-b border-border sm:h-56">
         <div className="absolute inset-0 opacity-40 blur-md">
           {banner ? (
             <Image src={banner} alt="" fittingType="fill" className="h-full w-full scale-125 object-cover" />

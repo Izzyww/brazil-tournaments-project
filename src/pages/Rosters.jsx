@@ -137,7 +137,7 @@ export default function Rosters() {
                 </button>
               ))}
             </div>
-            <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+            <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
               {sortedEditions.map((ed) => (
                 <RosterWallCard
                   key={ed.id}
