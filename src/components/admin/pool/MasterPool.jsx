@@ -42,10 +42,10 @@ export default function MasterPool({
 
       <div
         ref={setScrollRef}
-        className="flex snap-x snap-mandatory gap-3 overflow-x-auto pb-3"
-        style={{ height: "calc(100vh - 320px)", minHeight: 380 }}
+        className="flex snap-x snap-mandatory gap-4 overflow-x-auto pb-4"
+        style={{ height: "calc(100vh - 220px)", minHeight: 440 }}
       >
-        <section className="flex w-[340px] shrink-0 snap-start flex-col rounded-xl border border-border bg-card/40 p-3">
+        <section className="flex w-[400px] shrink-0 snap-start flex-col rounded-xl border border-border bg-card/40 p-4">
           <BeatmapSearch
             suggestions={suggestions}
             slots={slots}
@@ -54,7 +54,7 @@ export default function MasterPool({
             loadingAssignId={loadingAssignId}
           />
         </section>
-        <section className="flex w-[640px] shrink-0 snap-start flex-col rounded-xl border border-border bg-card/40 p-3">
+        <section className="flex w-[820px] shrink-0 snap-start flex-col rounded-xl border border-border bg-card/40 p-4">
           <Assembly
             slots={slots}
             assembly={assembly}
@@ -63,7 +63,7 @@ export default function MasterPool({
             loadingSlot={loadingSlot}
           />
         </section>
-        <section className="flex w-[360px] shrink-0 snap-start flex-col rounded-xl border border-border bg-card/40 p-3">
+        <section className="flex w-[460px] shrink-0 snap-start flex-col rounded-xl border border-border bg-card/40 p-4">
           <BalancingGraphs assembly={assembly} config={config} />
         </section>
       </div>

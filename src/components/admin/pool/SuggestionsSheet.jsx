@@ -99,10 +99,10 @@ export default function SuggestionsSheet({ pool, config, suggestions, onAdd, onU
                     <PoolSelect value={m.mod || "NM"} onChange={(v) => onUpdate(m.id, { mod: v })} options={MOD_OPTIONS} className="w-20" size="sm" />
                   </td>
                   <td className="px-2 py-1.5">
-                    <PoolSelect value={m.skillset || ""} onChange={(v) => onUpdate(m.id, { skillset: v, weights: v ? { [v]: 1 } : {} })} options={skillsetOptions} className="w-36" size="sm" />
+                    <PoolSelect value={m.skillset || ""} onChange={(v) => onUpdate(m.id, { skillset: v, weights: v ? { [v]: 1 } : {} })} options={skillsetOptions} className="w-48" placeholder="Primary skillset" size="sm" />
                   </td>
                   <td className="px-2 py-1.5">
-                    <PoolSelect value={m.secondary_skillset || ""} onChange={(v) => onUpdate(m.id, { secondary_skillset: v })} options={skillsetOptions} className="w-36" size="sm" />
+                    <PoolSelect value={m.secondary_skillset || ""} onChange={(v) => onUpdate(m.id, { secondary_skillset: v })} options={skillsetOptions} className="w-48" placeholder="Secondary" size="sm" />
                   </td>
                   <td className="px-2 py-1.5">
                     <input

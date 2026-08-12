@@ -74,19 +74,23 @@ export default function AdminMappool({ api }) {
 
   if (selectedPool) {
     return (
-      <PoolWorkspace
-        pool={selectedPool}
-        api={api}
-        session={session}
-        onBack={() => {
-          setSelectedId(null);
-          loadPools();
-          loadCounts();
-        }}
-        onPoolChanged={async () => {
-          await loadPools();
-        }}
-      />
+      <div className="fixed inset-0 z-50 overflow-y-auto bg-background">
+        <div className="mx-auto max-w-[1600px] px-4 py-6 sm:px-6 lg:px-8">
+          <PoolWorkspace
+            pool={selectedPool}
+            api={api}
+            session={session}
+            onBack={() => {
+              setSelectedId(null);
+              loadPools();
+              loadCounts();
+            }}
+            onPoolChanged={async () => {
+              await loadPools();
+            }}
+          />
+        </div>
+      </div>
     );
   }
 

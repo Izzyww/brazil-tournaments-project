@@ -184,13 +184,13 @@ export default function PoolWorkspace({ pool, api, session, onBack, onPoolChange
   const released = pool.status === "released";
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-6">
       {/* Header */}
-      <div className="flex flex-wrap items-center gap-3">
-        <button onClick={onBack} className="inline-flex items-center gap-1.5 rounded-lg border border-border px-2.5 py-1.5 text-sm font-medium hover:bg-secondary">
-          <ArrowLeft className="h-4 w-4" /> Pools
+      <div className="flex flex-wrap items-center gap-4">
+        <button onClick={onBack} className="inline-flex items-center gap-1.5 rounded-lg border border-border px-3 py-2 text-sm font-medium hover:bg-secondary">
+          <ArrowLeft className="h-4 w-4" /> Admin
         </button>
-        <h2 className="font-heading text-xl font-extrabold tracking-tight">{pool.name}</h2>
+        <h2 className="font-heading text-2xl font-extrabold tracking-tight">{pool.name}</h2>
         <span className={"rounded-full px-2 py-0.5 text-[11px] font-semibold " + (released ? "bg-accent/15 text-accent" : "bg-secondary text-secondary-foreground")}>
           {released ? "Liberado" : "Rascunho"}
         </span>
@@ -232,7 +232,7 @@ export default function PoolWorkspace({ pool, api, session, onBack, onPoolChange
               type="button"
               onClick={() => setTab(t.id)}
               className={
-                "inline-flex items-center gap-2 rounded-lg px-3.5 py-2 text-sm font-semibold transition-colors " +
+                "inline-flex items-center gap-2 rounded-lg px-4 py-2.5 text-sm font-semibold transition-colors " +
                 (active ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-secondary hover:text-foreground")
               }
             >
