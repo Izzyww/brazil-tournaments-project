@@ -21,6 +21,7 @@ import Results from '@/pages/Results';
 import Schedule from '@/pages/Schedule';
 import Mappool from '@/pages/Mappool';
 import Docs from '@/pages/Docs';
+import AudioBar from '@/components/pool/AudioBar';
 // Add page imports here
 
 const AuthenticatedApp = () => {
@@ -79,6 +80,7 @@ const AuthenticatedApp = () => {
 
   // Render the main app
   return (
+    <>
     <Routes>
       <Route path="/" element={<Home />} />
       <Route path="/signup" element={<Signup />} />
@@ -94,6 +96,8 @@ const AuthenticatedApp = () => {
       <Route path="/docs" element={<Docs />} />
       <Route path="*" element={<PageNotFound />} />
     </Routes>
+    <AudioBar />
+    </>
   );
 };
 

@@ -140,6 +140,30 @@
   50% { transform: scale(1.15); opacity: .12; }
 }
 
+/* Floating audio bar volume slider */
+.audio-bar-range {
+  background: hsl(var(--muted));
+}
+.audio-bar-range::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 12px;
+  height: 12px;
+  border-radius: 9999px;
+  background: hsl(var(--primary));
+  cursor: pointer;
+  border: 2px solid hsl(var(--card));
+  box-shadow: 0 1px 3px rgba(0,0,0,0.25);
+}
+.audio-bar-range::-moz-range-thumb {
+  width: 12px;
+  height: 12px;
+  border-radius: 9999px;
+  background: hsl(var(--primary));
+  cursor: pointer;
+  border: 2px solid hsl(var(--card));
+}
+
 @keyframes float-y {
   0%, 100% { transform: translateY(0); }
   50% { transform: translateY(-12px); }

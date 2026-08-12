@@ -5,9 +5,11 @@ import { Image } from "@/components/ui/image";
 // osu! beatmap preview audio lives at https://b.ppy.sh/preview/<beatmapset_id>.mp3
 // A single shared Audio element is reused so only one preview plays at a time —
 // clicking another banner stops the previous one automatically.
+// Volume starts at 50%; the floating AudioBar lets the user adjust it.
 
 let audio = null;
 let currentSrc = null;
+let currentMap = null;
 const subs = new Set();
 const emit = () => subs.forEach((fn) => fn());
 
@@ -15,10 +17,52 @@ function ensureAudio() {
   if (audio || typeof window === "undefined") return audio;
   audio = new Audio();
   audio.preload = "none";
-  audio.addEventListener("ended", () => { currentSrc = null; emit(); });
+  audio.volume = 0.5;
+  audio.addEventListener("ended", () => { currentSrc = null; currentMap = null; emit(); });
   audio.addEventListener("pause", () => emit());
   audio.addEventListener("play", () => emit());
+  audio.addEventListener("volumechange", () => emit());
   return audio;
+}
+
+// Public subscription API for the floating AudioBar.
+export function subscribeAudio(fn) {
+  subs.add(fn);
+  fn();
+  return () => subs.delete(fn);
+}
+
+export function getAudioState() {
+  const a = audio;
+  return {
+    src: currentSrc,
+    playing: !!a && !a.paused && !!currentSrc,
+    volume: a ? a.volume : 0.5,
+    map: currentMap,
+  };
+}
+
+export function setVolume(v) {
+  const a = ensureAudio();
+  a.volume = Math.max(0, Math.min(1, v));
+  emit();
+}
+
+export function toggleAudio() {
+  const a = audio;
+  if (!a || !currentSrc) return;
+  if (a.paused) a.play().catch(() => {});
+  else a.pause();
+}
+
+export function stopAudio() {
+  const a = audio;
+  if (!a) return;
+  a.pause();
+  a.currentTime = 0;
+  currentSrc = null;
+  currentMap = null;
+  emit();
 }
 
 function beatmapsetFromCover(cover) {
@@ -58,6 +102,7 @@ export default function PlayableBanner({ map, className = "h-9 w-16 rounded" }) 
       a.pause();
       a.src = previewUrl;
       currentSrc = previewUrl;
+      currentMap = map;
       a.play().catch(() => {});
       emit();
     }
