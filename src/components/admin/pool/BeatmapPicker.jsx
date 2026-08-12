@@ -61,7 +61,7 @@ export default function BeatmapPicker({ skillset, suggestorName, suggestorId, on
         cached_attrs: preview.base_attrs,
         modded_attrs: modded,
         disallowed: preview.disallowed,
-        skillset,
+        skillset: skillset || "",
         slot: toSlot ? `${(skillset || "MAP").replace(/\s/g, "")}1` : "",
         weights: skillset ? { [skillset]: 1 } : {},
         notes: "",
