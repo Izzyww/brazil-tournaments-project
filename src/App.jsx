@@ -20,6 +20,7 @@ import News from '@/pages/News';
 import Results from '@/pages/Results';
 import Schedule from '@/pages/Schedule';
 import Mappool from '@/pages/Mappool';
+import Docs from '@/pages/Docs';
 // Add page imports here
 
 const AuthenticatedApp = () => {
@@ -90,6 +91,7 @@ const AuthenticatedApp = () => {
       <Route path="/schedule/:scheduleId" element={<Schedule />} />
       <Route path="/mappool" element={<Mappool />} />
       <Route path="/admin" element={<Admin />} />
+      <Route path="/docs" element={<Docs />} />
       <Route path="*" element={<PageNotFound />} />
     </Routes>
   );

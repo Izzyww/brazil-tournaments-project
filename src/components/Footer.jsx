@@ -51,6 +51,7 @@ export default function Footer() {
               links={[
                 { label: "Inscreva-se", to: "/signup" },
                 { label: "Admin", to: "/admin" },
+                { label: "Documentação", to: "/docs" },
               ]}
             />
             <FooterCol
