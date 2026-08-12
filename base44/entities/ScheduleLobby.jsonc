@@ -10,6 +10,10 @@
       "type": "string",
       "description": "Which Mappool this lobby is scheduled to play"
     },
+    "mappool_id_2": {
+      "type": "string",
+      "description": "Second Mappool id for both_pools lobbies"
+    },
     "pool_number": {
       "type": "integer",
       "description": "Pool number (1 or 2) for quick filtering"
@@ -46,6 +50,15 @@
       "type": "boolean",
       "default": false,
       "description": "Whether this lobby covers both pools in one sitting"
+    },
+    "published": {
+      "type": "boolean",
+      "default": false,
+      "description": "Whether player counts are visible publicly (hidden until released)"
+    },
+    "capacity": {
+      "type": "integer",
+      "description": "Maximum players allowed (optional)"
     },
     "comment": {
       "type": "string"
