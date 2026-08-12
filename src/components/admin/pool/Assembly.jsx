@@ -1,12 +1,13 @@
 import { useState } from "react";
 import { Loader2, X, Ban, Star } from "lucide-react";
 import { Image } from "@/components/ui/image";
-import { resolveModdedAttrs, fmtSr, fmtLength } from "@/lib/poolConstants";
+import { MODS, resolveModdedAttrs, fmtSr, fmtLength } from "@/lib/poolConstants";
 
 // Middle panel of the Master Pool: the slot husks. Each empty slot has a
 // beatmap-id input that loads a map into the slot; each filled slot shows the
-// map and can be cleared (back to suggestions) or removed.
-export default function Assembly({ slots, assembly, onSlotLoad, onClearSlot, loadingSlot }) {
+// map, lets you change its mod (re-fetches modded SR), and can be cleared
+// (back to suggestions) or removed.
+export default function Assembly({ slots, assembly, onSlotLoad, onClearSlot, onUpdateMap, loadingSlot, recalcId }) {
   const [inputs, setInputs] = useState({});
 
   const bySlot = (label) => assembly.find((m) => m.slot === label);
@@ -79,7 +80,20 @@ export default function Assembly({ slots, assembly, onSlotLoad, onClearSlot, loa
                             <div className="flex items-center gap-1 text-[10px] text-muted-foreground">
                               <span className="font-mono">[{map.version}]</span>
                               <span>·</span>
-                              <span className="font-mono">{map.mod || "NM"}</span>
+                              {recalcId === map.id ? (
+                                <Loader2 className="h-3 w-3 animate-spin text-primary" />
+                              ) : (
+                                <select
+                                  value={map.mod || "NM"}
+                                  onChange={(e) => onUpdateMap(map.id, { mod: e.target.value })}
+                                  title="Mudar o mod recalcula o SR"
+                                  className="rounded border border-input bg-background px-1 py-0.5 font-mono text-[10px] font-bold"
+                                >
+                                  {MODS.map((mo) => (
+                                    <option key={mo} value={mo}>{mo}</option>
+                                  ))}
+                                </select>
+                              )}
                               {map.disallowed && <Ban className="text-destructive" />}
                             </div>
                           </div>

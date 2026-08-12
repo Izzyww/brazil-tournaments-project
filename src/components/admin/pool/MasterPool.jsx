@@ -11,8 +11,10 @@ export default function MasterPool({
   onAssign,
   onSlotLoad,
   onClearSlot,
+  onUpdateMap,
   loadingAssignId,
   loadingSlot,
+  recalcId,
 }) {
   const filledSlots = assembly.map((m) => m.slot);
 
@@ -37,7 +39,9 @@ export default function MasterPool({
             assembly={assembly}
             onSlotLoad={onSlotLoad}
             onClearSlot={onClearSlot}
+            onUpdateMap={onUpdateMap}
             loadingSlot={loadingSlot}
+            recalcId={recalcId}
           />
         </section>
       </div>

@@ -2,10 +2,10 @@ import { Image } from "@/components/ui/image";
 import { fmtSr, fmtLength, resolveModdedAttrs } from "@/lib/poolConstants";
 
 const MOD_TONES = {
-  NM: "border-border text-muted-foreground",
-  HD: "border-purple-400/50 text-purple-500 dark:text-purple-300",
-  HR: "border-rose-400/50 text-rose-500 dark:text-rose-300",
-  DT: "border-sky-400/50 text-sky-500 dark:text-sky-300",
+  NM: "border-blue-400/50 text-blue-500 dark:text-blue-300",
+  HD: "border-yellow-400/50 text-yellow-500 dark:text-yellow-300",
+  HR: "border-red-400/50 text-red-500 dark:text-red-300",
+  DT: "border-purple-400/50 text-purple-500 dark:text-purple-300",
   FL: "border-amber-400/50 text-amber-500 dark:text-amber-300",
   EZ: "border-emerald-400/50 text-emerald-500 dark:text-emerald-300",
   FM: "border-primary/50 text-primary",

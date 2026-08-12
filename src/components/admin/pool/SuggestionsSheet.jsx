@@ -84,7 +84,7 @@ function ValuesCell({ map, config, onSave }) {
 
 // The Suggestions tab: add maps by id, tag a mod, and set per-skillset weight
 // values via the Values popover. Stats are read-only from fetched attributes.
-export default function SuggestionsSheet({ pool, config, suggestions, onAdd, onAddMany, onUpdate, onRemove, adding }) {
+export default function SuggestionsSheet({ pool, config, suggestions, onAdd, onAddMany, onUpdate, onRemove, adding, recalcId }) {
   const [beatmapId, setBeatmapId] = useState("");
   const [mod, setMod] = useState("NM");
 
@@ -187,15 +187,20 @@ export default function SuggestionsSheet({ pool, config, suggestions, onAdd, onA
                     </div>
                   </td>
                   <td className="px-2 py-1.5">
-                    <select
-                      value={m.mod || "NM"}
-                      onChange={(e) => onUpdate(m.id, { mod: e.target.value })}
-                      className="w-16 rounded border border-input bg-background px-1.5 py-1 text-xs"
-                    >
-                      {MODS.map((mo) => (
-                        <option key={mo} value={mo}>{mo}</option>
-                      ))}
-                    </select>
+                    {recalcId === m.id ? (
+                      <Loader2 className="h-3.5 w-3.5 animate-spin text-primary" />
+                    ) : (
+                      <select
+                        value={m.mod || "NM"}
+                        onChange={(e) => onUpdate(m.id, { mod: e.target.value })}
+                        title="Mudar o mod recalcula o SR"
+                        className="w-16 rounded border border-input bg-background px-1.5 py-1 text-xs"
+                      >
+                        {MODS.map((mo) => (
+                          <option key={mo} value={mo}>{mo}</option>
+                        ))}
+                      </select>
+                    )}
                   </td>
                   <td className="px-2 py-1.5">
                     <ValuesCell map={m} config={config} onSave={(w) => onUpdate(m.id, { weights: w })} />

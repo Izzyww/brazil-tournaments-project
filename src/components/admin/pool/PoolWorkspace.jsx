@@ -23,6 +23,7 @@ export default function PoolWorkspace({ pool, api, session, onBack, onPoolChange
   const [loadingSlot, setLoadingSlot] = useState(null);
   const [loadingAssignId, setLoadingAssignId] = useState(null);
   const [busy, setBusy] = useState(false);
+  const [recalcId, setRecalcId] = useState(null);
 
   const config = useMemo(() => getPoolConfig(pool), [pool]);
   const suggestorName = session?.username || "";
@@ -105,7 +106,36 @@ export default function PoolWorkspace({ pool, api, session, onBack, onPoolChange
     if (failed.length) alert(`Falha ao buscar: ${failed.join(", ")}`);
   };
 
+  // When a map's mod changes, re-fetch its mod-adjusted attributes from osu!
+  // so the displayed SR / BPM / AR / OD actually match the new mod. This runs
+  // for mod edits made anywhere (Sugestões tab or Master Pool assembly).
   const updateMap = async (id, data) => {
+    if (data.mod !== undefined) {
+      const existing = maps.find((m) => m.id === id);
+      if (existing && data.mod !== (existing.mod || "NM")) {
+        setRecalcId(id);
+        try {
+          const bm = await fetchBeatmap(existing.beatmap_id, data.mod, session?.access_token);
+          await api("updatePoolMap", {
+            id,
+            data: {
+              ...data,
+              modded_sr: bm.modded_sr,
+              modded_attrs: bm.modded_attrs,
+              base_sr: bm.base_sr,
+              cached_attrs: bm.cached_attrs,
+            },
+          });
+          loadMaps();
+          return;
+        } catch (e) {
+          alert(e?.response?.data?.error || "Falha ao recalcular atributos do mod.");
+          return;
+        } finally {
+          setRecalcId(null);
+        }
+      }
+    }
     await api("updatePoolMap", { id, data });
     loadMaps();
   };
@@ -252,6 +282,7 @@ export default function PoolWorkspace({ pool, api, session, onBack, onPoolChange
               onUpdate={updateMap}
               onRemove={removeMap}
               adding={adding}
+              recalcId={recalcId}
             />
           )}
           {tab === "config" && (
@@ -278,8 +309,10 @@ export default function PoolWorkspace({ pool, api, session, onBack, onPoolChange
               onAssign={onAssign}
               onSlotLoad={onSlotLoad}
               onClearSlot={onClearSlot}
+              onUpdateMap={updateMap}
               loadingAssignId={loadingAssignId}
               loadingSlot={loadingSlot}
+              recalcId={recalcId}
             />
           )}
         </>
