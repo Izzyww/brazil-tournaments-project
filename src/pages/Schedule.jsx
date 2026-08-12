@@ -82,6 +82,23 @@ export default function Schedule() {
     return set;
   }, [lobbies, username]);
 
+  // Total distinct pools across published weeks — drives the "cover all pools"
+  // copy and the X/Y progress counters, so it adapts to 1, 2, 3… pools.
+  const totalPools = useMemo(() => {
+    const nums = new Set();
+    for (const s of schedules) {
+      if (!s.published) continue;
+      for (const l of lobbiesForSchedule(s.id)) {
+        if (l.both_pools) { nums.add(1); nums.add(2); }
+        else if (l.pool_number) nums.add(l.pool_number);
+      }
+    }
+    return Math.max(1, nums.size);
+  }, [schedules, lobbies]);
+
+  const poolListLabel = new Intl.ListFormat("pt-BR", { style: "long", type: "conjunction" })
+    .format(Array.from({ length: totalPools }, (_, i) => `Pool ${i + 1}`));
+
   const join = async (lobby) => {
     if (!username || busy) return;
     setBusy(true);
@@ -143,7 +160,7 @@ export default function Schedule() {
                   <CalendarDays className="h-4 w-4 text-primary" />
                   <span>{username}</span>
                   <span className="ml-auto text-xs text-muted-foreground">Pools agendados</span>
-                  <span className={"rounded-full px-2.5 py-0.5 font-mono text-xs font-bold " + (coveredPools.size >= 2 ? "bg-accent/15 text-accent" : "bg-destructive/10 text-destructive")}>{coveredPools.size}/2</span>
+                  <span className={"rounded-full px-2.5 py-0.5 font-mono text-xs font-bold " + (coveredPools.size >= totalPools ? "bg-accent/15 text-accent" : "bg-destructive/10 text-destructive")}>{coveredPools.size}/{totalPools}</span>
                 </div>
               )}
               {!username && (
@@ -226,7 +243,7 @@ export default function Schedule() {
         <div className="mb-6">
           <h1 className="font-heading text-2xl font-extrabold tracking-tight sm:text-3xl">Agendamento</h1>
           <p className="mt-1 text-sm text-muted-foreground">
-            Escolha uma semana e reserve um lobby. Você precisa cobrir <strong>Pool 1</strong> e <strong>Pool 2</strong>.
+            Escolha uma semana e reserve um lobby. Você precisa cobrir <strong>{poolListLabel}</strong>.
           </p>
         </div>
 
@@ -238,8 +255,8 @@ export default function Schedule() {
             </div>
             <div className="ml-auto flex items-center gap-2">
               <span className="text-xs text-muted-foreground">Pools agendados</span>
-              <span className={"rounded-full px-3 py-1 font-mono text-sm font-bold " + (coveredPools.size >= 2 ? "bg-accent/15 text-accent" : "bg-destructive/10 text-destructive")}>
-                {coveredPools.size}/2
+              <span className={"rounded-full px-3 py-1 font-mono text-sm font-bold " + (coveredPools.size >= totalPools ? "bg-accent/15 text-accent" : "bg-destructive/10 text-destructive")}>
+                {coveredPools.size}/{totalPools}
               </span>
             </div>
           </div>

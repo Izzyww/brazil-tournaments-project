@@ -112,19 +112,21 @@ export default async function (req) {
         body: body.body,
         image_url: body.image_url || null,
         category: body.category || "anúncio",
-        publish_date: new Date().toISOString(),
+        publish_date: body.publish_date || new Date().toISOString(),
       });
       return Response.json({ ok: true, row });
     }
 
     if (action === "updateNews") {
       if (!body.id) return Response.json({ error: "id required" }, { status: 400 });
-      const row = await base44.asServiceRole.entities.NewsPost.update(body.id, {
+      const data = {
         title: body.title,
         body: body.body,
         image_url: body.image_url || null,
         category: body.category || "anúncio",
-      });
+      };
+      if (body.publish_date) data.publish_date = body.publish_date;
+      const row = await base44.asServiceRole.entities.NewsPost.update(body.id, data);
       return Response.json({ ok: true, row });
     }
 

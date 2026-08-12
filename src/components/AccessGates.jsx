@@ -26,16 +26,9 @@ export function LoginGate() {
 
   return (
     <div className="flex min-h-screen flex-col items-center justify-center gap-6 px-4 text-center">
-      <span className="inline-flex items-center gap-2 rounded-full border border-border bg-secondary/50 px-3 py-1 text-xs font-medium text-muted-foreground">
-        <span className="relative flex h-4 w-4 items-center justify-center">
-          <span className="absolute inset-0 rounded-full border-2 border-primary/60 animate-pulse-ring" />
-          <span className="h-1.5 w-1.5 rounded-full bg-primary" />
-        </span>
-        osu! World Cup — Brazil
-      </span>
       <h1 className="font-heading text-4xl font-extrabold tracking-tight sm:text-5xl">Entre para continuar</h1>
       <p className="max-w-md text-muted-foreground">
-        Este portal é exclusivo para jogadores do Brasil. Autentique com sua conta do osu! para acessar o histórico, rosters,
+        Este site é exclusivo para jogadores do Brasil. Autentique com sua conta do osu! para acessar o histórico, rosters,
         tryouts e mais.
       </p>
       <button
@@ -53,7 +46,7 @@ export function LoginGate() {
         )}
         Entrar com osu!
       </button>
-      <p className="text-xs text-muted-foreground">Lemos apenas seu perfil público. Sem senha, sem DMs.</p>
+      <p className="text-xs text-muted-foreground">Lemos apenas seu perfil público. Sem senha.</p>
     </div>
   );
 }

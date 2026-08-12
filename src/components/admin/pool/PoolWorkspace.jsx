@@ -50,6 +50,7 @@ export default function PoolWorkspace({ pool, api, session, onBack, onPoolChange
   const suggestions = useMemo(() => maps.filter((m) => !m.slot), [maps]);
   const assembly = useMemo(() => maps.filter((m) => !!m.slot), [maps]);
   const slots = useMemo(() => buildSlots(config), [config]);
+  const allFilled = slots.length > 0 && assembly.length >= slots.length;
 
   const addSuggestion = async (beatmapId, mod) => {
     if (maps.some((m) => String(m.beatmap_id) === String(beatmapId))) {
@@ -261,6 +262,9 @@ export default function PoolWorkspace({ pool, api, session, onBack, onPoolChange
               onToggleRelease={toggleRelease}
               onToggleWebsite={toggleWebsite}
               onToggleVisible={toggleVisible}
+              canRelease={allFilled}
+              filledSlots={assembly.length}
+              slotCount={slots.length}
               onDelete={deletePool}
               busy={busy}
             />

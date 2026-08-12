@@ -7,7 +7,7 @@ import { DEFAULT_MODS } from "@/lib/poolDefaults";
 // skillset gets in the assembly, which mods are enabled, and staff/playtesters.
 // Also holds the pool-level settings: release status, website-tournament flag,
 // and pool deletion.
-export default function ConfigSheet({ pool, config, onSave, onToggleRelease, onToggleWebsite, onToggleVisible, onDelete, busy }) {
+export default function ConfigSheet({ pool, config, onSave, onToggleRelease, onToggleWebsite, onToggleVisible, canRelease, filledSlots, slotCount, onDelete, busy }) {
   const [draft, setDraft] = useState(config);
   const [saved, setSaved] = useState(false);
 
@@ -84,10 +84,15 @@ export default function ConfigSheet({ pool, config, onSave, onToggleRelease, onT
             <span className="text-[11px] text-amber-600 dark:text-amber-400">Pool não-site — não pode ser liberado nem publicado.</span>
           )}
           <div className="ml-auto flex items-center gap-2">
+            {!released && !canRelease && (
+              <span className="text-[11px] font-medium text-amber-600 dark:text-amber-400">
+                {filledSlots}/{slotCount} slots preenchidos
+              </span>
+            )}
             <button
               onClick={onToggleRelease}
-              disabled={!isSite && !released}
-              title={!isSite && !released ? "Pools não-site não podem ser liberados" : ""}
+              disabled={(!released && !canRelease) || (!isSite && !released)}
+              title={!released && !canRelease ? "Preencha todos os slots para liberar" : !isSite && !released ? "Pools não-site não podem ser liberados" : ""}
               className={"inline-flex items-center gap-1.5 rounded-lg px-3 py-2 text-sm font-semibold disabled:opacity-50 " + (released ? "bg-accent/15 text-accent" : "bg-primary text-primary-foreground")}
             >
               {released ? <Check className="h-4 w-4" /> : <Rocket className="h-4 w-4" />} {released ? "Liberado" : "Liberar"}

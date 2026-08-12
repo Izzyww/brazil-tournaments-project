@@ -12,6 +12,7 @@ export default function AdminNews({ api }) {
   const [body, setBody] = useState("");
   const [image, setImage] = useState("");
   const [category, setCategory] = useState("anúncio");
+  const [date, setDate] = useState("");
   const [saving, setSaving] = useState(false);
 
   const load = async () => {
@@ -33,6 +34,7 @@ export default function AdminNews({ api }) {
     setBody("");
     setImage("");
     setCategory("anúncio");
+    setDate("");
   };
 
   const openEdit = (p) => {
@@ -41,6 +43,7 @@ export default function AdminNews({ api }) {
     setBody(p.body || "");
     setImage(p.image_url || "");
     setCategory(p.category || "anúncio");
+    setDate(p.publish_date ? p.publish_date.slice(0, 10) : "");
   };
 
   const close = () => setEditor(null);
@@ -52,10 +55,11 @@ export default function AdminNews({ api }) {
     }
     setSaving(true);
     try {
+      const publish_date = date ? new Date(date + "T12:00:00").toISOString() : undefined;
       if (editor && editor.id) {
-        await api("updateNews", { id: editor.id, title, body, image_url: image, category });
+        await api("updateNews", { id: editor.id, title, body, image_url: image, category, publish_date });
       } else {
-        await api("createNews", { title, body, image_url: image, category });
+        await api("createNews", { title, body, image_url: image, category, publish_date });
       }
       close();
       load();
@@ -119,17 +123,28 @@ export default function AdminNews({ api }) {
               rows={5}
               className="rounded-md border border-input bg-background px-3 py-2 text-sm"
             />
-            <div className="flex items-center gap-2">
-              <label className="text-xs text-muted-foreground">Categoria:</label>
-              <select
-                value={category}
-                onChange={(e) => setCategory(e.target.value)}
-                className="rounded-md border border-input bg-background px-2 py-1.5 text-sm"
-              >
-                {CATEGORIES.map((c) => (
-                  <option key={c} value={c}>{c}</option>
-                ))}
-              </select>
+            <div className="flex flex-wrap items-center gap-4">
+              <div className="flex items-center gap-2">
+                <label className="text-xs text-muted-foreground">Categoria:</label>
+                <select
+                  value={category}
+                  onChange={(e) => setCategory(e.target.value)}
+                  className="rounded-md border border-input bg-background px-2 py-1.5 text-sm"
+                >
+                  {CATEGORIES.map((c) => (
+                    <option key={c} value={c}>{c}</option>
+                  ))}
+                </select>
+              </div>
+              <div className="flex items-center gap-2">
+                <label className="text-xs text-muted-foreground">Data:</label>
+                <input
+                  type="date"
+                  value={date}
+                  onChange={(e) => setDate(e.target.value)}
+                  className="rounded-md border border-input bg-background px-2 py-1.5 text-sm"
+                />
+              </div>
             </div>
             <div className="flex gap-2">
               <button

@@ -81,7 +81,7 @@ export default function History() {
 
         <section className="mt-16">
           <h2 className="font-body text-2xl font-extrabold tracking-tight sm:text-3xl">Hall de Melhores Momentos</h2>
-          <p className="mt-2 text-muted-foreground">Reviva os melhores momentos do Brasil no palco mundial.</p>
+          <p className="mt-2 text-muted-foreground">Reviva os melhores momentos do Brasil na owc.</p>
           <div className="mt-6">
             <MomentsGrid clips={FALLBACK_CLIPS} />
           </div>

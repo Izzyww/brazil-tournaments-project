@@ -68,7 +68,7 @@ export default function Mappool() {
             ? "Carregando pools…"
             : pools?.length
             ? `${pools.length} pool(s) disponível(is)`
-            : "Nenhum pool público no momento."}
+            : "Nenhuma pool pública no momento."}
         </p>
 
         {loading ? (
@@ -81,9 +81,9 @@ export default function Mappool() {
               <span className="absolute inset-0 rounded-full border-2 border-primary/30 animate-pulse-ring" />
               <LayoutList className="h-6 w-6 text-primary" />
             </div>
-            <h2 className="font-heading text-2xl font-extrabold tracking-tight">Nenhum pool disponível</h2>
+            <h2 className="font-heading text-2xl font-extrabold tracking-tight">Nenhuma pool disponível</h2>
             <p className="max-w-md text-sm text-muted-foreground">
-              Ainda não há mappools publicados para visualização. Assim que a equipe liberar um pool, ele aparece aqui com
+              Ainda não há mappools publicados para visualização. Assim que a equipe liberar uma pool, ela aparece aqui com
               todos os mapas, mods e atributos.
             </p>
           </div>
