@@ -121,6 +121,7 @@ export default async function (req) {
       createSchedule: "ref", updateSchedule: "ref", deleteSchedule: "ref", createScheduleFull: "ref",
       listStaff: "admin", addStaff: "admin", updateStaff: "admin", removeStaff: "admin",
       listTryoutYears: "admin", createTryoutHusk: "admin", deleteTryoutHusk: "admin", saveTryoutData: "admin",
+      setHuskOpen: "admin",
     };
     const required = ROLE_FOR_ACTION[action];
     if (required && !(isAdmin || staff.roles.includes(required))) {
@@ -587,13 +588,38 @@ export default async function (req) {
       const yr = Number(body.year);
       if (!yr) return Response.json({ error: "year required" }, { status: 400 });
       const kind = body.kind || "score";
+      const open = !!body.open;
+      if (open) {
+        const all = await svc.entities.TryoutYear.list("-year", 100);
+        const otherOpen = (all || []).find((h) => h.open && h.year !== yr);
+        if (otherOpen) {
+          return Response.json(
+            { error: `Já existe um husk aberto (${otherOpen.year}). Feche-o antes de abrir outro.` },
+            { status: 409 }
+          );
+        }
+      }
       const existing = await svc.entities.TryoutYear.filter({ year: yr });
       let row;
       if (existing && existing.length > 0) {
-        row = await svc.entities.TryoutYear.update(existing[0].id, { kind });
+        row = await svc.entities.TryoutYear.update(existing[0].id, { kind, open });
       } else {
-        row = await svc.entities.TryoutYear.create({ year: yr, kind });
+        row = await svc.entities.TryoutYear.create({ year: yr, kind, open });
       }
+      return Response.json({ ok: true, row });
+    }
+    if (action === "setHuskOpen") {
+      if (!body.id) return Response.json({ error: "id required" }, { status: 400 });
+      const open = !!body.open;
+      if (open) {
+        const all = await svc.entities.TryoutYear.list("-year", 100);
+        for (const h of (all || [])) {
+          if (h.id !== body.id && h.open) {
+            await svc.entities.TryoutYear.update(h.id, { open: false });
+          }
+        }
+      }
+      const row = await svc.entities.TryoutYear.update(body.id, { open });
       return Response.json({ ok: true, row });
     }
     if (action === "deleteTryoutHusk") {
@@ -603,8 +629,40 @@ export default async function (req) {
     }
     if (action === "saveTryoutData") {
       if (!body.id) return Response.json({ error: "id required" }, { status: 400 });
+      const data = body.data || {};
+      // qualifiers_multi CSVs only carry usernames — resolve each to an osu!
+      // profile (id + avatar) server-side so the public leaderboard can show
+      // avatars and link to profiles.
+      if (data.kind === "qualifiers_multi") {
+        const names = new Set();
+        const collect = (arr) => (arr || []).forEach((p) => p && p.name && names.add(p.name));
+        collect(data.players);
+        (data.pools || []).forEach((pool) => {
+          collect(pool.players);
+          (pool.maps || []).forEach((m) => collect(m.players));
+        });
+        const profile = {};
+        for (const name of names) {
+          try {
+            const p = await fetchOsuUser(name);
+            if (p) profile[name] = { osu_id: p.osu_user_id, avatar_url: p.avatar_url };
+          } catch (_) {}
+        }
+        const attach = (arr) =>
+          (arr || []).forEach((p) => {
+            if (p && profile[p.name]) {
+              p.osu_id = profile[p.name].osu_id;
+              p.avatar_url = profile[p.name].avatar_url;
+            }
+          });
+        attach(data.players);
+        (data.pools || []).forEach((pool) => {
+          attach(pool.players);
+          (pool.maps || []).forEach((m) => attach(m.players));
+        });
+      }
       const row = await svc.entities.TryoutYear.update(body.id, {
-        data: body.data || {},
+        data,
         available: true,
         imported_date: new Date().toISOString(),
       });

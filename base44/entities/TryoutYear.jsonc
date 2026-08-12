@@ -11,10 +11,16 @@
       "enum": [
         "skillset",
         "score",
-        "custom"
+        "custom",
+        "qualifiers_multi"
       ],
       "default": "score",
-      "description": "Tryout format: skillset (2025-style full), score (leaderboard + avg), custom (points)"
+      "description": "Tryout format: skillset (2025-style full), score (leaderboard + avg), custom (points), qualifiers_multi (osu! stats exports, multi-pool)"
+    },
+    "open": {
+      "type": "boolean",
+      "default": false,
+      "description": "When true, this husk is the active registration season \u2014 the site shows its registrants instead of results. Only one husk may be open at a time."
     },
     "available": {
       "type": "boolean",

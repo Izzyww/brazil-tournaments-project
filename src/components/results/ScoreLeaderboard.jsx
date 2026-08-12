@@ -2,7 +2,7 @@ import { Image } from "@/components/ui/image";
 import { profileUrl, avatarUrl } from "@/lib/tryouts2025";
 
 function MiniAvatar({ p }) {
-  const av = avatarUrl(p.osu_id);
+  const av = p.avatar_url || avatarUrl(p.osu_id);
   return (
     <div className="h-8 w-8 shrink-0 overflow-hidden rounded-full border border-border">
       {av ? (

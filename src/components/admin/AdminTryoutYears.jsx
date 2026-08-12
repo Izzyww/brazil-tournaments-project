@@ -51,7 +51,10 @@ function buildData(kind, fileTexts) {
   if (kind === "qualifiers_multi") {
     const pools = (fileTexts.pools || [])
       .filter((p) => p && p.text && p.label)
-      .map((p) => ({ label: p.label, players: parseQualifiersStats(p.text) }));
+      .map((p) => {
+        const r = parseQualifiersStats(p.text);
+        return { label: p.label, players: r.players, maps: r.maps };
+      });
     const merged = {};
     for (const pool of pools) {
       for (const p of pool.players) {
@@ -120,6 +123,7 @@ export default function AdminTryoutYears({ api }) {
   const [creating, setCreating] = useState(false);
   const [expanded, setExpanded] = useState(null);
   const [importing, setImporting] = useState(false);
+  const [newOpen, setNewOpen] = useState(false);
 
   const load = async () => {
     try {
@@ -142,8 +146,9 @@ export default function AdminTryoutYears({ api }) {
     }
     setCreating(true);
     try {
-      await api("createTryoutHusk", { year: yr, kind: newKind });
+      await api("createTryoutHusk", { year: yr, kind: newKind, open: newOpen });
       setNewYear("");
+      setNewOpen(false);
       load();
     } catch (e) {
       alert(e?.response?.data?.error || "Falha ao criar husk.");
@@ -158,6 +163,15 @@ export default function AdminTryoutYears({ api }) {
       await api("deleteTryoutHusk", { id: h.id });
       load();
     } catch {}
+  };
+
+  const toggleOpen = async (h) => {
+    try {
+      await api("setHuskOpen", { id: h.id, open: !h.open });
+      load();
+    } catch (e) {
+      alert(e?.response?.data?.error || "Falha ao alternar husk.");
+    }
   };
 
   const importData = async (h, fileTexts) => {
@@ -207,6 +221,15 @@ export default function AdminTryoutYears({ api }) {
             ))}
           </select>
         </div>
+        <label className="flex items-center gap-2 text-xs text-muted-foreground">
+          <input
+            type="checkbox"
+            checked={newOpen}
+            onChange={(e) => setNewOpen(e.target.checked)}
+            className="h-4 w-4 rounded border-input"
+          />
+          Aberto (inscrições ativas)
+        </label>
         <button
           onClick={createHusk}
           disabled={creating}
@@ -242,6 +265,7 @@ export default function AdminTryoutYears({ api }) {
               expanded={expanded === h.id}
               onToggle={() => setExpanded(expanded === h.id ? null : h.id)}
               onRemove={() => removeHusk(h)}
+              onToggleOpen={() => toggleOpen(h)}
               onImport={importData}
               importing={importing}
             />
@@ -252,7 +276,7 @@ export default function AdminTryoutYears({ api }) {
   );
 }
 
-function HuskRow({ h, expanded, onToggle, onRemove, onImport, importing }) {
+function HuskRow({ h, expanded, onToggle, onRemove, onToggleOpen, onImport, importing }) {
   const kind = kindById(h.kind);
   const isDynamic = !!kind?.dynamic;
   const [files, setFiles] = useState({});
@@ -300,6 +324,17 @@ function HuskRow({ h, expanded, onToggle, onRemove, onImport, importing }) {
             )}
           </div>
         </div>
+        <button
+          onClick={onToggleOpen}
+          className={`inline-flex items-center gap-1 rounded-md border px-2 py-1 text-xs font-medium ${
+            h.open
+              ? "border-accent bg-accent/10 text-accent"
+              : "border-border text-muted-foreground hover:text-foreground"
+          }`}
+          title={h.open ? "Aberto — inscrições ativas. Clique para fechar." : "Fechado. Clique para abrir (inscrições ativas)."}
+        >
+          {h.open ? "Aberto" : "Fechado"}
+        </button>
         <button
           onClick={onToggle}
           className="rounded-md p-1.5 text-muted-foreground hover:text-foreground"

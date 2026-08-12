@@ -21,7 +21,7 @@ const TABS = [
 ];
 
 function YearCard({ year, selected, onSelect }) {
-  const disabled = !year.available && year.id !== "2026";
+  const disabled = !year.available && !year.open && year.id !== "2025";
   return (
     <button
       type="button"
@@ -45,14 +45,16 @@ function YearCard({ year, selected, onSelect }) {
         </div>
       ) : (
         <div className="text-xs font-medium text-primary">
-          {selected
-            ? "Aberto"
-            : year.id === "2026" && !year.available
-            ? "Ver inscritos →"
-            : year.kind === "skillset" || year.kind === "skillset-static"
-            ? "Ver resultados →"
-            : "Ver classificação →"}
-        </div>
+            {selected
+              ? "Selecionado"
+              : year.open
+              ? "Ver inscritos →"
+              : year.available
+              ? year.kind === "skillset" || year.kind === "skillset-static" || year.kind === "qualifiers_multi"
+                ? "Ver resultados →"
+                : "Ver classificação →"
+              : "Não disponível"}
+          </div>
       )}
     </button>
   );
@@ -60,7 +62,7 @@ function YearCard({ year, selected, onSelect }) {
 
 export default function Results() {
   const [husks, setHusks] = useState([]);
-  const [selected, setSelected] = useState("2026");
+  const [selected, setSelected] = useState("2025");
   const [tab, setTab] = useState("overall");
 
   useEffect(() => {
@@ -70,6 +72,12 @@ export default function Results() {
       .catch(() => setHusks([]));
   }, []);
 
+  useEffect(() => {
+    if (!husks.length) return;
+    const openHusk = husks.find((h) => h.open);
+    if (openHusk) setSelected(String(openHusk.year));
+  }, [husks]);
+
   const years = [
     { id: "2025", label: "2025", kind: "skillset-static", available: true },
     ...husks.map((h) => ({
@@ -77,6 +85,7 @@ export default function Results() {
       label: String(h.year),
       kind: h.kind,
       available: !!h.available,
+      open: !!h.open,
       husk: h,
     })),
   ].sort((a, b) => Number(b.id) - Number(a.id));
@@ -124,20 +133,20 @@ export default function Results() {
             </>
           )}
 
-          {active?.id === "2026" && !active.available && (
+          {active?.husk && active.open && (
             <>
               <h2 className="mb-4 font-heading text-xl font-extrabold tracking-tight">
-                Inscritos — Tryouts 2026
+                Inscritos — Tryouts {active.label}
               </h2>
               <TryoutRegistrants />
             </>
           )}
 
-          {active?.husk && active.available && active.kind === "skillset" && (
+          {active?.husk && !active.open && active.available && active.kind === "skillset" && (
             <SkillsetResults data={active.husk.data} />
           )}
 
-          {active?.husk && active.available && active.kind === "score" && (
+          {active?.husk && !active.open && active.available && active.kind === "score" && (
             <>
               <h2 className="mb-4 font-heading text-xl font-extrabold tracking-tight">
                 Classificação — Tryouts {active.label}
@@ -146,11 +155,11 @@ export default function Results() {
             </>
           )}
 
-          {active?.husk && active.available && active.kind === "custom" && (
+          {active?.husk && !active.open && active.available && active.kind === "custom" && (
             <CustomResults data={active.husk.data} />
           )}
 
-          {active?.husk && active.available && active.kind === "qualifiers_multi" && (
+          {active?.husk && !active.open && active.available && active.kind === "qualifiers_multi" && (
             <>
               <h2 className="mb-4 font-heading text-xl font-extrabold tracking-tight">
                 Classificação — Tryouts {active.label}
@@ -159,7 +168,7 @@ export default function Results() {
             </>
           )}
 
-          {active?.husk && !active.available && active.id !== "2026" && (
+          {active?.husk && !active.open && !active.available && (
             <div className="flex flex-col items-center gap-2 rounded-2xl border border-dashed border-border p-12 text-center text-muted-foreground">
               <Lock className="h-6 w-6 opacity-50" />
               <p className="text-sm">Resultados de {active.label} ainda não disponíveis.</p>
