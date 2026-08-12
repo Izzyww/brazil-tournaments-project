@@ -52,6 +52,12 @@ export default function AdminSchedule({ api }) {
     return () => { u1?.(); u2?.(); };
   }, [loadLobbies, loadSchedules]);
 
+  const poolsById = Object.fromEntries((pools || []).map((p) => [p.id, p]));
+  const activeSchedule = schedules.find((s) => s.id === activeId) || null;
+  const activeLobbies = lobbies
+    .filter((l) => l.schedule_id === activeId)
+    .sort((a, b) => new Date(a.scheduled_date) - new Date(b.scheduled_date));
+
   // Prefill the custom-lobby ID (e.g. X1, X2…) when a week is opened.
   useEffect(() => {
     if (!activeSchedule) return;
@@ -60,12 +66,6 @@ export default function AdminSchedule({ api }) {
     setLForm((f) => ({ ...f, lobby_id: `${custom}${used + 1}`, date: activeSchedule.dates?.[0] || f.date }));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [activeId, activeLobbies.length]);
-
-  const poolsById = Object.fromEntries((pools || []).map((p) => [p.id, p]));
-  const activeSchedule = schedules.find((s) => s.id === activeId) || null;
-  const activeLobbies = lobbies
-    .filter((l) => l.schedule_id === activeId)
-    .sort((a, b) => new Date(a.scheduled_date) - new Date(b.scheduled_date));
 
   const suggestedLabel = () => {
     const nums = sForm.poolIds.map((id) => poolsById[id]?.pool_number).filter((n) => n != null).sort();
