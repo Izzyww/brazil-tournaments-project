@@ -178,9 +178,9 @@ export default function Admin() {
 
           <div className="rounded-2xl border border-border bg-card/60 p-6 backdrop-blur sm:p-8">
             {tab === "home" && <AdminHome api={api} />}
-            {tab === "mappool" && <AdminMappool />}
+            {tab === "mappool" && <AdminMappool api={api} />}
             {tab === "calc" && <AdminPoolCalc />}
-            {tab === "schedule" && <AdminSchedule />}
+            {tab === "schedule" && <AdminSchedule api={api} />}
             {tab === "news" && <AdminNews api={api} />}
             {tab === "rosters" && <AdminRosters api={api} />}
             {tab === "tryouts" && <AdminTryouts api={api} />}

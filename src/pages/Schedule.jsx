@@ -74,8 +74,12 @@ export default function Schedule() {
     if (!username || busy) return;
     setBusy(true);
     try {
-      const players = Array.from(new Set([...(lobby.players || []), username]));
-      await base44.entities.ScheduleLobby.update(lobby.id, { players });
+      await base44.functions.invoke("admin_api", {
+        access_token: session?.access_token,
+        action: "lobbySignup",
+        lobby_id: lobby.id,
+        mode: "join",
+      });
     } finally {
       setBusy(false);
     }
@@ -85,8 +89,12 @@ export default function Schedule() {
     if (!username || busy) return;
     setBusy(true);
     try {
-      const players = (lobby.players || []).filter((p) => p !== username);
-      await base44.entities.ScheduleLobby.update(lobby.id, { players });
+      await base44.functions.invoke("admin_api", {
+        access_token: session?.access_token,
+        action: "lobbySignup",
+        lobby_id: lobby.id,
+        mode: "leave",
+      });
     } finally {
       setBusy(false);
     }

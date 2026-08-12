@@ -1,19 +1,28 @@
-// osu! API proxy for the mappool manager: fetch a beatmap (with mod-adjusted SR via
-// the attributes endpoint) and fetch a multiplayer match (lobby) with all scores.
-// Admin-only (writes to mappool entities happen client-side; this just reads osu!).
+// osu! API proxy for the mappool manager: fetch a beatmap (with mod-adjusted SR
+// via the attributes endpoint) and fetch a multiplayer match (lobby) with scores.
+// Admin-only — verified by the caller's osu! access token (the app has no Base44
+// users; admin is the osu! account in ADMIN_OSU_IDS).
 
-import { createClientFromRequest } from "npm:@base44/sdk@0.8.40";
 import { getAppToken, getBeatmap, getMatch } from "../../shared/osuApi.ts";
+
+const ADMIN_OSU_IDS = ["15225729"];
+
+async function verifyAdmin(accessToken) {
+  if (!accessToken) return null;
+  const meRes = await fetch("https://osu.ppy.sh/api/v2/me", {
+    headers: { Authorization: "Bearer " + accessToken, Accept: "application/json" },
+  });
+  if (!meRes.ok) return null;
+  const p = await meRes.json();
+  if (!ADMIN_OSU_IDS.includes(String(p.id))) return null;
+  return p;
+}
 
 export default async function (req) {
   try {
-    const base44 = createClientFromRequest(req);
-    const user = await base44.auth.me();
-    if (!user) return Response.json({ error: "Unauthorized" }, { status: 401 });
-    if (user.role !== "admin")
-      return Response.json({ error: "Admin only" }, { status: 403 });
-
     const body = await req.json().catch(() => ({}));
+    const admin = await verifyAdmin(body.access_token);
+    if (!admin) return Response.json({ error: "Unauthorized — admin only." }, { status: 401 });
 
     if (body.action === "beatmap") {
       if (!body.beatmap_id)

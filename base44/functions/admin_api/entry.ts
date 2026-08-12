@@ -17,6 +17,16 @@ async function verifyAdmin(accessToken) {
   return p;
 }
 
+// Any valid osu! user (not necessarily admin) — for public lobby signups.
+async function verifyOsu(accessToken) {
+  if (!accessToken) return null;
+  const meRes = await fetch("https://osu.ppy.sh/api/v2/me", {
+    headers: { Authorization: "Bearer " + accessToken, Accept: "application/json" },
+  });
+  if (!meRes.ok) return null;
+  return await meRes.json();
+}
+
 // Fetch a public osu! profile by user id, using the admin's token.
 async function fetchOsuUser(id, accessToken) {
   const res = await fetch(`https://osu.ppy.sh/api/v2/users/${encodeURIComponent(id)}`, {
@@ -39,13 +49,33 @@ export default async function (req) {
   try {
     const body = await req.json().catch(() => ({}));
     const base44 = createClientFromRequest(req);
+    const svc = base44.asServiceRole;
+    const action = body.action;
+
+    // ---- Public lobby signup (any authenticated osu! user) ----
+    if (action === "lobbySignup") {
+      const osuUser = await verifyOsu(body.access_token);
+      if (!osuUser)
+        return Response.json({ error: "Entre com o osu! para se inscrever." }, { status: 401 });
+      if (!body.lobby_id)
+        return Response.json({ error: "lobby_id required" }, { status: 400 });
+      const lobby = await svc.entities.ScheduleLobby.get(body.lobby_id);
+      if (!lobby) return Response.json({ error: "Lobby não encontrado." }, { status: 404 });
+      let players = Array.isArray(lobby.players) ? [...lobby.players] : [];
+      const username = osuUser.username;
+      if (body.mode === "leave") {
+        players = players.filter((p) => p !== username);
+      } else {
+        if (!players.includes(username)) players.push(username);
+      }
+      const updated = await svc.entities.ScheduleLobby.update(body.lobby_id, { players });
+      return Response.json({ ok: true, players: updated.players });
+    }
 
     const admin = await verifyAdmin(body.access_token);
     if (!admin) {
       return Response.json({ error: "Unauthorized — not an admin or session expired." }, { status: 401 });
     }
-
-    const action = body.action;
 
     // ---- Site settings (closed toggle) ----
     if (action === "getSettings") {
@@ -328,6 +358,45 @@ export default async function (req) {
       if (!body.id) return Response.json({ error: "id required" }, { status: 400 });
       const row = await base44.asServiceRole.entities.TryoutSignup.update(body.id, { hearted: !!body.hearted });
       return Response.json({ ok: true, row });
+    }
+
+    // ---- Mappool / PoolMap / ScheduleLobby admin writes (service role) ----
+    // RLS denies direct app-user writes; admins mutate via these actions.
+    if (action === "createPool") {
+      const row = await svc.entities.Mappool.create(body.data);
+      return Response.json({ ok: true, row });
+    }
+    if (action === "updatePool") {
+      const row = await svc.entities.Mappool.update(body.id, body.data);
+      return Response.json({ ok: true, row });
+    }
+    if (action === "deletePool") {
+      await svc.entities.Mappool.delete(body.id);
+      return Response.json({ ok: true });
+    }
+    if (action === "createPoolMap") {
+      const row = await svc.entities.PoolMap.create(body.data);
+      return Response.json({ ok: true, row });
+    }
+    if (action === "updatePoolMap") {
+      const row = await svc.entities.PoolMap.update(body.id, body.data);
+      return Response.json({ ok: true, row });
+    }
+    if (action === "deletePoolMap") {
+      await svc.entities.PoolMap.delete(body.id);
+      return Response.json({ ok: true });
+    }
+    if (action === "createLobby") {
+      const row = await svc.entities.ScheduleLobby.create(body.data);
+      return Response.json({ ok: true, row });
+    }
+    if (action === "updateLobby") {
+      const row = await svc.entities.ScheduleLobby.update(body.id, body.data);
+      return Response.json({ ok: true, row });
+    }
+    if (action === "deleteLobby") {
+      await svc.entities.ScheduleLobby.delete(body.id);
+      return Response.json({ ok: true });
     }
 
     return Response.json({ error: "Unknown action" }, { status: 400 });

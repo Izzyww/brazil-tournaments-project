@@ -1,12 +1,14 @@
 import { useState } from "react";
 import { Loader2, Search, Plus } from "lucide-react";
 import { base44 } from "@/api/base44Client";
+import { useOsuAuth } from "@/lib/osuAuth";
 import { MODS, modToArray } from "@/lib/poolConstants";
 import MapCard from "./MapCard";
 
 // Inline form: type a beatmap id, pick a mod, fetch a live preview (with mod SR),
 // then save it — either as a suggestion (no slot) or straight into a slot.
 export default function BeatmapPicker({ skillset, suggestorName, onSave, defaultMod = "NM" }) {
+  const { session } = useOsuAuth();
   const [beatmapId, setBeatmapId] = useState("");
   const [mod, setMod] = useState(defaultMod);
   const [loading, setLoading] = useState(false);
@@ -25,6 +27,7 @@ export default function BeatmapPicker({ skillset, suggestorName, onSave, default
         action: "beatmap",
         beatmap_id: id,
         mods: modToArray(mod),
+        access_token: session?.access_token,
       });
       setPreview(res.data);
     } catch (e) {

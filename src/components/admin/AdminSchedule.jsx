@@ -18,7 +18,7 @@ const toLocalInput = (iso) => {
 
 // Admin scheduling manager: create lobbies, set referee/date/pool/both, publish
 // (reveal player counts), mark played with osu! match id, delete.
-export default function AdminSchedule() {
+export default function AdminSchedule({ api }) {
   const [pools, setPools] = useState(null);
   const [lobbies, setLobbies] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -108,19 +108,19 @@ export default function AdminSchedule() {
       published: form.published,
     };
     if (editing === "new") {
-      await base44.entities.ScheduleLobby.create({ status: "scheduled", players: [], ...payload });
+      await api("createLobby", { data: { status: "scheduled", players: [], ...payload } });
     } else {
-      await base44.entities.ScheduleLobby.update(editing, payload);
+      await api("updateLobby", { id: editing, data: payload });
     }
     setEditing(null);
   };
 
   const togglePublish = async (l) => {
-    await base44.entities.ScheduleLobby.update(l.id, { published: !l.published });
+    await api("updateLobby", { id: l.id, data: { published: !l.published } });
   };
   const remove = async (l) => {
     if (!window.confirm(`Remover lobby ${l.lobby_id}?`)) return;
-    await base44.entities.ScheduleLobby.delete(l.id);
+    await api("deleteLobby", { id: l.id });
   };
 
   if (pools === null) {

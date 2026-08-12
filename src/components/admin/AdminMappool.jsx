@@ -7,7 +7,7 @@ import PoolAssembly from "./pool/PoolAssembly";
 
 const SUGGESTOR_FIELD = "suggestor"; // maps with empty slot = suggestion inbox
 
-export default function AdminMappool() {
+export default function AdminMappool({ api }) {
   const { session } = useOsuAuth();
   const suggestorName = session?.username || "";
 
@@ -69,13 +69,15 @@ export default function AdminMappool() {
     if (!newPool.name) return;
     setCreating(true);
     try {
-      const created = await base44.entities.Mappool.create({
-        name: newPool.name,
-        tournament: newPool.tournament || "Tryouts 2026",
-        pool_number: Number(newPool.pool_number) || 1,
-        status: "draft",
-        order: 0,
-      });
+      const created = (await api("createPool", {
+        data: {
+          name: newPool.name,
+          tournament: newPool.tournament || "Tryouts 2026",
+          pool_number: Number(newPool.pool_number) || 1,
+          status: "draft",
+          order: 0,
+        },
+      })).row;
       setShowNew(false);
       setNewPool({ name: "", tournament: "Tryouts 2026", pool_number: 1 });
       await loadPools();
@@ -88,16 +90,18 @@ export default function AdminMappool() {
   const toggleRelease = async () => {
     if (!activePool) return;
     const next = activePool.status === "released" ? "draft" : "released";
-    await base44.entities.Mappool.update(activePool.id, {
-      status: next,
-      released_date: next === "released" ? new Date().toISOString() : activePool.released_date,
+    await api("updatePool", {
+      id: activePool.id,
+      data: {
+        status: next,
+        released_date: next === "released" ? new Date().toISOString() : activePool.released_date,
+      },
     });
     loadPools();
   };
 
   const saveMap = async (data) => {
-    await base44.entities.PoolMap.create({ ...data, mappool_id: activeId });
-    // loadMaps runs via subscription, but also refresh defensively
+    await api("createPoolMap", { data: { ...data, mappool_id: activeId } });
     loadMaps();
   };
 
@@ -106,22 +110,21 @@ export default function AdminMappool() {
     if (!skillset) return;
     const slot = prompt("Slot label (ex: STAMINA1):", `${skillset.replace(/\s/g, "")}1`);
     if (!slot) return;
-    await base44.entities.PoolMap.update(m.id, {
-      skillset,
-      slot,
-      weights: { [skillset]: 1 },
+    await api("updatePoolMap", {
+      id: m.id,
+      data: { skillset, slot, weights: { [skillset]: 1 } },
     });
     loadMaps();
   };
 
   const unassign = async (m) => {
-    await base44.entities.PoolMap.update(m.id, { slot: "", weights: {} });
+    await api("updatePoolMap", { id: m.id, data: { slot: "", weights: {} } });
     loadMaps();
   };
 
   const removeMap = async (m) => {
     if (!window.confirm(`Remover "${m.title || m.beatmap_id}" do pool?`)) return;
-    await base44.entities.PoolMap.delete(m.id);
+    await api("deletePoolMap", { id: m.id });
     loadMaps();
   };
 
@@ -247,7 +250,6 @@ export default function AdminMappool() {
             onSaveMap={saveMap}
             onUnassign={unassign}
             onRemove={removeMap}
-            onSetSlot={(m, slot) => base44.entities.PoolMap.update(m.id, { slot })}
           />
         </div>
       )}

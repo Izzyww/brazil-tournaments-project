@@ -1,12 +1,15 @@
 import { useEffect, useState, useMemo } from "react";
 import { Loader2, Plus, X, Calculator, AlertTriangle, ChevronDown, Rocket } from "lucide-react";
 import { base44 } from "@/api/base44Client";
+import { useOsuAuth } from "@/lib/osuAuth";
 import ScoreReview from "./pool/ScoreReview";
 import RankingPreview from "./pool/RankingPreview";
 
 // Admin calc flow: pick pool → paste osu! match IDs → fetch scores →
 // review/toggle/edit → recalc (legacy ranking math) → publish to a husk.
 export default function AdminPoolCalc() {
+  const { session } = useOsuAuth();
+  const accessToken = session?.access_token;
   const [pools, setPools] = useState(null);
   const [activePoolId, setActivePoolId] = useState(null);
   const [poolMaps, setPoolMaps] = useState([]);
@@ -91,7 +94,7 @@ export default function AdminPoolCalc() {
       const names = {};
 
       for (const mid of matchIds) {
-        const res = await base44.functions.invoke("osu_api", { action: "match", match_id: mid });
+        const res = await base44.functions.invoke("osu_api", { action: "match", match_id: mid, access_token: accessToken });
         const match = res.data;
         for (const u of match.users || []) {
           names[String(u.user_id)] = { username: u.username, avatar_url: u.avatar_url };
@@ -165,7 +168,7 @@ export default function AdminPoolCalc() {
       score: r.score,
     }));
     try {
-      const res = await base44.functions.invoke("pool_recalc", { action: "calc", maps, scores });
+      const res = await base44.functions.invoke("pool_recalc", { action: "calc", maps, scores, access_token: accessToken });
       setRanking(res.data);
       setCalcTouched(true);
     } catch (e) {
@@ -188,7 +191,7 @@ export default function AdminPoolCalc() {
       };
       if (husk_id) payload.husk_id = husk_id;
       if (year) payload.year = year;
-      const res = await base44.functions.invoke("pool_recalc", payload);
+      const res = await base44.functions.invoke("pool_recalc", { ...payload, access_token: accessToken });
       const hid = res.data?.husk?.id;
       setPublished(hid || res.data?.husk?.year || "ok");
       await loadHusks();
