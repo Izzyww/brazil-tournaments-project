@@ -1,21 +1,91 @@
-import { useState } from "react";
-import { Loader2, Plus, Trash2, Ban } from "lucide-react";
-import PoolSelect from "@/components/PoolSelect";
+import { useEffect, useState } from "react";
+import { Loader2, Plus, Trash2, Ban, SlidersHorizontal } from "lucide-react";
+import { Popover, PopoverTrigger, PopoverContent } from "@/components/ui/popover";
 import { MODS, resolveModdedAttrs, fmtSr, fmtLength } from "@/lib/poolConstants";
 
-const MOD_OPTIONS = MODS.map((m) => ({ value: m, label: m }));
+// A per-skillset weight editor for one map. Opens a portaled popover (not
+// clipped by the table's overflow) with a numeric input per config skillset.
+// The saved `weights` object ({ SKILLSET: multiplier }) feeds the ranking math.
+function ValuesCell({ map, config, onSave }) {
+  const [open, setOpen] = useState(false);
+  const [draft, setDraft] = useState({});
 
-// The Suggestions tab: a dense spreadsheet of suggested maps. Add by beatmap id,
-// then inline-tag primary/secondary skillset, mod, and pooler notes. Map stats
-// (sr/bpm/len/combo/cs/ar/od) are read-only from the fetched attributes.
+  useEffect(() => {
+    if (open) setDraft(map.weights || {});
+  }, [open, map.weights]);
+
+  const set = (id, v) =>
+    setDraft((d) => ({ ...d, [id]: v === "" ? "" : Math.max(0, Number(v)) }));
+
+  const activeCount = Object.values(map.weights || {}).filter((w) => Number(w) > 0).length;
+  const chips = Object.entries(map.weights || {})
+    .filter(([, w]) => Number(w) > 0)
+    .slice(0, 3)
+    .map(([k, w]) => `${k} ${w}×`);
+
+  const save = () => {
+    const cleaned = {};
+    for (const [k, v] of Object.entries(draft)) if (Number(v) > 0) cleaned[k] = Number(v);
+    onSave(cleaned);
+    setOpen(false);
+  };
+
+  return (
+    <Popover open={open} onOpenChange={setOpen}>
+      <PopoverTrigger asChild>
+        <button
+          type="button"
+          title="Definir valores por skillset"
+          className="inline-flex items-center gap-1 rounded-md border border-border px-2 py-1 text-[11px] font-medium hover:bg-secondary"
+        >
+          <SlidersHorizontal className="h-3 w-3" />
+          {activeCount > 0 ? <span className="font-semibold text-primary">{activeCount}×</span> : <span className="text-muted-foreground">—</span>}
+        </button>
+      </PopoverTrigger>
+      <PopoverContent align="start" className="w-72 p-3">
+        <div className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+          Skillset values (pesos p/ o cálculo)
+        </div>
+        {chips.length > 0 && (
+          <div className="mb-2 flex flex-wrap gap-1">
+            {Object.entries(map.weights || {}).filter(([, w]) => Number(w) > 0).map(([k, w]) => (
+              <span key={k} className="rounded bg-primary/15 px-1.5 py-0.5 text-[10px] font-semibold text-primary">{k} {w}×</span>
+            ))}
+          </div>
+        )}
+        <div className="max-h-60 space-y-1.5 overflow-y-auto">
+          {config.skillsets.length === 0 && (
+            <div className="text-xs text-muted-foreground">Nenhum skillset definido no Config.</div>
+          )}
+          {config.skillsets.map((s) => (
+            <div key={s.id} className="flex items-center gap-2">
+              <span className="w-28 truncate text-xs" title={s.name}>{s.name}</span>
+              <input
+                type="number"
+                min="0"
+                step="0.5"
+                value={draft[s.id] ?? ""}
+                onChange={(e) => set(s.id, e.target.value)}
+                placeholder="0"
+                className="w-20 rounded border border-input bg-background px-2 py-1 text-xs tabular-nums"
+              />
+            </div>
+          ))}
+        </div>
+        <div className="mt-3 flex justify-end gap-1.5">
+          <button onClick={() => setOpen(false)} className="rounded-md border border-border px-2.5 py-1 text-xs font-medium hover:bg-secondary">Cancelar</button>
+          <button onClick={save} className="rounded-md bg-primary px-2.5 py-1 text-xs font-semibold text-primary-foreground">Salvar</button>
+        </div>
+      </PopoverContent>
+    </Popover>
+  );
+}
+
+// The Suggestions tab: add maps by id, tag a mod, and set per-skillset weight
+// values via the Values popover. Stats are read-only from fetched attributes.
 export default function SuggestionsSheet({ pool, config, suggestions, onAdd, onUpdate, onRemove, adding }) {
   const [beatmapId, setBeatmapId] = useState("");
   const [mod, setMod] = useState("NM");
-
-  const skillsetOptions = [
-    { value: "", label: "—" },
-    ...config.skillsets.map((s) => ({ value: s.id, label: `${s.id} — ${s.name}` })),
-  ];
 
   const submit = () => {
     const id = beatmapId.replace(/\D/g, "");
@@ -39,7 +109,15 @@ export default function SuggestionsSheet({ pool, config, suggestions, onAdd, onU
         </div>
         <div>
           <label className="text-[11px] text-muted-foreground">Mod</label>
-          <PoolSelect value={mod} onChange={setMod} options={MOD_OPTIONS} className="mt-0.5 w-28" size="sm" />
+          <select
+            value={mod}
+            onChange={(e) => setMod(e.target.value)}
+            className="mt-0.5 w-28 rounded-md border border-input bg-background px-2.5 py-1.5 text-sm"
+          >
+            {MODS.map((m) => (
+              <option key={m} value={m}>{m}</option>
+            ))}
+          </select>
         </div>
         <button
           onClick={submit}
@@ -58,8 +136,7 @@ export default function SuggestionsSheet({ pool, config, suggestions, onAdd, onU
               <th className="px-2 py-1.5">Map ID</th>
               <th className="min-w-[200px] px-2 py-1.5">Beatmap</th>
               <th className="px-2 py-1.5">Mod</th>
-              <th className="px-2 py-1.5">Primary</th>
-              <th className="px-2 py-1.5">Secondary</th>
+              <th className="px-2 py-1.5">Values</th>
               <th className="min-w-[160px] px-2 py-1.5">Pooler notes</th>
               <th className="px-2 py-1.5 text-right">SR</th>
               <th className="px-2 py-1.5 text-right">BPM</th>
@@ -74,7 +151,7 @@ export default function SuggestionsSheet({ pool, config, suggestions, onAdd, onU
           <tbody>
             {suggestions.length === 0 && (
               <tr>
-                <td colSpan={14} className="px-4 py-10 text-center text-muted-foreground">
+                <td colSpan={13} className="px-4 py-10 text-center text-muted-foreground">
                   Nenhuma sugestão. Cole um beatmap ID acima para começar.
                 </td>
               </tr>
@@ -89,20 +166,25 @@ export default function SuggestionsSheet({ pool, config, suggestions, onAdd, onU
                     </a>
                   </td>
                   <td className="px-2 py-1.5">
-                    <div className="max-w-[220px] truncate font-medium" title={`${m.artist} - ${m.title}`}>{m.artist} — {m.title}</div>
+                    <div className="max-w-[240px] truncate font-medium" title={`${m.artist} - ${m.title}`}>{m.artist} — {m.title}</div>
                     <div className="flex items-center gap-1 text-[10px] text-muted-foreground">
                       <span className="truncate" title={m.version}>[{m.version}]</span>
                       {m.disallowed && <Ban className="text-destructive" />}
                     </div>
                   </td>
                   <td className="px-2 py-1.5">
-                    <PoolSelect value={m.mod || "NM"} onChange={(v) => onUpdate(m.id, { mod: v })} options={MOD_OPTIONS} className="w-20" size="sm" />
+                    <select
+                      value={m.mod || "NM"}
+                      onChange={(e) => onUpdate(m.id, { mod: e.target.value })}
+                      className="w-16 rounded border border-input bg-background px-1.5 py-1 text-xs"
+                    >
+                      {MODS.map((mo) => (
+                        <option key={mo} value={mo}>{mo}</option>
+                      ))}
+                    </select>
                   </td>
                   <td className="px-2 py-1.5">
-                    <PoolSelect value={m.skillset || ""} onChange={(v) => onUpdate(m.id, { skillset: v, weights: v ? { [v]: 1 } : {} })} options={skillsetOptions} className="w-48" placeholder="Primary skillset" size="sm" />
-                  </td>
-                  <td className="px-2 py-1.5">
-                    <PoolSelect value={m.secondary_skillset || ""} onChange={(v) => onUpdate(m.id, { secondary_skillset: v })} options={skillsetOptions} className="w-48" placeholder="Secondary" size="sm" />
+                    <ValuesCell map={m} config={config} onSave={(w) => onUpdate(m.id, { weights: w })} />
                   </td>
                   <td className="px-2 py-1.5">
                     <input

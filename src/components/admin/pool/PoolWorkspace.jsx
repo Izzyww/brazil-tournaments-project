@@ -29,21 +29,21 @@ export default function PoolWorkspace({ pool, api, session, onBack, onPoolChange
   const suggestorName = session?.username || "";
   const suggestorId = String(session?.osu_user_id || session?.id || "");
 
-  const loadMaps = async () => {
-    setLoadingMaps(true);
+  const loadMaps = async (silent = false) => {
+    if (!silent) setLoadingMaps(true);
     try {
       const res = await base44.entities.PoolMap.filter({ mappool_id: pool.id }, "order", 500);
       setMaps(res || []);
     } catch {
       setMaps([]);
     } finally {
-      setLoadingMaps(false);
+      if (!silent) setLoadingMaps(false);
     }
   };
 
   useEffect(() => {
     loadMaps();
-    const unsub = base44.entities.PoolMap.subscribe(() => loadMaps());
+    const unsub = base44.entities.PoolMap.subscribe(() => loadMaps(true));
     return unsub;
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pool.id]);
@@ -102,7 +102,7 @@ export default function PoolWorkspace({ pool, api, session, onBack, onPoolChange
       if (existing) {
         await api("updatePoolMap", {
           id: existing.id,
-          data: { slot: slot.label, skillset: slot.skillset, weights: { [slot.skillset]: 1 } },
+          data: { slot: slot.label, skillset: slot.skillset },
         });
       } else {
         const bm = await fetchBeatmap(beatmapId, "NM", session?.access_token);
@@ -140,7 +140,7 @@ export default function PoolWorkspace({ pool, api, session, onBack, onPoolChange
     try {
       await api("updatePoolMap", {
         id: suggestion.id,
-        data: { slot: target.label, skillset: target.skillset, weights: { [target.skillset]: 1 } },
+        data: { slot: target.label, skillset: target.skillset },
       });
       loadMaps();
     } catch (e) {

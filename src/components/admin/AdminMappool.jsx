@@ -75,7 +75,7 @@ export default function AdminMappool({ api }) {
   if (selectedPool) {
     return (
       <div className="fixed inset-0 z-50 overflow-y-auto bg-background">
-        <div className="mx-auto max-w-[1600px] px-4 py-6 sm:px-6 lg:px-8">
+        <div className="mx-auto w-full px-4 py-6 sm:px-6 lg:px-8">
           <PoolWorkspace
             pool={selectedPool}
             api={api}
