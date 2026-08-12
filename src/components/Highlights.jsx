@@ -3,8 +3,8 @@ export default function Highlights({ clips }) {
   const [main, ...rest] = clips;
 
   return (
-    <section id="highlights" className="mx-auto max-w-7xl px-4 py-10 sm:px-6">
-      <div className="mb-5">
+    <section id="highlights" className="mx-auto max-w-7xl px-4 py-16 sm:px-6">
+      <div className="mb-8">
         <h2 className="font-heading text-3xl font-extrabold tracking-tight sm:text-4xl">Hall do Ritmo</h2>
         <p className="mt-2 text-muted-foreground">Reviva os melhores momentos do Brasil no palco mundial.</p>
       </div>
@@ -21,7 +21,7 @@ export default function Highlights({ clips }) {
               frameBorder="0"
             />
           </div>
-          <div className="p-3">
+          <div className="p-4">
             <span className="text-xs font-semibold uppercase tracking-wide text-primary">{main.label}</span>
             <h3 className="mt-1 font-heading text-lg font-bold">{main.title}</h3>
           </div>
@@ -41,7 +41,7 @@ export default function Highlights({ clips }) {
                 frameBorder="0"
               />
             </div>
-            <div className="p-2.5">
+            <div className="p-3">
               <span className="text-[10px] font-semibold uppercase tracking-wide text-accent">{c.label}</span>
               <h3 className="mt-1 text-sm font-semibold leading-snug">{c.title}</h3>
             </div>

@@ -27,13 +27,13 @@ export default function FeaturedYearCard({ edition, players }) {
       </div>
       <div className="absolute inset-0 bg-gradient-to-r from-background/95 via-background/75 to-background/40" />
 
-      <div className="relative z-10 flex flex-col gap-4 p-5 sm:p-7 md:flex-row md:items-center md:justify-between">
+      <div className="relative z-10 flex flex-col gap-6 p-6 sm:p-10 md:flex-row md:items-center md:justify-between">
         <div className="min-w-0">
           <div className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">Edição em destaque</div>
           <div className="mt-2 font-heading text-6xl font-extrabold leading-none tracking-tight drop-shadow-[0_2px_10px_rgba(0,0,0,0.5)] sm:text-7xl">
             {edition.label}
           </div>
-          <div className="mt-2 flex flex-wrap items-center gap-3">
+          <div className="mt-3 flex flex-wrap items-center gap-3">
             {standing && (
               <div className="inline-flex items-center gap-2 rounded-full border border-border bg-background/60 px-3 py-1 text-xs font-medium backdrop-blur">
                 <span className="text-muted-foreground">{standing.stage}</span>

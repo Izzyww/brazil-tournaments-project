@@ -2,7 +2,7 @@ import { Play } from "lucide-react";
 
 export default function MomentsGrid({ clips = [] }) {
   return (
-    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
       {clips.map((c) => (
         <a
           key={c.youtubeId}
@@ -29,7 +29,7 @@ export default function MomentsGrid({ clips = [] }) {
               </span>
             </div>
           </div>
-          <div className="p-3">
+          <div className="p-4">
             {c.label && (
               <div className="text-[10px] font-semibold uppercase tracking-widest text-primary">{c.label}</div>
             )}

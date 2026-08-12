@@ -16,14 +16,14 @@ export default function NewsCard({ post }) {
             src={post.image_url}
             alt={post.title}
             fittingType="fill"
-            className="h-48 w-full sm:h-56"
+            className="h-56 w-full sm:h-64"
           />
           <span className="absolute right-3 top-3 rounded-md bg-background/80 px-2 py-1 text-[11px] font-medium uppercase tracking-wide text-muted-foreground backdrop-blur">
             {formatDate(post.publish_date)}
           </span>
         </div>
       )}
-      <div className="p-4 sm:p-5">
+      <div className="p-5 sm:p-6">
         <h2 className="font-heading text-xl font-extrabold tracking-tight sm:text-2xl">
           {post.title}
         </h2>

@@ -92,7 +92,7 @@ export default function LobbyCard({
       )}
 
       {username && (
-        <div className="mt-2 border-t border-border/60 pt-1.5">
+        <div className="mt-2.5 border-t border-border/60 pt-2">
           {inLobby ? (
             <button
               onClick={onLeave}

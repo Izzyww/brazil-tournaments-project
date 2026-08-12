@@ -25,17 +25,17 @@ export default function Hero() {
         <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,hsl(var(--primary)/0.12),transparent_60%)]" />
       </div>
 
-      <div className="relative z-10 mx-auto flex min-h-[72vh] max-w-7xl flex-col items-center justify-center px-4 py-12 text-center">
+      <div className="relative z-10 mx-auto flex min-h-[86vh] max-w-7xl flex-col items-center justify-center px-4 py-24 text-center">
         <h1 className="font-heading text-4xl font-extrabold leading-[1.1] tracking-tight sm:text-6xl md:text-7xl lg:text-8xl">
           <span style={{ color: "#ff66aa" }}>osu!</span> world cup 2026
           <br /> <span className="text-primary">Brazil</span>
           <br /> TRYOUTS
         </h1>
-        <p className="mt-4 max-w-2xl text-lg text-muted-foreground sm:text-xl">As Tryouts para a osu! world cup 2026 já abriram, venham participar!
+        <p className="mt-6 max-w-2xl text-lg text-muted-foreground sm:text-xl">As Tryouts para a osu! world cup 2026 já abriram, venham participar!
 
 
         </p>
-        <div className="mt-7 flex flex-col items-center gap-3 sm:flex-row">
+        <div className="mt-9 flex flex-col items-center gap-3 sm:flex-row">
           {tryoutsClosed ? (
             <div className="inline-flex items-center rounded-md border border-border bg-background/70 px-8 py-3 text-base font-medium text-muted-foreground backdrop-blur">
               Inscrições encerradas

@@ -12,7 +12,7 @@ export default function HistoryTimeline({ editions, playersByEdition, standings 
   return (
     <div className="relative">
       <div className="absolute bottom-2 left-[7px] top-2 w-px bg-border sm:left-[13px]" />
-      <div className="space-y-3">
+      <div className="space-y-4">
         {editions.map((ed) => {
           const standing = map[ed.id];
           const roster = playersByEdition[ed.id] || [];
@@ -26,7 +26,7 @@ export default function HistoryTimeline({ editions, playersByEdition, standings 
                 </span>
               </span>
 
-              <div className="rounded-2xl border border-border bg-card/60 p-3 backdrop-blur-md transition-colors hover:border-primary/50 sm:p-4">
+              <div className="rounded-2xl border border-border bg-card/60 p-4 backdrop-blur-md transition-colors hover:border-primary/50 sm:p-5">
                 <div className="flex items-center gap-4">
                   <div className="h-14 w-20 shrink-0 overflow-hidden rounded-lg border border-border bg-secondary sm:h-16 sm:w-24">
                     {ed.banner ? (
@@ -49,7 +49,7 @@ export default function HistoryTimeline({ editions, playersByEdition, standings 
                 </div>
 
                 {chips.length > 0 && (
-                  <div className="mt-2 flex flex-wrap gap-1.5">
+                  <div className="mt-3 flex flex-wrap gap-1.5">
                     {chips.map((p) => (
                       <span key={p.id || p.username} className="rounded-full border border-border bg-secondary px-2.5 py-0.5 text-xs">
                         {p.username}
@@ -61,7 +61,7 @@ export default function HistoryTimeline({ editions, playersByEdition, standings 
                   </div>
                 )}
 
-                <div className="mt-2 inline-flex items-center gap-1.5 text-xs font-medium text-primary">
+                <div className="mt-3 inline-flex items-center gap-1.5 text-xs font-medium text-primary">
                   Ver ano <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" />
                 </div>
               </div>

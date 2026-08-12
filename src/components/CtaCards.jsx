@@ -21,7 +21,7 @@ const CARDS = [
 
 export default function CtaCards() {
   return (
-    <section className="mx-auto max-w-7xl px-4 py-10 sm:px-6">
+    <section className="mx-auto max-w-7xl px-4 py-20 sm:px-6">
       <div className="grid gap-6 sm:grid-cols-2">
         {CARDS.map((c) =>
         <a
@@ -29,7 +29,7 @@ export default function CtaCards() {
           href={c.href}
           target="_blank"
           rel="noreferrer"
-          className="group relative flex min-h-[14rem] flex-col items-center justify-center overflow-hidden rounded-3xl border border-border p-6 text-center">
+          className="group relative flex min-h-[18rem] flex-col items-center justify-center overflow-hidden rounded-3xl border border-border p-10 text-center">
           
             <img
             src={c.image}
@@ -43,7 +43,7 @@ export default function CtaCards() {
                 {c.title}
               </h3>
               <p className="mt-3 text-sm text-muted-foreground">{c.text}</p>
-              <span className="mt-4 inline-flex items-center gap-2 rounded-full bg-primary px-6 py-2 text-sm font-semibold text-primary-foreground transition-transform hover:scale-105">
+              <span className="mt-6 inline-flex items-center gap-2 rounded-full bg-primary px-6 py-2.5 text-sm font-semibold text-primary-foreground transition-transform hover:scale-105">
                 {c.cta} <ArrowUpRight className="h-4 w-4" />
               </span>
             </div>
