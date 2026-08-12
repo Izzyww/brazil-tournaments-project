@@ -398,6 +398,18 @@ export default async function (req) {
       await svc.entities.ScheduleLobby.delete(body.id);
       return Response.json({ ok: true });
     }
+    if (action === "createSchedule") {
+      const row = await svc.entities.Schedule.create(body.data);
+      return Response.json({ ok: true, row });
+    }
+    if (action === "updateSchedule") {
+      const row = await svc.entities.Schedule.update(body.id, body.data);
+      return Response.json({ ok: true, row });
+    }
+    if (action === "deleteSchedule") {
+      await svc.entities.Schedule.delete(body.id);
+      return Response.json({ ok: true });
+    }
 
     return Response.json({ error: "Unknown action" }, { status: 400 });
   } catch (error) {

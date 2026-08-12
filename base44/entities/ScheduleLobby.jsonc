@@ -2,6 +2,10 @@
   "name": "ScheduleLobby",
   "type": "object",
   "properties": {
+    "schedule_id": {
+      "type": "string",
+      "description": "Owning Schedule (week) id. Empty for legacy/unassigned lobbies."
+    },
     "lobby_id": {
       "type": "string",
       "description": "Custom lobby label shown publicly, e.g. 'X2', 'W1'"

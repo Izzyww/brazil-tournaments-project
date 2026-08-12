@@ -1,34 +1,61 @@
 import { useEffect, useState, useMemo, useCallback } from "react";
-import { Loader2, CalendarDays, AlertCircle } from "lucide-react";
+import { useParams, useNavigate, Link } from "react-router-dom";
+import { Loader2, CalendarDays, AlertCircle, ArrowLeft, Check, UserCheck, X, Lock } from "lucide-react";
 import { base44 } from "@/api/base44Client";
 import { useOsuAuth } from "@/lib/osuAuth";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
-import LobbyCard, { fmtDate } from "@/components/schedule/LobbyCard";
 
-// Public lobby scheduling page. Shows released-pool lobbies grouped by
-// tournament; logged-in registered players join/leave with 2-pool validity.
+const TZ = "America/Sao_Paulo";
+const WD = ["Domingo", "Segunda", "Terça", "Quarta", "Quinta", "Sexta", "Sábado"];
+
+function fmtDateBr(dateStr) {
+  if (!dateStr) return "—";
+  try {
+    const d = new Date(dateStr + "T12:00:00");
+    return `${WD[d.getDay()]}, ${d.toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit" })}`;
+  } catch {
+    return dateStr;
+  }
+}
+function isoDateBr(iso) {
+  if (!iso) return { wd: "", d: "", t: "" };
+  try {
+    const dt = new Date(iso);
+    const ds = dt.toLocaleDateString("en-CA", { timeZone: TZ });
+    return {
+      wd: WD[new Date(ds + "T12:00:00").getDay()],
+      d: ds,
+      t: dt.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit", timeZone: TZ }),
+    };
+  } catch {
+    return { wd: "", d: "", t: "" };
+  }
+}
+
+// Public scheduling: a two-step flow. The landing list shows published "weeks"
+// (Schedules). Clicking an active week opens its lobby table, where the player
+// reserves a slot. A week auto-deactivates once all its lobbies are played.
 export default function Schedule() {
+  const { scheduleId } = useParams();
+  const navigate = useNavigate();
   const { session } = useOsuAuth();
   const username = session?.username;
 
   const [loading, setLoading] = useState(true);
-  const [lobbyRows, setLobbyRows] = useState([]); // [{lobby, mappool}]
+  const [schedules, setSchedules] = useState([]);
+  const [lobbies, setLobbies] = useState([]);
   const [busy, setBusy] = useState(false);
 
   const load = useCallback(async () => {
     setLoading(true);
     try {
-      const [lobbies, pools] = await Promise.all([
-        base44.entities.ScheduleLobby.list("scheduled_date", 200),
-        base44.entities.Mappool.list("-created_date", 50),
+      const [s, l] = await Promise.all([
+        base44.entities.Schedule.list("order", 50),
+        base44.entities.ScheduleLobby.list("scheduled_date", 300),
       ]);
-      const poolById = {};
-      for (const p of pools || []) poolById[p.id] = p;
-      const rows = (lobbies || [])
-        .map((l) => ({ lobby: l, mappool: poolById[l.mappool_id] }))
-        .filter((r) => r.mappool && r.mappool.status === "released");
-      setLobbyRows(rows);
+      setSchedules(s || []);
+      setLobbies(l || []);
     } finally {
       setLoading(false);
     }
@@ -36,86 +63,173 @@ export default function Schedule() {
 
   useEffect(() => {
     load();
-    const unsub = base44.entities.ScheduleLobby.subscribe(() => load());
-    return unsub;
+    const u1 = base44.entities.ScheduleLobby.subscribe(load);
+    const u2 = base44.entities.Schedule.subscribe(load);
+    return () => { u1?.(); u2?.(); };
   }, [load]);
 
-  // Pools the current user already has covered (across all their lobbies)
+  const lobbiesForSchedule = (sid) => lobbies.filter((l) => l.schedule_id === sid);
+
   const coveredPools = useMemo(() => {
     const set = new Set();
     if (!username) return set;
-    for (const { lobby } of lobbyRows) {
-      if (lobby.players?.includes(username)) {
-        if (lobby.both_pools) {
-          set.add(1);
-          set.add(2);
-        } else {
-          set.add(lobby.pool_number);
-        }
+    for (const l of lobbies) {
+      if (l.players?.includes(username)) {
+        if (l.both_pools) { set.add(1); set.add(2); }
+        else set.add(l.pool_number);
       }
     }
     return set;
-  }, [lobbyRows, username]);
-
-  const grouped = useMemo(() => {
-    const byT = {};
-    for (const r of lobbyRows) {
-      const t = r.mappool.tournament || "Tryouts";
-      (byT[t] = byT[t] || []).push(r);
-    }
-    for (const t of Object.keys(byT)) byT[t].sort((a, b) => new Date(a.lobby.scheduled_date) - new Date(b.lobby.scheduled_date));
-    return byT;
-  }, [lobbyRows]);
-
-  const poolLabel = (r) =>
-    r.lobby.both_pools ? "Pool 1 + 2" : `Pool ${r.lobby.pool_number}`;
+  }, [lobbies, username]);
 
   const join = async (lobby) => {
     if (!username || busy) return;
     setBusy(true);
     try {
-      await base44.functions.invoke("admin_api", {
-        access_token: session?.access_token,
-        action: "lobbySignup",
-        lobby_id: lobby.id,
-        mode: "join",
-      });
+      await base44.functions.invoke("admin_api", { access_token: session?.access_token, action: "lobbySignup", lobby_id: lobby.id, mode: "join" });
     } finally {
       setBusy(false);
     }
   };
-
   const leave = async (lobby) => {
     if (!username || busy) return;
     setBusy(true);
     try {
-      await base44.functions.invoke("admin_api", {
-        access_token: session?.access_token,
-        action: "lobbySignup",
-        lobby_id: lobby.id,
-        mode: "leave",
-      });
+      await base44.functions.invoke("admin_api", { access_token: session?.access_token, action: "lobbySignup", lobby_id: lobby.id, mode: "leave" });
     } finally {
       setBusy(false);
     }
   };
 
-  const coveredCount = coveredPools.size;
+  const joinState = (lobby) => {
+    const inLobby = username && lobby.players?.includes(username);
+    if (inLobby) return { inLobby: true };
+    let reason = "";
+    let ok = true;
+    if (lobby.both_pools) {
+      if (coveredPools.size > 0) { ok = false; reason = "Você já agendou um pool"; }
+    } else {
+      if (coveredPools.has(lobby.pool_number)) { ok = false; reason = `Já agendou Pool ${lobby.pool_number}`; }
+    }
+    if (ok && lobby.capacity && (lobby.players?.length || 0) >= lobby.capacity) { ok = false; reason = "Lobby cheio"; }
+    return { inLobby: false, ok, reason };
+  };
 
+  // ---- Week detail ----
+  if (scheduleId) {
+    const s = schedules.find((x) => x.id === scheduleId);
+    const weekLobbies = lobbiesForSchedule(scheduleId).sort((a, b) => new Date(a.scheduled_date) - new Date(b.scheduled_date));
+    return (
+      <div className="min-h-screen flex flex-col">
+        <Navbar />
+        <main className="mx-auto w-full max-w-5xl flex-1 px-4 py-8 sm:px-6">
+          <Link to="/schedule" className="mb-4 inline-flex items-center gap-1.5 text-sm text-muted-foreground transition-colors hover:text-foreground">
+            <ArrowLeft className="h-4 w-4" /> Todas as semanas
+          </Link>
+          {loading ? (
+            <div className="flex justify-center py-12"><Loader2 className="h-6 w-6 animate-spin text-primary" /></div>
+          ) : !s ? (
+            <p className="text-sm text-muted-foreground">Semana não encontrada.</p>
+          ) : (
+            <>
+              <div className="mb-5 flex flex-wrap items-center gap-3">
+                <h1 className="font-heading text-2xl font-extrabold tracking-tight sm:text-3xl">{s.label}</h1>
+                <span className="rounded-md border border-border px-2 py-1 text-xs font-semibold">Pool {s.pool_label}</span>
+                <span className="text-sm text-muted-foreground">{(s.dates || []).map(fmtDateBr).join(" · ")}</span>
+              </div>
+
+              {username && (
+                <div className="mb-4 flex items-center gap-2 rounded-xl border border-border bg-card/60 p-3 text-sm">
+                  <CalendarDays className="h-4 w-4 text-primary" />
+                  <span>{username}</span>
+                  <span className="ml-auto text-xs text-muted-foreground">Pools agendados</span>
+                  <span className={"rounded-full px-2.5 py-0.5 font-mono text-xs font-bold " + (coveredPools.size >= 2 ? "bg-accent/15 text-accent" : "bg-destructive/10 text-destructive")}>{coveredPools.size}/2</span>
+                </div>
+              )}
+              {!username && (
+                <div className="mb-4 flex items-center gap-2 rounded-xl border border-border bg-secondary/40 p-3 text-sm text-muted-foreground">
+                  <AlertCircle className="h-4 w-4" /> Entre com osu! para reservar um lobby.
+                </div>
+              )}
+
+              <div className="overflow-x-auto rounded-xl border border-border bg-background">
+                <table className="w-full border-collapse text-sm">
+                  <thead className="bg-secondary/60 text-left text-[11px] uppercase tracking-wide text-muted-foreground">
+                    <tr>
+                      <th className="px-3 py-2">ID</th>
+                      <th className="px-3 py-2">Data</th>
+                      <th className="px-3 py-2">Hora (UTC-3)</th>
+                      <th className="px-3 py-2">Juiz</th>
+                      <th className="px-3 py-2">Players</th>
+                      <th className="px-3 py-2 text-right"></th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {weekLobbies.length === 0 && (
+                      <tr><td colSpan={6} className="px-3 py-10 text-center text-muted-foreground">Nenhum lobby nesta semana ainda.</td></tr>
+                    )}
+                    {weekLobbies.map((l) => {
+                      const { wd, d, t } = isoDateBr(l.scheduled_date);
+                      const dateLabel = d ? `${wd}, ${d.split("-").reverse().join("/")}` : "—";
+                      const st = joinState(l);
+                      const showPlayers = l.published || st.inLobby;
+                      return (
+                        <tr key={l.id} className={"border-t border-border/60 " + (l.status === "played" ? "opacity-50" : "")}>
+                          <td className="px-3 py-2 font-mono font-semibold">{l.lobby_id}</td>
+                          <td className="px-3 py-2">{dateLabel}</td>
+                          <td className="px-3 py-2 font-mono">{t || "—"}</td>
+                          <td className="px-3 py-2">{l.referee || "—"}</td>
+                          <td className="px-3 py-2 text-xs">
+                            {showPlayers ? (
+                              <span className="text-muted-foreground">{l.players?.join(", ") || "—"}</span>
+                            ) : (
+                              <span className="inline-flex items-center gap-1 text-muted-foreground/60"><Lock className="h-3 w-3" /> {l.players?.length || 0}</span>
+                            )}
+                          </td>
+                          <td className="px-3 py-2 text-right">
+                            {username && (
+                              st.inLobby ? (
+                                <button onClick={() => leave(l)} className="inline-flex items-center gap-1.5 rounded-md border border-border px-3 py-1.5 text-xs font-medium hover:bg-secondary">
+                                  <Check className="h-3.5 w-3.5 text-accent" /> Inscrito · <span className="text-destructive">Sair</span>
+                                </button>
+                              ) : st.ok ? (
+                                <button onClick={() => join(l)} className="inline-flex items-center gap-1.5 rounded-md bg-primary px-3 py-1.5 text-xs font-semibold text-primary-foreground hover:opacity-90">
+                                  <UserCheck className="h-3.5 w-3.5" /> Entrar
+                                </button>
+                              ) : (
+                                <span className="inline-flex items-center gap-1.5 rounded-md border border-dashed border-border px-3 py-1.5 text-xs text-muted-foreground">
+                                  <X className="h-3.5 w-3.5" /> {st.reason}
+                                </span>
+                              )
+                            )}
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            </>
+          )}
+        </main>
+        <Footer />
+      </div>
+    );
+  }
+
+  // ---- Weeks list ----
+  const published = schedules.filter((s) => s.published);
   return (
     <div className="min-h-screen flex flex-col">
       <Navbar />
-      <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-8 sm:px-6">
+      <main className="mx-auto w-full max-w-5xl flex-1 px-4 py-8 sm:px-6">
         <div className="mb-6">
-          <h1 className="font-heading text-2xl font-extrabold tracking-tight sm:text-3xl">
-            Agendamento de Lobbies
-          </h1>
+          <h1 className="font-heading text-2xl font-extrabold tracking-tight sm:text-3xl">Agendamento</h1>
           <p className="mt-1 text-sm text-muted-foreground">
-            Escolha seus lobbies para jogar os dois pools. Você precisa cobrir <strong>Pool 1</strong> e <strong>Pool 2</strong>.
+            Escolha uma semana e reserve um lobby. Você precisa cobrir <strong>Pool 1</strong> e <strong>Pool 2</strong>.
           </p>
         </div>
 
-        {/* Player status */}
         {username && (
           <div className="mb-6 flex flex-wrap items-center gap-3 rounded-2xl border border-border bg-card/60 p-4">
             <div className="flex items-center gap-2">
@@ -124,14 +238,8 @@ export default function Schedule() {
             </div>
             <div className="ml-auto flex items-center gap-2">
               <span className="text-xs text-muted-foreground">Pools agendados</span>
-              <span
-                className={`rounded-full px-3 py-1 font-mono text-sm font-bold ${
-                  coveredCount >= 2
-                    ? "bg-accent/15 text-accent"
-                    : "bg-destructive/10 text-destructive"
-                }`}
-              >
-                {coveredCount}/2
+              <span className={"rounded-full px-3 py-1 font-mono text-sm font-bold " + (coveredPools.size >= 2 ? "bg-accent/15 text-accent" : "bg-destructive/10 text-destructive")}>
+                {coveredPools.size}/2
               </span>
             </div>
           </div>
@@ -144,33 +252,34 @@ export default function Schedule() {
         )}
 
         {loading ? (
-          <div className="flex justify-center py-12">
-            <Loader2 className="h-6 w-6 animate-spin text-primary" />
-          </div>
-        ) : lobbyRows.length === 0 ? (
+          <div className="flex justify-center py-12"><Loader2 className="h-6 w-6 animate-spin text-primary" /></div>
+        ) : published.length === 0 ? (
           <div className="rounded-2xl border border-dashed border-border p-10 text-center text-sm text-muted-foreground">
-            Nenhum lobby agendado ainda.
+            Nenhuma semana publicada ainda.
           </div>
         ) : (
-          <div className="space-y-8">
-            {Object.entries(grouped).map(([tournament, rows]) => (
-              <section key={tournament}>
-                <h2 className="mb-3 font-heading text-lg font-bold tracking-tight">{tournament}</h2>
-                <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-                  {rows.map((r) => (
-                    <LobbyCard
-                      key={r.lobby.id}
-                      lobby={r.lobby}
-                      poolLabel={poolLabel(r)}
-                      username={username}
-                      coveredPools={coveredPools}
-                      onJoin={() => join(r.lobby)}
-                      onLeave={() => leave(r.lobby)}
-                    />
-                  ))}
-                </div>
-              </section>
-            ))}
+          <div className="grid gap-3 sm:grid-cols-2">
+            {published.map((s) => {
+              const ls = lobbiesForSchedule(s.id);
+              const played = ls.filter((l) => l.status === "played").length;
+              const done = ls.length > 0 && played === ls.length;
+              return (
+                <button
+                  key={s.id}
+                  disabled={done}
+                  onClick={() => navigate(`/schedule/${s.id}`)}
+                  className={"text-left rounded-xl border p-4 transition-colors " + (done ? "cursor-not-allowed border-border bg-secondary/30 opacity-60" : "border-border bg-card/60 hover:border-primary")}
+                >
+                  <div className="flex items-center gap-2">
+                    <span className="rounded bg-primary/10 px-2 py-1 text-xs font-bold text-primary">Pool {s.pool_label}</span>
+                    {done && <span className="rounded bg-secondary px-2 py-1 text-xs font-medium text-muted-foreground">Concluído</span>}
+                  </div>
+                  <h2 className="mt-2 font-heading text-lg font-bold tracking-tight">{s.label}</h2>
+                  <div className="mt-1 text-xs text-muted-foreground">{(s.dates || []).map(fmtDateBr).join(" · ")}</div>
+                  <div className="mt-2 text-xs text-muted-foreground">{ls.length} lobbies · {played} jogados</div>
+                </button>
+              );
+            })}
           </div>
         )}
       </main>

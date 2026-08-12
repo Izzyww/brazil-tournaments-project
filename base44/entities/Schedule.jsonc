@@ -1,0 +1,59 @@
+{
+  "name": "Schedule",
+  "type": "object",
+  "properties": {
+    "label": {
+      "type": "string",
+      "description": "Display label, e.g. 'Week 1', 'Week 2', 'Week 1 & 2'"
+    },
+    "mappool_ids": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "Mappool ids this schedule covers (1 for a single-pool week, 2 for a combined week)"
+    },
+    "pool_label": {
+      "type": "string",
+      "description": "Short pool tag for the week, e.g. '1', '2', '1 & 2'"
+    },
+    "dates": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "ISO date strings (YYYY-MM-DD) the schedule spans (e.g. the chosen weekend days)"
+    },
+    "published": {
+      "type": "boolean",
+      "default": false,
+      "description": "Whether this week is visible to players on the public schedule page"
+    },
+    "order": {
+      "type": "integer",
+      "default": 0,
+      "description": "Sort order"
+    }
+  },
+  "required": [
+    "label"
+  ],
+  "rls": {
+    "read": {},
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}
