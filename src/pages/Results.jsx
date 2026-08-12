@@ -25,7 +25,7 @@ function YearCard({ year, selected, onSelect }) {
       type="button"
       disabled={disabled}
       onClick={() => onSelect(year.id)}
-      className={`relative flex h-36 flex-col justify-between overflow-hidden rounded-2xl border p-4 text-left transition-all sm:h-40 sm:p-5 ${
+      className={`relative flex h-40 flex-col justify-between overflow-hidden rounded-2xl border p-5 text-left transition-all ${
         disabled
           ? "cursor-not-allowed border-border bg-secondary/40 opacity-60"
           : selected
@@ -34,7 +34,7 @@ function YearCard({ year, selected, onSelect }) {
       }`}
     >
       <div className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">Tryouts OWC</div>
-      <div className={`font-heading text-4xl font-extrabold leading-none tracking-tight sm:text-5xl ${disabled ? "text-muted-foreground" : "text-foreground"}`}>
+      <div className={`font-heading text-5xl font-extrabold leading-none ${disabled ? "text-muted-foreground" : "text-foreground"}`}>
         {year.label}
       </div>
       {disabled ? (
