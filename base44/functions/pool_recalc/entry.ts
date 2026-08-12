@@ -96,6 +96,15 @@ export default async function (req) {
     // Publish a computed ranking into a TryoutYear husk.
     if (body.action === "publish") {
       if (!body.ranking) return Response.json({ error: "ranking payload required" }, { status: 400 });
+      // Non-website pools can't be published to the public site (admin-only results).
+      if (body.mappool_id) {
+        try {
+          const pool = await svc.entities.Mappool.get(body.mappool_id);
+          if (pool && pool.website_tournament === false) {
+            return Response.json({ error: "Este pool não é de um torneio do site — não pode ser publicado." }, { status: 400 });
+          }
+        } catch (_) {}
+      }
       const payload = {
         kind: body.kind || "custom",
         available: true,

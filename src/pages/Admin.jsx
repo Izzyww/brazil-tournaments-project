@@ -2,20 +2,16 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { base44 } from "@/api/base44Client";
 import { useOsuAuth } from "@/lib/osuAuth";
-import { Loader2, ShieldAlert, ArrowLeft, House, Newspaper, Users, Trophy, LayoutList, Calculator, CalendarClock } from "lucide-react";
+import { Loader2, ShieldAlert, ArrowLeft, House, Newspaper, Users, Trophy, LayoutList } from "lucide-react";
 import AdminHome from "@/components/admin/AdminHome";
 import AdminNews from "@/components/admin/AdminNews";
 import AdminRosters from "@/components/admin/AdminRosters";
 import AdminTryouts from "@/components/admin/AdminTryouts";
-import AdminMappool from "@/components/admin/AdminMappool";
-import AdminPoolCalc from "@/components/admin/AdminPoolCalc";
-import AdminSchedule from "@/components/admin/AdminSchedule";
+import AdminTryoutStudio from "@/components/admin/AdminTryoutStudio";
 
 const TABS = [
   { id: "home", label: "Início", icon: House, group: "Geral" },
-  { id: "mappool", label: "Mappool", icon: LayoutList, group: "Tryouts" },
-  { id: "calc", label: "Cálculo", icon: Calculator, group: "Tryouts" },
-  { id: "schedule", label: "Agendamento", icon: CalendarClock, group: "Tryouts" },
+  { id: "studio", label: "Mappool & Resultados", icon: LayoutList, group: "Tryouts" },
   { id: "news", label: "Notícias", icon: Newspaper, group: "Conteúdo" },
   { id: "rosters", label: "Rosters", icon: Users, group: "Conteúdo" },
   { id: "tryouts", label: "Tryouts", icon: Trophy, group: "Conteúdo" },
@@ -23,9 +19,7 @@ const TABS = [
 
 const SUBTITLES = {
   home: "Gerencie as configurações gerais do site.",
-  mappool: "Monte os pools colando IDs do osu! — SR com mod calculada via API.",
-  calc: "Cole o ID do lobby, pegue as pontuações, rode o ranking e publique.",
-  schedule: "Crie e publique os lobbies do torneio; libere as inscrições quando quiser.",
+  studio: "Crie os pools (planilha), calcule o ranking e agende os lobbies — tudo num só lugar.",
   news: "Crie e edite publicações de notícias.",
   rosters: "Adicione e edite os rosters das edições da OWC.",
   tryouts: "Importe e gerencie os dados das tryouts.",
@@ -176,15 +170,16 @@ export default function Admin() {
             <p className="mt-1 text-sm text-muted-foreground">{SUBTITLES[tab]}</p>
           </div>
 
-          <div className="rounded-2xl border border-border bg-card/60 p-6 backdrop-blur sm:p-8">
-            {tab === "home" && <AdminHome api={api} />}
-            {tab === "mappool" && <AdminMappool api={api} />}
-            {tab === "calc" && <AdminPoolCalc />}
-            {tab === "schedule" && <AdminSchedule api={api} />}
-            {tab === "news" && <AdminNews api={api} />}
-            {tab === "rosters" && <AdminRosters api={api} />}
-            {tab === "tryouts" && <AdminTryouts api={api} />}
-          </div>
+          {tab === "studio" ? (
+            <AdminTryoutStudio api={api} />
+          ) : (
+            <div className="rounded-2xl border border-border bg-card/60 p-6 backdrop-blur sm:p-8">
+              {tab === "home" && <AdminHome api={api} />}
+              {tab === "news" && <AdminNews api={api} />}
+              {tab === "rosters" && <AdminRosters api={api} />}
+              {tab === "tryouts" && <AdminTryouts api={api} />}
+            </div>
+          )}
         </main>
       </div>
     </div>

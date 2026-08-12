@@ -1,7 +1,8 @@
 import { useEffect, useState, useMemo } from "react";
-import { Loader2, Plus, X, Calculator, AlertTriangle, ChevronDown, Rocket } from "lucide-react";
+import { Loader2, Plus, X, Calculator, AlertTriangle } from "lucide-react";
 import { base44 } from "@/api/base44Client";
 import { useOsuAuth } from "@/lib/osuAuth";
+import PoolSelect from "@/components/PoolSelect";
 import ScoreReview from "./pool/ScoreReview";
 import RankingPreview from "./pool/RankingPreview";
 
@@ -62,6 +63,11 @@ export default function AdminPoolCalc() {
   }, [activePoolId]);
 
   const activePool = useMemo(() => pools?.find((p) => p.id === activePoolId) || null, [pools, activePoolId]);
+  const poolOptions = useMemo(
+    () => (pools || []).map((p) => ({ value: p.id, label: p.name, hint: `${p.tournament} · Pool ${p.pool_number}` })),
+    [pools]
+  );
+  const canPublish = !!activePool && activePool.website_tournament !== false;
 
   const resetResults = () => {
     setRows([]);
@@ -179,9 +185,15 @@ export default function AdminPoolCalc() {
   const publish = async ({ husk_id, year, ranking: rk }) => {
     setPublishing(true);
     try {
+      if (!canPublish) {
+        setError("Este pool não é de um torneio do site — os resultados não podem ser publicados.");
+        setPublishing(false);
+        return;
+      }
       const payload = {
         action: "publish",
         kind: "custom",
+        mappool_id: activePoolId,
         ranking: {
           ...rk,
           pool_name: activePool?.name,
@@ -207,21 +219,13 @@ export default function AdminPoolCalc() {
       {/* Step 1: pool + match IDs */}
       <div className="rounded-2xl border border-border bg-card/60 p-4">
         <div className="mb-3 flex flex-wrap items-center gap-2">
-          <div className="relative">
-            <select
-              value={activePoolId || ""}
-              onChange={(e) => setActivePoolId(e.target.value)}
-              className="appearance-none rounded-md border border-input bg-background py-2 pl-3 pr-9 text-sm font-medium"
-            >
-              {(!pools || pools.length === 0) && <option value="">Nenhum pool</option>}
-              {pools?.map((p) => (
-                <option key={p.id} value={p.id}>
-                  {p.name}
-                </option>
-              ))}
-            </select>
-            <ChevronDown className="pointer-events-none absolute right-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-          </div>
+          <PoolSelect
+            value={activePoolId || ""}
+            onChange={setActivePoolId}
+            options={poolOptions}
+            placeholder={(!pools || pools.length === 0) ? "Nenhum pool" : "Selecionar pool"}
+            className="w-64"
+          />
           <span className="text-xs text-muted-foreground">{poolMaps.length} mapas no pool</span>
           <label className="ml-auto flex items-center gap-1.5 text-xs font-medium">
             <input
@@ -317,6 +321,7 @@ export default function AdminPoolCalc() {
           ranking={ranking}
           poolName={activePool?.name}
           husks={husks}
+          canPublish={canPublish}
           onPublish={publish}
           publishing={publishing}
           published={published}

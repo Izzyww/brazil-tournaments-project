@@ -1,6 +1,6 @@
 import { Image } from "@/components/ui/image";
 import { Ban, X, ArrowRight, User } from "lucide-react";
-import { fmtLength, fmtSr } from "@/lib/poolConstants";
+import { fmtLength, fmtSr, resolveModdedAttrs } from "@/lib/poolConstants";
 
 // Renders a single map (either a saved PoolMap record or a fresh osu! preview).
 // `onAssign` / `onRemove` / `onMove` are optional action callbacks.
@@ -65,13 +65,41 @@ export default function MapCard({
             {srChanged && (
               <span className="text-muted-foreground line-through">★ {fmtSr(map.base_sr)}</span>
             )}
-            <span>{map.bpm || "?"} BPM</span>
-            <span>{fmtLength(map.length)}</span>
-            {map.base_attrs && (
-              <span>
-                CS {map.base_attrs.cs} · AR {map.base_attrs.ar} · OD {map.base_attrs.od}
-              </span>
-            )}
+            {(() => {
+              const { base, modded, isModded } = resolveModdedAttrs(map);
+              const bpm = modded?.bpm ?? base.bpm;
+              const len = modded?.length ?? base.length;
+              return (
+                <>
+                  <span className="font-mono text-foreground">{bpm || "?"} BPM</span>
+                  <span className="font-mono text-foreground">{fmtLength(len)}</span>
+                  <span className="font-mono">
+                    CS <span className="text-foreground">{modded?.cs ?? base.cs}</span>
+                    {isModded && modded?.cs != null && base.cs != null && Math.abs(modded.cs - base.cs) > 0.05 && (
+                      <span className="ml-0.5 text-muted-foreground line-through">{base.cs}</span>
+                    )}
+                  </span>
+                  <span className="font-mono">
+                    AR <span className="text-foreground">{modded?.ar ?? base.ar}</span>
+                    {isModded && modded?.ar != null && base.ar != null && Math.abs(modded.ar - base.ar) > 0.05 && (
+                      <span className="ml-0.5 text-muted-foreground line-through">{base.ar}</span>
+                    )}
+                  </span>
+                  <span className="font-mono">
+                    OD <span className="text-foreground">{modded?.od ?? base.od}</span>
+                    {isModded && modded?.od != null && base.od != null && Math.abs(modded.od - base.od) > 0.05 && (
+                      <span className="ml-0.5 text-muted-foreground line-through">{base.od}</span>
+                    )}
+                  </span>
+                  <span className="font-mono">
+                    HP <span className="text-foreground">{modded?.hp ?? base.hp}</span>
+                    {isModded && modded?.hp != null && base.hp != null && Math.abs(modded.hp - base.hp) > 0.05 && (
+                      <span className="ml-0.5 text-muted-foreground line-through">{base.hp}</span>
+                    )}
+                  </span>
+                </>
+              );
+            })()}
           </div>
 
           {(map.suggestor_name || map.notes) && (

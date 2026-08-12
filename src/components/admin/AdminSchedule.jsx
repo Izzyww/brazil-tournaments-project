@@ -1,6 +1,7 @@
 import { useEffect, useState, useCallback } from "react";
 import { Loader2, Plus, Trash2, Eye, EyeOff, Flag, Pencil, X, Check } from "lucide-react";
 import { base44 } from "@/api/base44Client";
+import PoolSelect from "@/components/PoolSelect";
 
 const TZ = "America/Sao_Paulo";
 const toLocalInput = (iso) => {
@@ -152,9 +153,7 @@ export default function AdminSchedule({ api }) {
               <input value={form.lobby_id} onChange={(e) => setForm({ ...form, lobby_id: e.target.value })} placeholder="X2 / W1" className="inp" />
             </Field>
             <Field label="Pool 1 (mappool)">
-              <select value={form.mappool_id} onChange={(e) => setForm({ ...form, mappool_id: e.target.value })} className="inp">
-                {pools.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
-              </select>
+              <PoolSelect value={form.mappool_id} onChange={(v) => setForm({ ...form, mappool_id: v })} options={pools.map((p) => ({ value: p.id, label: p.name }))} placeholder="Selecionar pool" className="mt-1 w-full" />
             </Field>
             <Field label="Data/hora (Brasília)">
               <input type="datetime-local" value={form.scheduled_date} onChange={(e) => setForm({ ...form, scheduled_date: e.target.value })} className="inp" />
@@ -175,10 +174,7 @@ export default function AdminSchedule({ api }) {
           </label>
           {form.both_pools && (
             <Field label="Pool 2 (mappool)">
-              <select value={form.mappool_id_2} onChange={(e) => setForm({ ...form, mappool_id_2: e.target.value })} className="inp">
-                <option value="">—</option>
-                {pools.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
-              </select>
+              <PoolSelect value={form.mappool_id_2} onChange={(v) => setForm({ ...form, mappool_id_2: v })} options={[{ value: "", label: "—" }, ...pools.map((p) => ({ value: p.id, label: p.name }))]} className="mt-1 w-full" />
             </Field>
           )}
           <label className="flex items-center gap-2 text-sm">

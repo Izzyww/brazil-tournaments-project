@@ -28,6 +28,11 @@
       "format": "date-time",
       "description": "When the pool was released to the public"
     },
+    "website_tournament": {
+      "type": "boolean",
+      "default": true,
+      "description": "Whether this pool belongs to a site-related tournament. When false, the pool cannot be released or published publicly and its results stay admin-only."
+    },
     "order": {
       "type": "integer",
       "default": 0,

@@ -1,12 +1,19 @@
 import { useState } from "react";
 import { Loader2, Upload, AlertTriangle, Trophy } from "lucide-react";
 import { fmtSr, SKILLSET_SHORT } from "@/lib/poolConstants";
+import PoolSelect from "@/components/PoolSelect";
 
 // Ranking preview + publish controls. Shows overall ranking and per-skillset
 // breakdown; lets the admin publish into a TryoutYear husk (existing or new year).
-export default function RankingPreview({ ranking, poolName, husks, onPublish, publishing, published }) {
+export default function RankingPreview({ ranking, poolName, husks, canPublish = true, onPublish, publishing, published }) {
   const [target, setTarget] = useState(husks?.[0]?.id || "");
   const [newYear, setNewYear] = useState("");
+
+  const huskOptions = [
+    ...(husks.length === 0 ? [{ value: "", label: "Nenhum husk ainda" }] : []),
+    ...husks.map((h) => ({ value: h.id, label: String(h.year), hint: h.available ? "já publicado" : "vazio" })),
+    { value: "__new", label: "+ Criar novo husk (ano)" },
+  ];
 
   const players = ranking?.players || [];
   const skillsets = ranking?.skillsets || [];
@@ -64,22 +71,21 @@ export default function RankingPreview({ ranking, poolName, husks, onPublish, pu
         <div className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground/70">
           Publicar no site
         </div>
+        {!canPublish && (
+          <div className="mb-3 flex items-start gap-2 rounded-lg border border-amber-500/40 bg-amber-500/5 p-2.5 text-xs text-amber-700 dark:text-amber-400">
+            <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+            Este pool é de um torneio não-site — os resultados não podem ser publicados no site (ficam só no admin).
+          </div>
+        )}
         <div className="flex flex-wrap items-end gap-2">
           <div className="min-w-[220px] flex-1">
             <label className="text-[11px] text-muted-foreground">Husk de destino</label>
-            <select
+            <PoolSelect
               value={target}
-              onChange={(e) => setTarget(e.target.value)}
-              className="mt-0.5 w-full rounded-md border border-input bg-background px-2.5 py-1.5 text-sm"
-            >
-              {husks.length === 0 && <option value="">Nenhum husk ainda</option>}
-              {husks.map((h) => (
-                <option key={h.id} value={h.id}>
-                  {h.year} {h.available ? "· já publicado" : "· vazio"}
-                </option>
-              ))}
-              <option value="__new">+ Criar novo husk (ano)</option>
-            </select>
+              onChange={setTarget}
+              options={huskOptions}
+              className="mt-0.5 w-full"
+            />
           </div>
           {target === "__new" && (
             <div>
@@ -94,7 +100,7 @@ export default function RankingPreview({ ranking, poolName, husks, onPublish, pu
           )}
           <button
             onClick={doPublish}
-            disabled={publishing || (!target || (target === "__new" && !newYear))}
+            disabled={publishing || !canPublish || (!target || (target === "__new" && !newYear))}
             className="inline-flex items-center gap-1.5 rounded-md bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground disabled:opacity-60"
           >
             {publishing ? <Loader2 className="h-4 w-4 animate-spin" /> : <Upload className="h-4 w-4" />}

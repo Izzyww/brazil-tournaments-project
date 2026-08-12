@@ -42,7 +42,11 @@
     },
     "cached_attrs": {
       "type": "object",
-      "description": "Cached beatmap attributes: bpm, length, cs, ar, od, hp, combo"
+      "description": "Cached base beatmap attributes: bpm, length, cs, ar, od, hp, combo"
+    },
+    "modded_attrs": {
+      "type": "object",
+      "description": "Mod-adjusted attributes computed from base + mod: bpm, length, cs, ar, od, hp, combo, sr"
     },
     "disallowed": {
       "type": "boolean",

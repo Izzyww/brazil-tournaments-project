@@ -44,3 +44,76 @@ export function fmtSr(n) {
   if (n == null || isNaN(n)) return "–";
   return Number(n).toFixed(2);
 }
+
+// --- Mod-adjusted attribute math (osu! standard) ---
+// Computes the full modded attribute set from base beatmap values + a mod
+// acronym array, using the official osu! clock-rate / HR / EZ formulas. SR is
+// taken from the osu! attributes endpoint (modded_sr) when available.
+
+function clockRate(mods) {
+  let rate = 1;
+  if (mods.includes("DT") || mods.includes("NC")) rate *= 1.5;
+  if (mods.includes("HT") || mods.includes("DC")) rate *= 0.75;
+  return rate;
+}
+
+function applyHardEasy(val, mods) {
+  if (val == null) return val;
+  let v = val;
+  if (mods.includes("HR")) v = Math.min(10, v * 1.4);
+  if (mods.includes("EZ")) v = v * 0.5;
+  return v;
+}
+
+function arToPreempt(ar) {
+  if (ar <= 5) return 1800 - 120 * ar;
+  return 1200 - 150 * (ar - 5);
+}
+function preemptToAr(ms) {
+  if (ms >= 1200) return (1800 - ms) / 120;
+  return 5 + (1200 - ms) / 150;
+}
+function odToWindow(od) {
+  return 80 - 6 * od;
+}
+function windowToOd(ms) {
+  return (80 - ms) / 6;
+}
+
+const round1 = (n) => (n == null || isNaN(n) ? null : Math.round(n * 10) / 10);
+
+export function computeModdedAttrs(base, mods, moddedSr) {
+  const modArr = Array.isArray(mods) ? mods : modToArray(mods);
+  const rate = clockRate(modArr);
+  const cs = round1(applyHardEasy(base.cs, modArr));
+  const hp = round1(applyHardEasy(base.hp, modArr));
+  const arHard = applyHardEasy(base.ar, modArr);
+  const odHard = applyHardEasy(base.od, modArr);
+  const ar = round1(preemptToAr(arToPreempt(arHard) / rate));
+  const od = round1(windowToOd(odToWindow(odHard) / rate));
+  const bpm = base.bpm ? Math.round(base.bpm * rate) : null;
+  const length = base.length ? Math.round(base.length / rate) : null;
+  return {
+    cs,
+    ar,
+    od,
+    hp,
+    bpm,
+    length,
+    combo: base.combo ?? null,
+    sr: moddedSr ?? base.base_sr ?? null,
+  };
+}
+
+// Resolve the modded attributes to display for a PoolMap (saved or computed).
+export function resolveModdedAttrs(map) {
+  const base = map.cached_attrs || {};
+  const modArr = modToArray(map.mod);
+  if (map.modded_attrs) return { base, modded: map.modded_attrs, isModded: modArr.length > 0 };
+  if (modArr.length === 0) return { base, modded: null, isModded: false };
+  return {
+    base,
+    modded: computeModdedAttrs({ ...base, base_sr: map.base_sr }, modArr, map.modded_sr),
+    isModded: true,
+  };
+}

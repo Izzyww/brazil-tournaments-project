@@ -1,24 +1,27 @@
 import { useEffect, useState, useMemo } from "react";
-import { Loader2, Plus, Rocket, Pencil, Check, Trash2, ChevronDown } from "lucide-react";
+import { Loader2, Plus, Rocket, Check, Trash2, AlertTriangle, ChevronDown } from "lucide-react";
 import { base44 } from "@/api/base44Client";
 import { useOsuAuth } from "@/lib/osuAuth";
-import SuggestionInbox from "./pool/SuggestionInbox";
-import PoolAssembly from "./pool/PoolAssembly";
-
-const SUGGESTOR_FIELD = "suggestor"; // maps with empty slot = suggestion inbox
+import { Switch } from "@/components/ui/switch";
+import PoolSelect from "@/components/PoolSelect";
+import BeatmapPicker from "./pool/BeatmapPicker";
+import PoolSpreadsheet from "./pool/PoolSpreadsheet";
+import { computeModdedAttrs, modToArray } from "@/lib/poolConstants";
 
 export default function AdminMappool({ api }) {
   const { session } = useOsuAuth();
   const suggestorName = session?.username || "";
+  const suggestorId = String(session?.osu_user_id || session?.id || "");
 
   const [pools, setPools] = useState(null);
   const [activeId, setActiveId] = useState(null);
   const [maps, setMaps] = useState([]);
   const [loadingMaps, setLoadingMaps] = useState(true);
   const [creating, setCreating] = useState(false);
-  const [newPool, setNewPool] = useState({ name: "", tournament: "Tryouts 2026", pool_number: 1 });
+  const [deleting, setDeleting] = useState(false);
+  const [newPool, setNewPool] = useState({ name: "", tournament: "Tryouts 2026", pool_number: 1, website_tournament: true });
   const [showNew, setShowNew] = useState(false);
-  const [renaming, setRenaming] = useState(false);
+  const [changingModId, setChangingModId] = useState(null);
 
   const loadPools = async () => {
     try {
@@ -54,7 +57,6 @@ export default function AdminMappool({ api }) {
 
   useEffect(() => {
     loadMaps();
-    // realtime: refresh when any PoolMap changes (multi-admin collaboration)
     const unsub = base44.entities.PoolMap.subscribe(() => loadMaps());
     return unsub;
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -62,8 +64,14 @@ export default function AdminMappool({ api }) {
 
   const activePool = useMemo(() => pools?.find((p) => p.id === activeId) || null, [pools, activeId]);
 
-  const suggestions = maps.filter((m) => !m.slot);
-  const assembly = maps.filter((m) => !!m.slot);
+  const poolOptions = useMemo(
+    () => (pools || []).map((p) => ({
+      value: p.id,
+      label: p.name,
+      hint: `${p.tournament} · Pool ${p.pool_number} · ${p.status === "released" ? "liberado" : "rascunho"}${p.website_tournament === false ? " · não-site" : ""}`,
+    })),
+    [pools]
+  );
 
   const createPool = async () => {
     if (!newPool.name) return;
@@ -75,11 +83,12 @@ export default function AdminMappool({ api }) {
           tournament: newPool.tournament || "Tryouts 2026",
           pool_number: Number(newPool.pool_number) || 1,
           status: "draft",
+          website_tournament: newPool.website_tournament !== false,
           order: 0,
         },
       })).row;
       setShowNew(false);
-      setNewPool({ name: "", tournament: "Tryouts 2026", pool_number: 1 });
+      setNewPool({ name: "", tournament: "Tryouts 2026", pool_number: 1, website_tournament: true });
       await loadPools();
       setActiveId(created.id);
     } finally {
@@ -89,6 +98,7 @@ export default function AdminMappool({ api }) {
 
   const toggleRelease = async () => {
     if (!activePool) return;
+    if (activePool.status !== "released" && activePool.website_tournament === false) return;
     const next = activePool.status === "released" ? "draft" : "released";
     await api("updatePool", {
       id: activePool.id,
@@ -100,25 +110,38 @@ export default function AdminMappool({ api }) {
     loadPools();
   };
 
+  const toggleWebsite = async (val) => {
+    if (!activePool) return;
+    await api("updatePool", { id: activePool.id, data: { website_tournament: val } });
+    loadPools();
+  };
+
+  const deletePool = async () => {
+    if (!activePool) return;
+    const count = maps.length;
+    const msg =
+      `Apagar o pool "${activePool.name}"?\n\n` +
+      `Isso remove o pool e TODOS os seus ${count} mapa(s) — sugestões e montagem.\n` +
+      `Resultados já publicados NÃO são apagados, mas este pool não poderá mais ser publicado.\n\n` +
+      `Esta ação não pode ser desfeita.`;
+    if (!window.confirm(msg)) return;
+    setDeleting(true);
+    try {
+      await api("deletePool", { id: activePool.id });
+      await loadPools();
+      setActiveId(null);
+    } finally {
+      setDeleting(false);
+    }
+  };
+
   const saveMap = async (data) => {
     await api("createPoolMap", { data: { ...data, mappool_id: activeId } });
     loadMaps();
   };
 
-  const assignSuggestion = async (m) => {
-    const skillset = m.skillset || prompt("Skillset (ex: STAMINA):", "STAMINA");
-    if (!skillset) return;
-    const slot = prompt("Slot label (ex: STAMINA1):", `${skillset.replace(/\s/g, "")}1`);
-    if (!slot) return;
-    await api("updatePoolMap", {
-      id: m.id,
-      data: { skillset, slot, weights: { [skillset]: 1 } },
-    });
-    loadMaps();
-  };
-
-  const unassign = async (m) => {
-    await api("updatePoolMap", { id: m.id, data: { slot: "", weights: {} } });
+  const updateMap = async (id, data) => {
+    await api("updatePoolMap", { id, data });
     loadMaps();
   };
 
@@ -126,6 +149,37 @@ export default function AdminMappool({ api }) {
     if (!window.confirm(`Remover "${m.title || m.beatmap_id}" do pool?`)) return;
     await api("deletePoolMap", { id: m.id });
     loadMaps();
+  };
+
+  const changeMod = async (m, newMod) => {
+    if (newMod === (m.mod || "NM")) return;
+    setChangingModId(m.id);
+    try {
+      const res = await base44.functions.invoke("osu_api", {
+        action: "beatmap",
+        beatmap_id: m.beatmap_id,
+        mods: modToArray(newMod),
+        access_token: session?.access_token,
+      });
+      const bm = res.data;
+      const baseAttrs = bm.base_attrs || m.cached_attrs || {};
+      const modded = computeModdedAttrs({ ...baseAttrs, base_sr: bm.base_sr }, modToArray(newMod), bm.modded_sr);
+      await api("updatePoolMap", {
+        id: m.id,
+        data: {
+          mod: newMod,
+          base_sr: bm.base_sr,
+          modded_sr: bm.modded_sr,
+          cached_attrs: baseAttrs,
+          modded_attrs: modded,
+        },
+      });
+      loadMaps();
+    } catch (e) {
+      alert(e?.response?.data?.error || "Falha ao recalcular atributos do mod.");
+    } finally {
+      setChangingModId(null);
+    }
   };
 
   if (pools === null) {
@@ -138,60 +192,100 @@ export default function AdminMappool({ api }) {
 
   return (
     <div className="space-y-5">
-      {/* Pool selector + actions */}
-      <div className="flex flex-wrap items-center gap-2 rounded-2xl border border-border bg-card/60 p-3">
-        <div className="relative">
-          <select
-            value={activeId || ""}
-            onChange={(e) => setActiveId(e.target.value)}
-            className="appearance-none rounded-md border border-input bg-background py-2 pl-3 pr-9 text-sm font-medium"
-          >
-            {pools.length === 0 && <option value="">Nenhum pool</option>}
-            {pools.map((p) => (
-              <option key={p.id} value={p.id}>
-                {p.name} {p.status === "released" ? "✓" : "· draft"}
-              </option>
-            ))}
-          </select>
-          <ChevronDown className="pointer-events-none absolute right-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-        </div>
-
+      {/* Toolbar */}
+      <div className="flex flex-wrap items-center gap-3 rounded-xl border border-border bg-card/60 p-3">
+        <PoolSelect
+          value={activeId || ""}
+          onChange={setActiveId}
+          options={poolOptions}
+          placeholder={pools.length === 0 ? "Nenhum pool" : "Selecionar pool"}
+          className="w-64"
+        />
         {activePool && (
-          <>
-            <button
-              onClick={toggleRelease}
-              className={`inline-flex items-center gap-1.5 rounded-md px-3 py-2 text-sm font-semibold ${
-                activePool.status === "released"
+          <div className="flex items-center gap-2 text-xs text-muted-foreground">
+            <span
+              className={
+                "rounded-full px-2 py-0.5 text-[11px] font-semibold " +
+                (activePool.status === "released"
                   ? "bg-accent/15 text-accent"
-                  : "bg-primary text-primary-foreground"
-              }`}
+                  : "bg-secondary text-secondary-foreground")
+              }
             >
-              {activePool.status === "released" ? (
-                <>
-                  <Check className="h-4 w-4" /> Liberado
-                </>
-              ) : (
-                <>
-                  <Rocket className="h-4 w-4" /> Liberar pool
-                </>
-              )}
-            </button>
-            <span className="text-xs text-muted-foreground">
-              Pool {activePool.pool_number} · {activePool.tournament}
+              {activePool.status === "released" ? "Liberado" : "Rascunho"}
             </span>
-          </>
+            <span>· Pool {activePool.pool_number}</span>
+            <span>· {maps.length} mapas</span>
+          </div>
         )}
 
-        <button
-          onClick={() => setShowNew((s) => !s)}
-          className="ml-auto inline-flex items-center gap-1.5 rounded-md border border-border px-3 py-2 text-sm font-medium hover:bg-secondary"
-        >
-          <Plus className="h-4 w-4" /> Novo pool
-        </button>
+        {activePool && (
+          <div className="flex items-center gap-2">
+            <Switch
+              checked={activePool.website_tournament !== false}
+              onCheckedChange={toggleWebsite}
+              id="website-toggle"
+            />
+            <label htmlFor="website-toggle" className="text-xs font-medium text-muted-foreground cursor-pointer">
+              Torneio do site
+            </label>
+          </div>
+        )}
+
+        <div className="ml-auto flex items-center gap-2">
+          {activePool && (
+            <>
+              <button
+                onClick={toggleRelease}
+                disabled={activePool.website_tournament === false && activePool.status !== "released"}
+                title={
+                  activePool.website_tournament === false && activePool.status !== "released"
+                    ? "Pools de torneios não-site não podem ser liberados publicamente."
+                    : ""
+                }
+                className={
+                  "inline-flex items-center gap-1.5 rounded-lg px-3 py-2 text-sm font-semibold disabled:cursor-not-allowed disabled:opacity-50 " +
+                  (activePool.status === "released"
+                    ? "bg-accent/15 text-accent"
+                    : "bg-primary text-primary-foreground")
+                }
+              >
+                {activePool.status === "released" ? (
+                  <><Check className="h-4 w-4" /> Liberado</>
+                ) : (
+                  <><Rocket className="h-4 w-4" /> Liberar pool</>
+                )}
+              </button>
+              <button
+                onClick={deletePool}
+                disabled={deleting}
+                className="inline-flex items-center gap-1.5 rounded-lg border border-destructive/40 px-3 py-2 text-sm font-medium text-destructive hover:bg-destructive/10 disabled:opacity-50"
+              >
+                {deleting ? <Loader2 className="h-4 w-4 animate-spin" /> : <Trash2 className="h-4 w-4" />}
+                Apagar pool
+              </button>
+            </>
+          )}
+          <button
+            onClick={() => setShowNew((s) => !s)}
+            className="inline-flex items-center gap-1.5 rounded-lg border border-border px-3 py-2 text-sm font-medium hover:bg-secondary"
+          >
+            <Plus className="h-4 w-4" /> Novo pool
+          </button>
+        </div>
       </div>
 
+      {activePool && activePool.website_tournament === false && (
+        <div className="flex items-start gap-2 rounded-lg border border-amber-500/40 bg-amber-500/5 p-3 text-xs text-amber-700 dark:text-amber-400">
+          <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
+          <div>
+            <span className="font-semibold">Pool de torneio não-site.</span> Ele não pode ser liberado nem publicado no site —
+            os resultados ficam visíveis apenas aqui no admin (Cálculo & Resultados), sem afetar nada público.
+          </div>
+        </div>
+      )}
+
       {showNew && (
-        <div className="flex flex-wrap items-end gap-2 rounded-2xl border border-dashed border-border bg-secondary/30 p-4">
+        <div className="flex flex-wrap items-end gap-3 rounded-xl border border-dashed border-border bg-secondary/30 p-4">
           <div>
             <label className="text-[11px] text-muted-foreground">Nome</label>
             <input
@@ -219,6 +313,13 @@ export default function AdminMappool({ api }) {
               className="mt-0.5 w-20 rounded-md border border-input bg-background px-3 py-2 text-sm"
             />
           </div>
+          <label className="flex items-center gap-2 text-xs font-medium text-muted-foreground">
+            <Switch
+              checked={newPool.website_tournament}
+              onCheckedChange={(v) => setNewPool((p) => ({ ...p, website_tournament: v }))}
+            />
+            Torneio do site
+          </label>
           <button
             onClick={createPool}
             disabled={creating || !newPool.name}
@@ -230,28 +331,28 @@ export default function AdminMappool({ api }) {
       )}
 
       {!activePool ? (
-        <div className="rounded-2xl border border-dashed border-border p-10 text-center text-sm text-muted-foreground">
+        <div className="rounded-xl border border-dashed border-border p-10 text-center text-sm text-muted-foreground">
           Crie um pool para começar a montar.
         </div>
       ) : (
-        <div className="grid gap-5 lg:grid-cols-2">
-          <SuggestionInbox
-            suggestions={suggestions}
-            loading={loadingMaps}
+        <>
+          <BeatmapPicker
+            skillset={null}
             suggestorName={suggestorName}
-            onSaveMap={saveMap}
-            onAssign={assignSuggestion}
-            onRemove={removeMap}
+            suggestorId={suggestorId}
+            onSave={saveMap}
+            defaultMod="NM"
+            expanded
           />
-          <PoolAssembly
-            maps={assembly}
+          <PoolSpreadsheet
+            maps={maps}
             loading={loadingMaps}
-            suggestorName={suggestorName}
-            onSaveMap={saveMap}
-            onUnassign={unassign}
+            onUpdate={updateMap}
             onRemove={removeMap}
+            onChangeMod={changeMod}
+            changingModId={changingModId}
           />
-        </div>
+        </>
       )}
     </div>
   );
