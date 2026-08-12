@@ -17,9 +17,16 @@ function MiniAvatar({ p }) {
 }
 
 export default function ScoreLeaderboard({ data }) {
-  const players = (data?.players || []).slice().sort((a, b) => (a.rank || 0) - (b.rank || 0));
   const isCustom = data?.kind === "custom";
   const isAvg = data?.kind === "avg";
+  // For qualifiers (avg) the stored rank may be stale; rank live by média so
+  // existing imports don't need re-processing after the metric changed.
+  const players = (data?.players || []).slice();
+  if (isAvg) {
+    players.sort((a, b) => (b.avg || 0) - (a.avg || 0));
+  } else {
+    players.sort((a, b) => (a.rank || 0) - (b.rank || 0));
+  }
 
   return (
     <div className="overflow-hidden rounded-2xl border border-border bg-card/40 backdrop-blur">
@@ -50,7 +57,7 @@ export default function ScoreLeaderboard({ data }) {
                   key={i}
                   className={`border-b border-border/50 transition-colors hover:bg-secondary/20 ${p.rank === 1 || i === 0 ? "bg-primary/5" : ""}`}
                 >
-                  <td className="px-3 py-2.5 font-mono text-xs text-muted-foreground">{p.rank || i + 1}</td>
+                  <td className="px-3 py-2.5 font-mono text-xs text-muted-foreground">{isAvg ? i + 1 : p.rank || i + 1}</td>
                   <td className="px-3 py-2.5">
                     <div className="flex items-center gap-2.5">
                       <MiniAvatar p={p} />

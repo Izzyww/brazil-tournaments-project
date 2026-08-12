@@ -121,6 +121,7 @@ export default async function (req) {
       createSchedule: "ref", updateSchedule: "ref", deleteSchedule: "ref", createScheduleFull: "ref",
       listStaff: "admin", addStaff: "admin", updateStaff: "admin", removeStaff: "admin",
       listTryoutYears: "admin", createTryoutHusk: "admin", deleteTryoutHusk: "admin", saveTryoutData: "admin",
+      updateTryoutData: "admin",
       setHuskOpen: "admin",
     };
     const required = ROLE_FOR_ACTION[action];
@@ -661,6 +662,19 @@ export default async function (req) {
           (pool.maps || []).forEach((m) => attach(m.players));
         });
       }
+      const row = await svc.entities.TryoutYear.update(body.id, {
+        data,
+        available: true,
+        imported_date: new Date().toISOString(),
+      });
+      return Response.json({ ok: true, row });
+    }
+
+    // Save edited score data (no re-enrichment — the client already recomputed
+    // the ranking). Used by the HuskWorkspace score editor.
+    if (action === "updateTryoutData") {
+      if (!body.id) return Response.json({ error: "id required" }, { status: 400 });
+      const data = body.data || {};
       const row = await svc.entities.TryoutYear.update(body.id, {
         data,
         available: true,
