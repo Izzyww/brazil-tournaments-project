@@ -8,11 +8,15 @@
     },
     "slot": {
       "type": "string",
-      "description": "Slot label, e.g. 'STAMINA1', 'TECH3', 'AIM1'"
+      "description": "Assembly slot label when placed in the master pool, e.g. 'AIM1', 'READING2'. Empty string means it is a suggestion (not yet placed in the assembly)."
     },
     "skillset": {
       "type": "string",
-      "description": "Skillset this map contributes to (STAMINA, SPEED, TECH, ALT, AIM, PRECISION, FINGER CONTROL, READING)"
+      "description": "Primary skillset this map contributes to (an id from the pool's config skillsets, e.g. AIM, SPEED, TECH). Empty for untagged suggestions."
+    },
+    "secondary_skillset": {
+      "type": "string",
+      "description": "Optional secondary skillset tag."
     },
     "mod": {
       "type": "string",
@@ -48,6 +52,10 @@
       "type": "object",
       "description": "Mod-adjusted attributes computed from base + mod: bpm, length, cs, ar, od, hp, combo, sr"
     },
+    "cover": {
+      "type": "object",
+      "description": "Beatmap cover art URLs from osu! (card, list, cover, slimcover)."
+    },
     "disallowed": {
       "type": "boolean",
       "default": false,
@@ -55,7 +63,7 @@
     },
     "notes": {
       "type": "string",
-      "description": "Admin notes for this suggestion"
+      "description": "Pooler notes / comments for this suggestion"
     },
     "suggestor_id": {
       "type": "string",

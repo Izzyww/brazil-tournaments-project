@@ -33,6 +33,51 @@
       "default": true,
       "description": "Whether this pool belongs to a site-related tournament. When false, the pool cannot be released or published publicly and its results stay admin-only."
     },
+    "config": {
+      "type": "object",
+      "description": "Per-pool mappool config: skillset definitions, slot counts per skillset, enabled mods, staff and playtesters.",
+      "properties": {
+        "skillsets": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              },
+              "description": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "slot_counts": {
+          "type": "object",
+          "description": "Map of skillset id -> number of slot husks in the master pool assembly."
+        },
+        "enabled_mods": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "staff": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "playtesters": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "order": {
       "type": "integer",
       "default": 0,
