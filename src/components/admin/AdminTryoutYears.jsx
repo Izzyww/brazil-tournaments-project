@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import { Loader2, Plus, Lock, CheckCircle2, ArrowRight, Eye, Upload, Pencil } from "lucide-react";
 import {
   Select,
@@ -9,11 +10,10 @@ import {
 } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
 import { KINDS, kindById } from "@/lib/tryoutRanking";
-import HuskWorkspace from "@/components/admin/tryouts/HuskWorkspace";
 
 export default function AdminTryoutYears({ api }) {
+  const navigate = useNavigate();
   const [husks, setHusks] = useState(null);
-  const [selected, setSelected] = useState(null);
   const [showNew, setShowNew] = useState(false);
   const [newYear, setNewYear] = useState("");
   const [newKind, setNewKind] = useState("score");
@@ -45,20 +45,6 @@ export default function AdminTryoutYears({ api }) {
       setCreating(false);
     }
   };
-
-  if (selected) {
-    return (
-      <div className="fixed inset-0 z-50 overflow-y-auto bg-background">
-        <div className="mx-auto w-full px-4 py-6 sm:px-6 lg:px-8">
-          <HuskWorkspace
-            husk={selected}
-            api={api}
-            onBack={() => { setSelected(null); load(); }}
-          />
-        </div>
-      </div>
-    );
-  }
 
   return (
     <div className="space-y-5">
@@ -137,7 +123,7 @@ export default function AdminTryoutYears({ api }) {
           </div>
 
           {husks.map((h) => (
-            <HuskCard key={h.id} h={h} onOpen={() => setSelected(h)} />
+            <HuskCard key={h.id} h={h} onOpen={() => navigate(`/admin/tryouts/${h.year}`)} />
           ))}
         </div>
       )}
