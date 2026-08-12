@@ -1,0 +1,42 @@
+{
+  "name": "Mappool",
+  "type": "object",
+  "properties": {
+    "name": {
+      "type": "string",
+      "description": "Display name, e.g. 'Tryouts 2026 \u2014 Pool 1'"
+    },
+    "tournament": {
+      "type": "string",
+      "description": "Tournament/grouping this pool belongs to, e.g. 'Tryouts 2026' or 'Test'"
+    },
+    "pool_number": {
+      "type": "integer",
+      "description": "Pool index within the tournament (1 or 2)"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "draft",
+        "released"
+      ],
+      "default": "draft",
+      "description": "Released pools show public info on the Results page"
+    },
+    "released_date": {
+      "type": "string",
+      "format": "date-time",
+      "description": "When the pool was released to the public"
+    },
+    "order": {
+      "type": "integer",
+      "default": 0,
+      "description": "Sort order"
+    }
+  },
+  "required": [
+    "name",
+    "tournament",
+    "pool_number"
+  ]
+}

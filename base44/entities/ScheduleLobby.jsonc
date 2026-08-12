@@ -1,0 +1,60 @@
+{
+  "name": "ScheduleLobby",
+  "type": "object",
+  "properties": {
+    "lobby_id": {
+      "type": "string",
+      "description": "Custom lobby label shown publicly, e.g. 'X2', 'W1'"
+    },
+    "mappool_id": {
+      "type": "string",
+      "description": "Which Mappool this lobby is scheduled to play"
+    },
+    "pool_number": {
+      "type": "integer",
+      "description": "Pool number (1 or 2) for quick filtering"
+    },
+    "scheduled_date": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Scheduled lobby start time"
+    },
+    "referee": {
+      "type": "string",
+      "description": "Referee username"
+    },
+    "players": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "Player usernames signed up for this lobby"
+    },
+    "osu_match_id": {
+      "type": "string",
+      "description": "osu! multiplayer match id, filled after the lobby is played"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "scheduled",
+        "played"
+      ],
+      "default": "scheduled"
+    },
+    "both_pools": {
+      "type": "boolean",
+      "default": false,
+      "description": "Whether this lobby covers both pools in one sitting"
+    },
+    "comment": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "lobby_id",
+    "mappool_id",
+    "pool_number",
+    "scheduled_date"
+  ]
+}

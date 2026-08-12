@@ -1,0 +1,191 @@
+// Shared osu! API v2 helpers — app-token (client_credentials) only.
+// Used by the mappool/recalc backend functions. Token is fetched fresh per
+// invocation (function runtime is ephemeral, so no cross-request cache).
+
+import { secrets } from "base44:runtime";
+
+const TOKEN_URL = "https://osu.ppy.sh/oauth/token";
+const API = "https://osu.ppy.sh/api/v2";
+
+export async function getAppToken() {
+  const clientId = secrets.get("OSU_CLIENT_ID");
+  const clientSecret = secrets.get("OSU_CLIENT_SECRET");
+  if (!clientId || !clientSecret) {
+    throw new Error("osu! credentials missing (OSU_CLIENT_ID / OSU_CLIENT_SECRET).");
+  }
+  const res = await fetch(TOKEN_URL, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", Accept: "application/json" },
+    body: JSON.stringify({
+      client_id: parseInt(clientId, 10),
+      client_secret: clientSecret,
+      grant_type: "client_credentials",
+      scope: "public",
+    }),
+  });
+  if (!res.ok) throw new Error("osu! token fetch failed: " + res.status);
+  const data = await res.json();
+  return data.access_token;
+}
+
+function authHeaders(token) {
+  return {
+    Authorization: "Bearer " + token,
+    Accept: "application/json",
+    "Content-Type": "application/json",
+  };
+}
+
+// Fetch a beatmap (base object) + its mod-adjusted attributes from osu! API v2.
+// `mods` is an array of mod acronyms, e.g. ["HD"], ["DT","HR"], or [] for NM.
+// The attributes endpoint returns the official modded star_rating — correct for
+// the post-pp-rework values and the new HD-affects-SR behavior.
+export async function getBeatmap(token, beatmapId, mods = []) {
+  const id = String(beatmapId).replace(/\D/g, "");
+  const bmRes = await fetch(`${API}/beatmaps/${id}`, { headers: authHeaders(token) });
+  if (!bmRes.ok) {
+    const t = await bmRes.text().catch(() => "");
+    throw new Error(`beatmap ${id} fetch failed (${bmRes.status}): ${t}`);
+  }
+  const beatmap = await bmRes.json();
+
+  const body = { ruleset: "osu", mods: mods.map((acronym) => ({ acronym })) };
+  let attributes = null;
+  try {
+    const attrRes = await fetch(`${API}/beatmaps/${id}/attributes`, {
+      method: "POST",
+      headers: authHeaders(token),
+      body: JSON.stringify(body),
+    });
+    if (attrRes.ok) {
+      const attrJson = await attrRes.json();
+      attributes = attrJson.attributes || null;
+    }
+  } catch (_) {
+    // attributes are best-effort; base beatmap still usable
+  }
+
+  const set = beatmap.beatmapset || {};
+  const avail = set.availability || {};
+  const disallowed = avail.download_disabled === true || !!avail.more_information;
+
+  const baseAttrs = {
+    base_sr: beatmap.difficulty_rating,
+    bpm: beatmap.bpm,
+    length: beatmap.total_length,
+    cs: beatmap.cs,
+    ar: beatmap.ar,
+    od: beatmap.accuracy,
+    hp: beatmap.drain,
+    combo: beatmap.max_combo,
+    count_circles: beatmap.count_circles,
+    count_sliders: beatmap.count_sliders,
+    count_spinners: beatmap.count_spinners,
+  };
+
+  const moddedSr = attributes ? attributes.star_rating : beatmap.difficulty_rating;
+  const moddedAttrs = attributes
+    ? {
+        aim: attributes.aim_difficulty,
+        speed: attributes.speed_difficulty,
+        speed_note_count: attributes.speed_note_count,
+        slider_factor: attributes.slider_factor,
+        memory_factor: attributes.memory_factor,
+        approach_rate: attributes.approach_rate,
+        overall_difficulty: attributes.overall_difficulty,
+      }
+    : null;
+
+  return {
+    beatmap_id: id,
+    title: set.title || beatmap.title || "",
+    artist: set.artist || "",
+    version: beatmap.version || "",
+    creator: set.creator || (beatmap.user_id ? String(beatmap.user_id) : ""),
+    bpm: beatmap.bpm,
+    length: beatmap.total_length,
+    base_sr: beatmap.difficulty_rating,
+    modded_sr: moddedSr,
+    mods,
+    base_attrs: baseAttrs,
+    modded_attrs: moddedAttrs,
+    disallowed,
+    availability: avail,
+    url: `https://osu.ppy.sh/beatmaps/${id}`,
+    set_url: set.id ? `https://osu.ppy.sh/beatmapsets/${set.id}` : null,
+    cover: set.covers || null,
+  };
+}
+
+// Fetch a multiplayer match (lobby) with all events/scores. Paginates up to the match end.
+export async function getMatch(token, matchId) {
+  const id = String(matchId).replace(/\D/g, "");
+  let url = `${API}/matches/${id}`;
+  const events = [];
+  let users = {};
+  let name = "";
+  let endtime = null;
+  let cursor = null;
+  let guard = 0;
+
+  while (url && guard < 50) {
+    const u = cursor ? `${url}?cursor_string=${cursor}` : url;
+    const res = await fetch(u, { headers: authHeaders(token) });
+    if (!res.ok) {
+      const t = await res.text().catch(() => "");
+      throw new Error(`match ${id} fetch failed (${res.status}): ${t}`);
+    }
+    const data = await res.json();
+    if (data.match) {
+      name = data.match.name || name;
+      endtime = data.match.end_time || endtime;
+    }
+    if (Array.isArray(data.events)) events.push(...data.events);
+    if (data.users && Array.isArray(data.users)) {
+      for (const u of data.users) users[u.id] = u;
+    }
+    if (data.cursor_string) {
+      cursor = data.cursor_string;
+    } else {
+      break;
+    }
+    guard++;
+    url = `${API}/matches/${id}`;
+  }
+
+  // Flatten events into per-game score rows. Each "game" event contains
+  // scores keyed by the osu beatmap played in that game.
+  const games = events.filter((e) => e.detail && e.detail.type === "other" && Array.isArray(e.game?.scores));
+  const scores = [];
+  for (const ev of games) {
+    const beatmapId = ev.game?.beatmap_id;
+    const gameId = ev.game?.id;
+    const mods = ev.game?.mods || [];
+    for (const sc of ev.game.scores || []) {
+      scores.push({
+        gameId,
+        beatmap_id: String(beatmapId),
+        user_id: String(sc.user_id),
+        score: sc.score,
+        max_combo: sc.max_combo,
+        accuracy: sc.accuracy,
+        mods: sc.mods || [],
+        enabled: true,
+      });
+    }
+  }
+
+  return {
+    match_id: id,
+    name,
+    end_time: endtime,
+    user_count: Object.keys(users).length,
+    users: Object.values(users).map((u) => ({
+      user_id: String(u.id),
+      username: u.username,
+      avatar_url: u.avatar_url,
+    })),
+    events,
+    scores,
+  };
+}

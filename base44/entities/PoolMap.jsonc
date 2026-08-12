@@ -1,0 +1,79 @@
+{
+  "name": "PoolMap",
+  "type": "object",
+  "properties": {
+    "mappool_id": {
+      "type": "string",
+      "description": "Owning Mappool id"
+    },
+    "slot": {
+      "type": "string",
+      "description": "Slot label, e.g. 'STAMINA1', 'TECH3', 'AIM1'"
+    },
+    "skillset": {
+      "type": "string",
+      "description": "Skillset this map contributes to (STAMINA, SPEED, TECH, ALT, AIM, PRECISION, FINGER CONTROL, READING)"
+    },
+    "mod": {
+      "type": "string",
+      "description": "Mod acronym, e.g. NM, HD, HR, DT, HR+DT, FM"
+    },
+    "beatmap_id": {
+      "type": "string",
+      "description": "osu! beatmap id"
+    },
+    "title": {
+      "type": "string",
+      "description": "Beatmap title (artist - title [version])"
+    },
+    "artist": {
+      "type": "string"
+    },
+    "version": {
+      "type": "string"
+    },
+    "base_sr": {
+      "type": "number",
+      "description": "Base (No Mod) star rating"
+    },
+    "modded_sr": {
+      "type": "number",
+      "description": "Star rating adjusted for the pool's mod (from osu! attributes endpoint)"
+    },
+    "cached_attrs": {
+      "type": "object",
+      "description": "Cached beatmap attributes: bpm, length, cs, ar, od, hp, combo"
+    },
+    "disallowed": {
+      "type": "boolean",
+      "default": false,
+      "description": "Whether osu! flags this beatmapset as download-disabled (restricted)"
+    },
+    "notes": {
+      "type": "string",
+      "description": "Admin notes for this suggestion"
+    },
+    "suggestor_id": {
+      "type": "string",
+      "description": "osu user id of the suggestor"
+    },
+    "suggestor_name": {
+      "type": "string"
+    },
+    "weights": {
+      "type": "object",
+      "description": "Per-skillset weight map used by the ranking math, e.g. { STAMINA: 1 }"
+    },
+    "order": {
+      "type": "integer",
+      "default": 0,
+      "description": "Sort order within the pool"
+    }
+  },
+  "required": [
+    "mappool_id",
+    "slot",
+    "skillset",
+    "beatmap_id"
+  ]
+}

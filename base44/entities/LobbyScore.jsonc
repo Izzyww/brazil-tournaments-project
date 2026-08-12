@@ -1,0 +1,43 @@
+{
+  "name": "LobbyScore",
+  "type": "object",
+  "properties": {
+    "schedule_lobby_id": {
+      "type": "string",
+      "description": "Owning ScheduleLobby id"
+    },
+    "osu_match_id": {
+      "type": "string",
+      "description": "osu! multiplayer match id the scores came from"
+    },
+    "pool_map_id": {
+      "type": "string",
+      "description": "PoolMap id this score contributes to"
+    },
+    "beatmap_id": {
+      "type": "string"
+    },
+    "user_id": {
+      "type": "string",
+      "description": "osu! user id"
+    },
+    "username": {
+      "type": "string"
+    },
+    "score": {
+      "type": "integer",
+      "description": "Raw osu! score"
+    },
+    "enabled": {
+      "type": "boolean",
+      "default": true,
+      "description": "Admin can disable a score to exclude it from the ranking"
+    }
+  },
+  "required": [
+    "schedule_lobby_id",
+    "pool_map_id",
+    "user_id",
+    "score"
+  ]
+}
