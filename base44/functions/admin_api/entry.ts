@@ -410,6 +410,51 @@ export default async function (req) {
       await svc.entities.Schedule.delete(body.id);
       return Response.json({ ok: true });
     }
+    // Create a week + auto-generate its lobby rows in one call. For each chosen
+    // date, lobbies are seeded at 12:00→22:00 (2h steps) with IDs `<letter><n>`,
+    // where day 1 uses letters.day1 (A1..A6), day 2 uses letters.day2 (B1..B6),
+    // and any extra days continue the alphabet from letters.day1.
+    if (action === "createScheduleFull") {
+      const letters = {
+        day1: (body.letters?.day1 || "A").charAt(0).toUpperCase(),
+        day2: (body.letters?.day2 || "B").charAt(0).toUpperCase(),
+        custom: (body.letters?.custom || "X").charAt(0).toUpperCase(),
+      };
+      const dates = [...(body.dates || [])].sort();
+      const ids = body.mappool_ids || [];
+      const both = ids.length > 1;
+      const pool1Num = Number(body.pool_number) || 1;
+      const sched = await svc.entities.Schedule.create({
+        label: body.label,
+        mappool_ids: ids,
+        pool_label: body.pool_label || "?",
+        dates,
+        published: false,
+        order: Number(body.order) || 0,
+        letters,
+      });
+      const TIMES = ["12:00", "14:00", "16:00", "18:00", "20:00", "22:00"];
+      for (let di = 0; di < dates.length; di++) {
+        const letter = di === 0 ? letters.day1 : di === 1 ? letters.day2 : String.fromCharCode(letters.day1.charCodeAt(0) + di);
+        for (let ti = 0; ti < TIMES.length; ti++) {
+          await svc.entities.ScheduleLobby.create({
+            schedule_id: sched.id,
+            lobby_id: `${letter}${ti + 1}`,
+            mappool_id: ids[0] || "",
+            mappool_id_2: both ? ids[1] : "",
+            pool_number: pool1Num,
+            both_pools: both,
+            scheduled_date: new Date(`${dates[di]}T${TIMES[ti]}:00-03:00`).toISOString(),
+            referee: "",
+            capacity: null,
+            status: "scheduled",
+            players: [],
+            published: false,
+          });
+        }
+      }
+      return Response.json({ ok: true, schedule: sched });
+    }
 
     return Response.json({ error: "Unknown action" }, { status: 400 });
   } catch (error) {

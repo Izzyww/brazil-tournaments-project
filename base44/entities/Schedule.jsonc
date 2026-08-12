@@ -24,6 +24,21 @@
       },
       "description": "ISO date strings (YYYY-MM-DD) the schedule spans (e.g. the chosen weekend days)"
     },
+    "letters": {
+      "type": "object",
+      "description": "Letters used for auto-generated lobby IDs: { day1, day2, custom }",
+      "properties": {
+        "day1": {
+          "type": "string"
+        },
+        "day2": {
+          "type": "string"
+        },
+        "custom": {
+          "type": "string"
+        }
+      }
+    },
     "published": {
       "type": "boolean",
       "default": false,

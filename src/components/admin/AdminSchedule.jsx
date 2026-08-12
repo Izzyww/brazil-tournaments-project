@@ -25,7 +25,7 @@ export default function AdminSchedule({ api }) {
   const [loading, setLoading] = useState(true);
   const [activeId, setActiveId] = useState(null);
   const [creating, setCreating] = useState(false);
-  const [sForm, setSForm] = useState({ label: "", poolIds: [], dates: [] });
+  const [sForm, setSForm] = useState({ label: "", poolIds: [], dates: [], day1Letter: "A", day2Letter: "B", customLetter: "X" });
   const [newDate, setNewDate] = useState("");
   const [lForm, setLForm] = useState({ lobby_id: "", date: "", time: "15:00", referee: "", capacity: "" });
   const [busy, setBusy] = useState(false);
@@ -52,6 +52,15 @@ export default function AdminSchedule({ api }) {
     return () => { u1?.(); u2?.(); };
   }, [loadLobbies, loadSchedules]);
 
+  // Prefill the custom-lobby ID (e.g. X1, X2…) when a week is opened.
+  useEffect(() => {
+    if (!activeSchedule) return;
+    const custom = (activeSchedule.letters?.custom || "X").charAt(0).toUpperCase();
+    const used = activeLobbies.filter((l) => (l.lobby_id || "").startsWith(custom) && /^\d+$/.test((l.lobby_id || "").slice(custom.length))).length;
+    setLForm((f) => ({ ...f, lobby_id: `${custom}${used + 1}`, date: activeSchedule.dates?.[0] || f.date }));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [activeId, activeLobbies.length]);
+
   const poolsById = Object.fromEntries((pools || []).map((p) => [p.id, p]));
   const activeSchedule = schedules.find((s) => s.id === activeId) || null;
   const activeLobbies = lobbies
@@ -74,19 +83,25 @@ export default function AdminSchedule({ api }) {
     setBusy(true);
     try {
       const nums = sForm.poolIds.map((id) => poolsById[id]?.pool_number).filter((n) => n != null).sort();
-      await api("createSchedule", {
-        data: {
-          label: sForm.label,
-          mappool_ids: sForm.poolIds,
-          pool_label: nums.join(" & ") || "?",
-          dates: [...sForm.dates].sort(),
-          published: false,
-          order: schedules.length,
-        },
+      const letters = {
+        day1: (sForm.day1Letter || "A").charAt(0).toUpperCase(),
+        day2: (sForm.day2Letter || "B").charAt(0).toUpperCase(),
+        custom: (sForm.customLetter || "X").charAt(0).toUpperCase(),
+      };
+      const pool1 = poolsById[sForm.poolIds[0]];
+      await api("createScheduleFull", {
+        label: sForm.label,
+        mappool_ids: sForm.poolIds,
+        pool_label: nums.join(" & ") || "?",
+        dates: [...sForm.dates].sort(),
+        order: schedules.length,
+        letters,
+        pool_number: pool1?.pool_number || 1,
       });
-      setSForm({ label: "", poolIds: [], dates: [] });
+      setSForm({ label: "", poolIds: [], dates: [], day1Letter: "A", day2Letter: "B", customLetter: "X" });
       setCreating(false);
       await loadSchedules();
+      await loadLobbies();
     } finally {
       setBusy(false);
     }
@@ -213,6 +228,17 @@ export default function AdminSchedule({ api }) {
             </div>
           </Field>
 
+          <Field label="Letras dos IDs">
+            <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+              <span>Dia 1</span>
+              <input maxLength={1} value={sForm.day1Letter} onChange={(e) => setSForm({ ...sForm, day1Letter: e.target.value.toUpperCase() })} className="inp w-12 text-center font-mono" />
+              <span>Dia 2</span>
+              <input maxLength={1} value={sForm.day2Letter} onChange={(e) => setSForm({ ...sForm, day2Letter: e.target.value.toUpperCase() })} className="inp w-12 text-center font-mono" />
+              <span>Custom</span>
+              <input maxLength={1} value={sForm.customLetter} onChange={(e) => setSForm({ ...sForm, customLetter: e.target.value.toUpperCase() })} className="inp w-12 text-center font-mono" />
+            </div>
+          </Field>
+
           <div className="flex gap-2">
             <button
               onClick={createSchedule}
@@ -282,16 +308,7 @@ export default function AdminSchedule({ api }) {
               <input value={lForm.lobby_id} onChange={(e) => setLForm({ ...lForm, lobby_id: e.target.value })} placeholder="W1" className="inp w-20" />
             </Field>
             <Field label="Data">
-              <select
-                value={lForm.date}
-                onChange={(e) => setLForm({ ...lForm, date: e.target.value })}
-                className="inp w-40"
-              >
-                <option value="">—</option>
-                {(activeSchedule.dates || []).map((d) => (
-                  <option key={d} value={d}>{fmtDateBr(d)}</option>
-                ))}
-              </select>
+              <input type="date" value={lForm.date} onChange={(e) => setLForm({ ...lForm, date: e.target.value })} className="inp w-40" />
             </Field>
             <Field label="Hora">
               <input type="time" value={lForm.time} onChange={(e) => setLForm({ ...lForm, time: e.target.value })} className="inp w-24" />
@@ -344,16 +361,12 @@ export default function AdminSchedule({ api }) {
                           />
                         </td>
                         <td className="px-2 py-1.5">
-                          <select
+                          <input
+                            type="date"
                             value={dateStr}
                             onChange={(e) => setLobbyDateTime(l, e.target.value, timeStr || "15:00")}
                             className="w-32 rounded border border-transparent bg-transparent px-1.5 py-1 text-xs hover:border-border focus:border-input focus:bg-background"
-                          >
-                            <option value="">—</option>
-                            {(activeSchedule.dates || []).map((dd) => (
-                              <option key={dd} value={dd}>{fmtDateBr(dd)}</option>
-                            ))}
-                          </select>
+                          />
                         </td>
                         <td className="px-2 py-1.5">
                           <input
