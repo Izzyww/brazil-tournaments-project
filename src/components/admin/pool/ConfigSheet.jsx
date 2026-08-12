@@ -7,7 +7,7 @@ import { DEFAULT_MODS } from "@/lib/poolDefaults";
 // skillset gets in the assembly, which mods are enabled, and staff/playtesters.
 // Also holds the pool-level settings: release status, website-tournament flag,
 // and pool deletion.
-export default function ConfigSheet({ pool, config, onSave, onToggleRelease, onToggleWebsite, onDelete, busy }) {
+export default function ConfigSheet({ pool, config, onSave, onToggleRelease, onToggleWebsite, onToggleVisible, onDelete, busy }) {
   const [draft, setDraft] = useState(config);
   const [saved, setSaved] = useState(false);
 
@@ -76,6 +76,9 @@ export default function ConfigSheet({ pool, config, onSave, onToggleRelease, onT
           </span>
           <label htmlFor="ws" className="flex items-center gap-1.5 text-xs text-muted-foreground">
             <Switch checked={isSite} onCheckedChange={onToggleWebsite} id="ws" /> Torneio do site
+          </label>
+          <label htmlFor="vis" className="flex items-center gap-1.5 text-xs text-muted-foreground">
+            <Switch checked={pool.visible === true} onCheckedChange={onToggleVisible} id="vis" /> Visível publicamente
           </label>
           {!isSite && (
             <span className="text-[11px] text-amber-600 dark:text-amber-400">Pool não-site — não pode ser liberado nem publicado.</span>

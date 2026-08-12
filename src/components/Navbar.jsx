@@ -11,6 +11,7 @@ import { Image } from "@/components/ui/image";
 const links = [
   { label: "Início", to: "/" },
   { label: "Tryouts", to: "/results" },
+  { label: "Mappool", to: "/mappool" },
   { label: "Agendar", to: "/schedule" },
   { label: "Notícias", to: "/news" },
   { label: "Histórico", to: "/history" },

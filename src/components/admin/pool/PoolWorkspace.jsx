@@ -187,6 +187,11 @@ export default function PoolWorkspace({ pool, api, session, onBack, onPoolChange
     onPoolChanged();
   };
 
+  const toggleVisible = async () => {
+    await api("updatePool", { id: pool.id, data: { visible: !(pool.visible === true) } });
+    onPoolChanged();
+  };
+
   const deletePool = async () => {
     if (!window.confirm(`Apagar o pool "${pool.name}" e todos os seus ${maps.length} mapa(s)? Isso não pode ser desfeito.`)) return;
     setBusy(true);
@@ -255,6 +260,7 @@ export default function PoolWorkspace({ pool, api, session, onBack, onPoolChange
               onSave={saveConfig}
               onToggleRelease={toggleRelease}
               onToggleWebsite={toggleWebsite}
+              onToggleVisible={toggleVisible}
               onDelete={deletePool}
               busy={busy}
             />

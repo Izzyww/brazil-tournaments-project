@@ -21,17 +21,22 @@
         "released"
       ],
       "default": "draft",
-      "description": "Released pools show public info on the Results page"
+      "description": "Released pools are ready for calculation and can be published."
     },
     "released_date": {
       "type": "string",
       "format": "date-time",
-      "description": "When the pool was released to the public"
+      "description": "When the pool was released"
     },
     "website_tournament": {
       "type": "boolean",
       "default": true,
       "description": "Whether this pool belongs to a site-related tournament. When false, the pool cannot be released or published publicly and its results stay admin-only."
+    },
+    "visible": {
+      "type": "boolean",
+      "default": false,
+      "description": "Whether this released pool is shown on the public Mappool page."
     },
     "config": {
       "type": "object",
