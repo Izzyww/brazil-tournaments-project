@@ -5,6 +5,7 @@ import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 import RosterCard from "@/components/RosterCard";
 import YearAdminPanel from "@/components/history/YearAdminPanel";
+import EditionMatchCard from "@/components/history/EditionMatchCard";
 import { Image } from "@/components/ui/image";
 import { STANDINGS, getEdition, canonicalUsername, profileUrlFor } from "@/lib/owcEditions";
 import { useOsuAuth } from "@/lib/osuAuth";
@@ -27,6 +28,7 @@ export default function YearDetail() {
   const [year, setYear] = useState(null);
   const [roundVideos, setRoundVideos] = useState([]);
   const [commentary, setCommentary] = useState([]);
+  const [matches, setMatches] = useState([]);
   const [counts, setCounts] = useState({});
   const [loading, setLoading] = useState(true);
 
@@ -56,7 +58,11 @@ export default function YearDetail() {
         .filter({ edition: String(editionId) })
         .then((d) => (Array.isArray(d) ? d : d?.items || []))
         .catch(() => []),
-    ]).then(([allPlayers, years, vids, comm]) => {
+      base44.entities.EditionMatch
+        .filter({ edition: String(editionId) })
+        .then((d) => (Array.isArray(d) ? d : d?.items || []))
+        .catch(() => []),
+    ]).then(([allPlayers, years, vids, comm, mt]) => {
       setPlayers(allPlayers.filter((p) => p.edition === editionId));
       const yr = parseInt(editionId, 10);
       setYear(!isNaN(yr) ? years.find((y) => y.year === yr) || null : null);
@@ -68,6 +74,7 @@ export default function YearDetail() {
       setCounts(c);
       setRoundVideos(vids);
       setCommentary(comm);
+      setMatches(mt);
       setLoading(false);
     });
   };
@@ -115,6 +122,7 @@ export default function YearDetail() {
               roster={players}
               roundVideos={roundVideos}
               commentary={commentary}
+              matches={matches}
               api={api}
               reload={load}
             />
@@ -149,6 +157,32 @@ export default function YearDetail() {
           <section className="mt-10">
             <h2 className="font-heading text-xl font-extrabold tracking-tight">A campanha</h2>
             <p className="mt-2 max-w-3xl leading-relaxed text-muted-foreground">{description}</p>
+          </section>
+        )}
+
+        {matches.length > 0 && (
+          <section className="mt-10">
+            <h2 className="font-heading text-xl font-extrabold tracking-tight">Partidas</h2>
+            <p className="mt-1 text-sm text-muted-foreground">Resultados e links dos jogos (MP) da campanha.</p>
+            <div className="mt-5 space-y-6">
+              {Object.entries(
+                [...matches]
+                  .sort((a, b) => roundRank(a.round) - roundRank(b.round) || (a.order || 0) - (b.order || 0))
+                  .reduce((acc, m) => {
+                    (acc[m.round] = acc[m.round] || []).push(m);
+                    return acc;
+                  }, {})
+              ).map(([round, ms]) => (
+                <div key={round}>
+                  <h3 className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground/70">{round}</h3>
+                  <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
+                    {ms.map((m) => (
+                      <EditionMatchCard key={m.id} match={m} />
+                    ))}
+                  </div>
+                </div>
+              ))}
+            </div>
           </section>
         )}
 

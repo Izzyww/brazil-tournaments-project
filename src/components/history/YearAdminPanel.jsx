@@ -1,7 +1,12 @@
 import { useState, useEffect } from "react";
 import ImageDropInput from "@/components/admin/ImageDropInput";
 import StandingBuilder from "@/components/admin/StandingBuilder";
-import { Plus, Trash2, Loader2, Star, Pencil } from "lucide-react";
+import { Plus, Trash2, Loader2, Star, Pencil, ExternalLink } from "lucide-react";
+
+const flagEmoji = (code) => {
+  if (!code || !/^[a-z]{2}$/i.test(code)) return "🏳️";
+  return code.toUpperCase().replace(/./g, (c) => String.fromCodePoint(0x1F1E6 + c.charCodeAt(0) - 65));
+};
 
 const ROUND_OPTIONS = [
   "Group Stage",
@@ -13,7 +18,7 @@ const ROUND_OPTIONS = [
   "Grand Finals",
 ];
 
-export default function YearAdminPanel({ editionId, year, roster, roundVideos, commentary, api, reload }) {
+export default function YearAdminPanel({ editionId, year, roster, roundVideos, commentary, matches, api, reload }) {
   const [open, setOpen] = useState(false);
   const [banner, setBanner] = useState(year?.banner_url || "");
   const [standing, setStanding] = useState({
@@ -32,6 +37,15 @@ export default function YearAdminPanel({ editionId, year, roster, roundVideos, c
   const [commUser, setCommUser] = useState("");
   const [commText, setCommText] = useState("");
   const [savingComm, setSavingComm] = useState(false);
+
+  const [mRound, setMRound] = useState(ROUND_OPTIONS[0]);
+  const [mOppName, setMOppName] = useState("");
+  const [mOppCode, setMOppCode] = useState("");
+  const [mScoreBr, setMScoreBr] = useState("");
+  const [mScoreOpp, setMScoreOpp] = useState("");
+  const [mMpId, setMMpId] = useState("");
+  const [mEditId, setMEditId] = useState(null);
+  const [savingM, setSavingM] = useState(false);
 
   const [featured, setFeatured] = useState(!!year?.featured);
   const [settingFeatured, setSettingFeatured] = useState(false);
@@ -136,6 +150,60 @@ export default function YearAdminPanel({ editionId, year, roster, roundVideos, c
   const removeCommentary = async (id) => {
     try {
       await api("deleteCommentary", { id });
+      reload();
+    } catch {}
+  };
+
+  const resetMatchForm = () => {
+    setMRound(ROUND_OPTIONS[0]);
+    setMOppName("");
+    setMOppCode("");
+    setMScoreBr("");
+    setMScoreOpp("");
+    setMMpId("");
+    setMEditId(null);
+  };
+
+  const editMatch = (m) => {
+    setMEditId(m.id);
+    setMRound(m.round || ROUND_OPTIONS[0]);
+    setMOppName(m.opponent_name || "");
+    setMOppCode(m.opponent_code || "");
+    setMScoreBr(m.score_br != null ? String(m.score_br) : "");
+    setMScoreOpp(m.score_opp != null ? String(m.score_opp) : "");
+    setMMpId(m.mp_id || "");
+  };
+
+  const saveMatch = async () => {
+    if (!mOppName) {
+      alert("Informe o adversário.");
+      return;
+    }
+    setSavingM(true);
+    try {
+      await api("saveMatch", {
+        id: mEditId || undefined,
+        edition: String(editionId),
+        round: mRound,
+        opponent_name: mOppName,
+        opponent_code: mOppCode,
+        score_br: mScoreBr === "" ? null : Number(mScoreBr),
+        score_opp: mScoreOpp === "" ? null : Number(mScoreOpp),
+        mp_id: mMpId,
+        order: (matches || []).filter((x) => x.round === mRound).length,
+      });
+      resetMatchForm();
+      reload();
+    } catch {
+      alert("Falha ao salvar partida.");
+    } finally {
+      setSavingM(false);
+    }
+  };
+
+  const removeMatch = async (id) => {
+    try {
+      await api("deleteMatch", { id });
       reload();
     } catch {}
   };
@@ -320,6 +388,130 @@ export default function YearAdminPanel({ editionId, year, roster, roundVideos, c
                 {savingComm ? <Loader2 className="h-4 w-4 animate-spin" /> : <Plus className="h-4 w-4" />}{" "}
                 Adicionar depoimento
               </button>
+            </div>
+          </section>
+
+          <section className="space-y-3">
+            <h4 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+              Partidas (MPs)
+            </h4>
+            {matches && matches.length > 0 && (
+              <div className="space-y-2">
+                {matches.map((m) => (
+                  <div
+                    key={m.id}
+                    className="flex items-center gap-2 rounded-md border border-border bg-background/60 px-3 py-2 text-sm"
+                  >
+                    <span className="text-lg leading-none">{flagEmoji(m.opponent_code)}</span>
+                    <span className="font-medium">{m.opponent_name}</span>
+                    <span className="text-xs text-muted-foreground">{m.round}</span>
+                    <span className="font-mono text-xs">{m.score_br ?? 0} - {m.score_opp ?? 0}</span>
+                    {m.mp_id && (
+                      <a
+                        href={`https://osu.ppy.sh/community/matches/${m.mp_id}`}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="text-muted-foreground hover:text-primary"
+                      >
+                        <ExternalLink className="h-3.5 w-3.5" />
+                      </a>
+                    )}
+                    <button
+                      onClick={() => editMatch(m)}
+                      className="ml-auto text-muted-foreground hover:text-foreground"
+                      aria-label="Editar"
+                    >
+                      <Pencil className="h-3.5 w-3.5" />
+                    </button>
+                    <button
+                      onClick={() => removeMatch(m.id)}
+                      className="text-muted-foreground hover:text-destructive"
+                      aria-label="Remover"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                    </button>
+                  </div>
+                ))}
+              </div>
+            )}
+            <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+              <div>
+                <label className="text-xs text-muted-foreground">Rodada</label>
+                <select
+                  value={mRound}
+                  onChange={(e) => setMRound(e.target.value)}
+                  className="mt-1 rounded-md border border-input bg-background px-3 py-2 text-sm"
+                >
+                  {ROUND_OPTIONS.map((r) => (
+                    <option key={r} value={r}>{r}</option>
+                  ))}
+                </select>
+              </div>
+              <div>
+                <label className="text-xs text-muted-foreground">Adversário</label>
+                <input
+                  value={mOppName}
+                  onChange={(e) => setMOppName(e.target.value)}
+                  placeholder="Germany"
+                  className="mt-1 w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
+                />
+              </div>
+              <div>
+                <label className="text-xs text-muted-foreground">Código (ISO-2)</label>
+                <input
+                  value={mOppCode}
+                  onChange={(e) => setMOppCode(e.target.value)}
+                  placeholder="DE"
+                  className="mt-1 w-full rounded-md border border-input bg-background px-3 py-2 font-mono text-sm"
+                />
+              </div>
+              <div>
+                <label className="text-xs text-muted-foreground">Placar Brasil</label>
+                <input
+                  type="number"
+                  value={mScoreBr}
+                  onChange={(e) => setMScoreBr(e.target.value)}
+                  placeholder="4"
+                  className="mt-1 w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
+                />
+              </div>
+              <div>
+                <label className="text-xs text-muted-foreground">Placar Adversário</label>
+                <input
+                  type="number"
+                  value={mScoreOpp}
+                  onChange={(e) => setMScoreOpp(e.target.value)}
+                  placeholder="1"
+                  className="mt-1 w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
+                />
+              </div>
+              <div>
+                <label className="text-xs text-muted-foreground">MP id (osu! match)</label>
+                <input
+                  value={mMpId}
+                  onChange={(e) => setMMpId(e.target.value)}
+                  placeholder="123456789"
+                  className="mt-1 w-full rounded-md border border-input bg-background px-3 py-2 font-mono text-sm"
+                />
+              </div>
+            </div>
+            <div className="flex gap-2">
+              <button
+                onClick={saveMatch}
+                disabled={savingM}
+                className="inline-flex items-center gap-1.5 rounded-md bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground disabled:opacity-60"
+              >
+                {savingM ? <Loader2 className="h-4 w-4 animate-spin" /> : <Plus className="h-4 w-4" />}{" "}
+                {mEditId ? "Salvar partida" : "Adicionar partida"}
+              </button>
+              {mEditId && (
+                <button
+                  onClick={resetMatchForm}
+                  className="rounded-md border border-border px-4 py-2 text-sm font-medium"
+                >
+                  Cancelar
+                </button>
+              )}
             </div>
           </section>
         </div>

@@ -1,0 +1,62 @@
+{
+  "name": "EditionMatch",
+  "type": "object",
+  "properties": {
+    "edition": {
+      "type": "string",
+      "description": "OWC edition id (year string) this match belongs to"
+    },
+    "round": {
+      "type": "string",
+      "description": "Round label, e.g. Group Stage, Round of 16, Quarterfinals, Semifinals, Finals"
+    },
+    "opponent_name": {
+      "type": "string",
+      "description": "Opponent country name, e.g. Germany"
+    },
+    "opponent_code": {
+      "type": "string",
+      "description": "Opponent ISO-2 country code for the flag, e.g. DE"
+    },
+    "score_br": {
+      "type": "integer",
+      "description": "Brazil's points in the match (best-of wins)"
+    },
+    "score_opp": {
+      "type": "integer",
+      "description": "Opponent's points"
+    },
+    "mp_id": {
+      "type": "string",
+      "description": "osu! multiplayer match id \u2014 links to https://osu.ppy.sh/community/matches/<mp_id>"
+    },
+    "order": {
+      "type": "integer",
+      "default": 0,
+      "description": "Sort order within the round"
+    }
+  },
+  "required": [
+    "edition",
+    "round",
+    "opponent_name"
+  ],
+  "rls": {
+    "read": {},
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

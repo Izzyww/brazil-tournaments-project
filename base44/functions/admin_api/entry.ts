@@ -103,6 +103,7 @@ export default async function (req) {
       listRosters: "admin", addRosterByOsuId: "admin", addRoster: "admin", removeRoster: "admin",
       listRoundVideos: "admin", saveRoundVideo: "admin", deleteRoundVideo: "admin",
       listCommentary: "admin", saveCommentary: "admin", deleteCommentary: "admin",
+      listMatches: "admin", saveMatch: "admin", deleteMatch: "admin",
       listApplicants: "admin", deleteApplicant: "admin", setApplicantStatus: "admin", toggleHeart: "admin",
       createPool: "pooler", updatePool: "pooler", deletePool: "pooler",
       createPoolMap: "pooler", updatePoolMap: "pooler", deletePoolMap: "pooler",
@@ -220,6 +221,9 @@ export default async function (req) {
       if (body.year != null) {
         try {
           await base44.asServiceRole.entities.RosterPlayer.deleteMany({ edition: String(body.year) });
+        } catch (_) {}
+        try {
+          await svc.entities.EditionMatch.deleteMany({ edition: String(body.year) });
         } catch (_) {}
       }
       return Response.json({ ok: true });
@@ -371,6 +375,39 @@ export default async function (req) {
     if (action === "deleteCommentary") {
       if (!body.id) return Response.json({ error: "id required" }, { status: 400 });
       await base44.asServiceRole.entities.PlayerCommentary.delete(body.id);
+      return Response.json({ ok: true });
+    }
+
+    // ---- Edition match history (MPs) ----
+    if (action === "listMatches") {
+      const rows = await svc.entities.EditionMatch.filter({ edition: String(body.edition) });
+      return Response.json({ rows: rows || [] });
+    }
+    if (action === "saveMatch") {
+      if (!body.edition || !body.round || !body.opponent_name) {
+        return Response.json({ error: "edition, round, opponent_name required" }, { status: 400 });
+      }
+      const data = {
+        edition: String(body.edition),
+        round: body.round,
+        opponent_name: body.opponent_name,
+        opponent_code: (body.opponent_code || "").toUpperCase(),
+        score_br: body.score_br != null ? Number(body.score_br) : 0,
+        score_opp: body.score_opp != null ? Number(body.score_opp) : 0,
+        mp_id: body.mp_id || "",
+        order: body.order != null ? Number(body.order) : 0,
+      };
+      let row;
+      if (body.id) {
+        row = await svc.entities.EditionMatch.update(body.id, data);
+      } else {
+        row = await svc.entities.EditionMatch.create(data);
+      }
+      return Response.json({ ok: true, row });
+    }
+    if (action === "deleteMatch") {
+      if (!body.id) return Response.json({ error: "id required" }, { status: 400 });
+      await svc.entities.EditionMatch.delete(body.id);
       return Response.json({ ok: true });
     }
 
