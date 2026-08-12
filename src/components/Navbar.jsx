@@ -58,7 +58,7 @@ export default function Navbar() {
             <DiscordIcon className="h-5 w-5" />
           </a>
           {session ? (
-            <div className="hidden items-center gap-2 sm:flex">
+            <div className="hidden items-center gap-2 lg:flex">
               {session.avatar_url && (
                 <Image
                   src={session.avatar_url}
@@ -95,13 +95,13 @@ export default function Navbar() {
           ) : (
             <button
               onClick={login}
-              className="hidden items-center gap-1.5 rounded-md border border-border px-3 py-1.5 text-sm font-medium hover:bg-secondary sm:inline-flex"
+              className="hidden items-center gap-1.5 rounded-md border border-border px-3 py-1.5 text-sm font-medium hover:bg-secondary lg:inline-flex"
             >
               <LogIn className="h-4 w-4" /> Entrar
             </button>
           )}
           {tryoutsClosed || session?.alreadyRegistered ? null : (
-            <PopButton to="/signup" variant="default" size="sm" className="hidden sm:inline-flex">
+            <PopButton to="/signup" variant="default" size="sm" className="hidden lg:inline-flex">
               Registrar
             </PopButton>
           )}
@@ -116,42 +116,80 @@ export default function Navbar() {
       </div>
 
       {open && (
-        <div className="border-t border-border bg-background md:hidden">
-          <nav className="flex flex-col gap-1 px-4 py-3">
+        <div className="border-t border-border bg-background lg:hidden">
+          <nav className="flex flex-col px-4 py-3">
+            {session && (
+              <div className="mb-2 flex items-center gap-3 rounded-lg bg-secondary/50 px-3 py-2.5">
+                {session.avatar_url && (
+                  <Image
+                    src={session.avatar_url}
+                    alt={session.username}
+                    className="h-9 w-9 rounded-full"
+                    fittingType="fill"
+                  />
+                )}
+                <div className="min-w-0">
+                  <div className="truncate text-sm font-semibold">{session.username}</div>
+                  {session.isOwcPlayer && (
+                    <span className="inline-flex items-center gap-1 text-xs font-medium text-primary">
+                      <Trophy className="h-3 w-3" /> Jogador OWC
+                    </span>
+                  )}
+                </div>
+              </div>
+            )}
             {links.map((l) => (
-              <HoverLink
+              <Link
                 key={l.label}
                 to={l.to}
-                href={l.href}
                 onClick={() => setOpen(false)}
-                className="py-2 text-sm font-medium text-muted-foreground hover:text-foreground"
+                className="rounded-md px-3 py-2.5 text-sm font-medium text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground"
               >
                 {l.label}
-              </HoverLink>
+              </Link>
             ))}
+            {session?.isAdmin && (
+              <Link
+                to="/admin"
+                onClick={() => setOpen(false)}
+                className="flex items-center gap-2 rounded-md px-3 py-2.5 text-sm font-medium text-primary transition-colors hover:bg-secondary"
+              >
+                <Shield className="h-4 w-4" /> Admin
+              </Link>
+            )}
+            <a
+              href="https://discord.gg/x6bpurKzz6"
+              target="_blank"
+              rel="noopener noreferrer"
+              onClick={() => setOpen(false)}
+              className="flex items-center gap-2 rounded-md px-3 py-2.5 text-sm font-medium text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground"
+            >
+              <DiscordIcon className="h-4 w-4" /> Servidor do Discord
+            </a>
+            <div className="my-2 border-t border-border" />
             {session ? (
               <button
                 onClick={() => {
                   setOpen(false);
                   logout();
                 }}
-                className="py-2 text-left text-sm font-medium text-muted-foreground"
-                >
-                Sair
-                </button>
+                className="flex items-center gap-2 rounded-md px-3 py-2.5 text-left text-sm font-medium text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground"
+              >
+                <LogOut className="h-4 w-4" /> Sair
+              </button>
             ) : (
               <button
                 onClick={() => {
                   setOpen(false);
                   login();
                 }}
-                className="py-2 text-left text-sm font-medium text-muted-foreground"
+                className="flex items-center gap-2 rounded-md px-3 py-2.5 text-left text-sm font-medium text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground"
               >
-                Entrar com osu!
+                <LogIn className="h-4 w-4" /> Entrar com osu!
               </button>
             )}
             {tryoutsClosed || session?.alreadyRegistered ? null : (
-              <PopButton to="/signup" className="mt-2 w-full">
+              <PopButton to="/signup" onClick={() => setOpen(false)} className="mt-3 w-full">
                 Registrar para as Tryouts
               </PopButton>
             )}
