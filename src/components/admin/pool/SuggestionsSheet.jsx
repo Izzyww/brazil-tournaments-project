@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Loader2, Plus, Trash2, Ban, SlidersHorizontal } from "lucide-react";
 import { Popover, PopoverTrigger, PopoverContent } from "@/components/ui/popover";
+import { Image } from "@/components/ui/image";
 import { MODS, resolveModdedAttrs, fmtSr, fmtLength } from "@/lib/poolConstants";
 
 // A per-skillset weight editor for one map. Opens a portaled popover (not
@@ -139,11 +140,11 @@ export default function SuggestionsSheet({ pool, config, suggestions, onAdd, onA
         <table className="w-full border-collapse text-xs">
           <thead className="bg-secondary/60 text-left text-[10px] uppercase tracking-wide text-muted-foreground">
             <tr>
+              <th className="px-2 py-1.5">Cover</th>
               <th className="px-2 py-1.5">Map ID</th>
               <th className="min-w-[200px] px-2 py-1.5">Beatmap</th>
               <th className="px-2 py-1.5">Mod</th>
               <th className="px-2 py-1.5">Values</th>
-              <th className="min-w-[160px] px-2 py-1.5">Pooler notes</th>
               <th className="px-2 py-1.5 text-right">SR</th>
               <th className="px-2 py-1.5 text-right">BPM</th>
               <th className="px-2 py-1.5 text-right">Len</th>
@@ -166,6 +167,13 @@ export default function SuggestionsSheet({ pool, config, suggestions, onAdd, onA
               const { modded, base } = resolveModdedAttrs(m);
               return (
                 <tr key={m.id} className={"border-t border-border/50 hover:bg-secondary/20 " + (m.disallowed ? "bg-destructive/5" : "")}>
+                  <td className="px-2 py-1.5">
+                    <div className="h-10 w-16 overflow-hidden rounded border border-border bg-secondary">
+                      {m.cover?.list ? (
+                        <Image src={m.cover.list} alt="" className="h-full w-full object-cover" fittingType="fill" />
+                      ) : null}
+                    </div>
+                  </td>
                   <td className="px-2 py-1.5">
                     <a href={`https://osu.ppy.sh/beatmaps/${m.beatmap_id}`} target="_blank" rel="noreferrer" className="font-mono text-primary hover:underline">
                       {m.beatmap_id}
@@ -191,14 +199,6 @@ export default function SuggestionsSheet({ pool, config, suggestions, onAdd, onA
                   </td>
                   <td className="px-2 py-1.5">
                     <ValuesCell map={m} config={config} onSave={(w) => onUpdate(m.id, { weights: w })} />
-                  </td>
-                  <td className="px-2 py-1.5">
-                    <input
-                      defaultValue={m.notes || ""}
-                      onBlur={(e) => onUpdate(m.id, { notes: e.target.value })}
-                      placeholder="—"
-                      className="w-full rounded border border-transparent bg-transparent px-1.5 py-1 hover:border-border focus:border-input focus:bg-background"
-                    />
                   </td>
                   <td className="px-2 py-1.5 text-right font-mono text-foreground">{fmtSr(m.modded_sr ?? m.base_sr)}</td>
                   <td className="px-2 py-1.5 text-right font-mono text-foreground">{modded?.bpm ?? base.bpm ?? "–"}</td>

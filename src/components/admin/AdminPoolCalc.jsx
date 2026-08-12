@@ -2,6 +2,8 @@ import { useEffect, useState, useMemo } from "react";
 import { Loader2, Plus, X, Calculator, AlertTriangle } from "lucide-react";
 import { base44 } from "@/api/base44Client";
 import { useOsuAuth } from "@/lib/osuAuth";
+import { getPoolConfig, fetchBeatmap } from "@/lib/poolDefaults";
+import { Image } from "@/components/ui/image";
 import ScoreReview from "./pool/ScoreReview";
 import RankingPreview from "./pool/RankingPreview";
 
@@ -37,6 +39,7 @@ function unifySlots(poolMaps, orderedPoolIds) {
 }
 
 // Admin calc flow: pick pool(s) → paste osu! match IDs → fetch scores →
+// resolve maps that aren't in the pool (ignore / add to pool / calc at 0.1×) →
 // review/toggle/edit → recalc (legacy ranking math) → publish to a husk.
 export default function AdminPoolCalc() {
   const { session } = useOsuAuth();
@@ -51,9 +54,15 @@ export default function AdminPoolCalc() {
 
   const [fetching, setFetching] = useState(false);
   const [error, setError] = useState(null);
-  const [rows, setRows] = useState([]);
-  const [unmatched, setUnmatched] = useState([]);
+  const [busy, setBusy] = useState(false);
+
+  // Fetched scores (raw, all) + per-beatmap resolution state.
+  const [rawScores, setRawScores] = useState([]);
   const [userNames, setUserNames] = useState({});
+  const [beatInfo, setBeatInfo] = useState({});
+  const [extraMaps, setExtraMaps] = useState([]); // calc-only 0.1× maps (not in the DB pool)
+  const [ignoredBeats, setIgnoredBeats] = useState(new Set());
+  const [rowState, setRowState] = useState({});
   const [unregisteredIds, setUnregisteredIds] = useState(new Set());
 
   const [ranking, setRanking] = useState(null);
@@ -63,6 +72,9 @@ export default function AdminPoolCalc() {
   const [publishing, setPublishing] = useState(false);
   const [published, setPublished] = useState(null);
 
+  const api = (action, payload = {}) =>
+    base44.functions.invoke("admin_api", { access_token: accessToken, action, ...payload });
+
   const loadPools = async () => {
     const res = await base44.entities.Mappool.list("-created_date", 50);
     setPools(res || []);
@@ -71,6 +83,27 @@ export default function AdminPoolCalc() {
   const loadHusks = async () => {
     const res = await base44.entities.TryoutYear.list("-year", 50);
     setHusks(res || []);
+  };
+  const reloadPoolMaps = async () => {
+    const results = [];
+    for (const pid of activePoolIds) {
+      const res = await base44.entities.PoolMap.filter({ mappool_id: pid }, "order", 200);
+      results.push(...(res || []));
+    }
+    setPoolMaps(results);
+  };
+
+  const resetResults = () => {
+    setRawScores([]);
+    setUserNames({});
+    setBeatInfo({});
+    setExtraMaps([]);
+    setIgnoredBeats(new Set());
+    setRowState({});
+    setRanking(null);
+    setUnregisteredIds(new Set());
+    setPublished(null);
+    setCalcTouched(false);
   };
 
   useEffect(() => {
@@ -82,15 +115,11 @@ export default function AdminPoolCalc() {
   useEffect(() => {
     if (!activePoolIds.length) {
       setPoolMaps([]);
+      resetResults();
       return;
     }
     (async () => {
-      const results = [];
-      for (const pid of activePoolIds) {
-        const res = await base44.entities.PoolMap.filter({ mappool_id: pid }, "order", 200);
-        results.push(...(res || []));
-      }
-      setPoolMaps(results);
+      await reloadPoolMaps();
       resetResults();
     })();
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -108,14 +137,22 @@ export default function AdminPoolCalc() {
   const togglePool = (id) => setActivePoolIds((cur) => (cur.includes(id) ? cur.filter((x) => x !== id) : [...cur, id]));
   const canPublish = selectedPools.length > 0 && selectedPools.every((p) => p.website_tournament !== false);
 
-  const resetResults = () => {
-    setRows([]);
-    setUnmatched([]);
-    setRanking(null);
-    setUnregisteredIds(new Set());
-    setPublished(null);
-    setCalcTouched(false);
-  };
+  // Every skillset across the selected pools — used to build 0.1× weights for
+  // a calc-only extra map so it shows up under every skillset.
+  const ALL_SKILLSETS = useMemo(() => {
+    const out = [];
+    const seen = new Set();
+    for (const p of selectedPools) {
+      const cfg = getPoolConfig(p);
+      for (const s of cfg.skillsets || []) {
+        if (!seen.has(s.id)) {
+          seen.add(s.id);
+          out.push(s.id);
+        }
+      }
+    }
+    return out;
+  }, [selectedPools]);
 
   const addMatch = () => {
     const ids = [...new Set((matchInput.match(/\d+/g) || []).map((s) => s.trim()))];
@@ -135,10 +172,8 @@ export default function AdminPoolCalc() {
       const byBeatmap = {};
       for (const m of poolMaps) byBeatmap[String(m.beatmap_id)] = m;
 
-      const allRows = [];
-      const allUnmatched = [];
+      const allRaw = [];
       const names = {};
-
       for (const mid of matchIds) {
         const res = await base44.functions.invoke("osu_api", { action: "match", match_id: mid, access_token: accessToken });
         const match = res.data;
@@ -146,40 +181,38 @@ export default function AdminPoolCalc() {
           names[String(u.user_id)] = { username: u.username, avatar_url: u.avatar_url };
         }
         for (const sc of match.scores || []) {
-          const pm = byBeatmap[String(sc.beatmap_id)];
           const userId = String(sc.user_id);
-          const username = (names[userId] || {}).username || userId;
-          const base = {
-            id: `${mid}_${sc.gameId}_${userId}_${sc.beatmap_id}`,
+          allRaw.push({
             matchId: mid,
             gameId: sc.gameId,
             beatmap_id: String(sc.beatmap_id),
             userId,
-            username,
+            username: (names[userId] || {}).username || userId,
             score: sc.score,
-            enabled: true,
-          };
-          if (pm) {
-            allRows.push({
-              ...base,
-              poolMapId: pm.id,
-              slot: slotOf(pm),
-              title: `${pm.artist || ""} - ${pm.title || ""}`.trim(),
-            });
-          } else {
-            allUnmatched.push(base);
-          }
+          });
         }
       }
 
-      setRows(allRows);
-      setUnmatched(allUnmatched);
+      // Fetch title/cover for every beatmap in the lobby that isn't in the pool,
+      // so the resolve dialog can show the name + banner.
+      const unmatchedBids = [...new Set(allRaw.map((s) => s.beatmap_id))].filter((bid) => !byBeatmap[bid]);
+      const info = {};
+      await Promise.all(
+        unmatchedBids.map(async (bid) => {
+          try {
+            info[bid] = await fetchBeatmap(bid, "NM", accessToken);
+          } catch (_) {}
+        })
+      );
+
+      setRawScores(allRaw);
       setUserNames(names);
+      setBeatInfo(info);
 
       if (websiteOnly) {
         const signups = await base44.entities.TryoutSignup.list();
         const registered = new Set((signups || []).map((s) => String(s.osu_user_id)));
-        const playerIds = new Set(allRows.map((r) => r.userId));
+        const playerIds = new Set(allRaw.map((r) => r.userId));
         setUnregisteredIds(new Set([...playerIds].filter((id) => !registered.has(id))));
       }
     } catch (e) {
@@ -189,30 +222,139 @@ export default function AdminPoolCalc() {
     }
   };
 
+  // Matched beatmap (pool map or calc-only extra) keyed by beatmap_id.
+  const byBeatmap = useMemo(() => {
+    const m = {};
+    for (const pm of poolMaps) m[String(pm.beatmap_id)] = { type: "pool", map: pm };
+    for (const em of extraMaps) m[String(em.beatmap_id)] = { type: "extra", map: em };
+    return m;
+  }, [poolMaps, extraMaps]);
+
+  const rows = useMemo(() => {
+    const out = [];
+    for (const s of rawScores) {
+      const bid = String(s.beatmap_id);
+      if (ignoredBeats.has(bid)) continue;
+      const match = byBeatmap[bid];
+      if (!match) continue; // still pending resolution
+      const map = match.map;
+      const id = `${s.matchId}_${s.gameId}_${s.userId}_${bid}`;
+      const ov = rowState[id] || {};
+      out.push({
+        id,
+        matchId: s.matchId,
+        gameId: s.gameId,
+        beatmap_id: bid,
+        userId: s.userId,
+        username: s.username,
+        score: ov.score != null ? ov.score : s.score,
+        enabled: ov.enabled != null ? ov.enabled : true,
+        poolMapId: map.id,
+        slot: match.type === "pool" ? slotOf(map) : `+${bid}`,
+        title: match.type === "pool" ? `${map.artist || ""} - ${map.title || ""}`.trim() : map.title || `#${bid}`,
+      });
+    }
+    return out;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [rawScores, byBeatmap, ignoredBeats, rowState, slotFor]);
+
+  // Beatmaps present in the lobby but not in the pool and not yet resolved.
+  const pendingMaps = useMemo(() => {
+    const seen = new Set();
+    const list = [];
+    for (const s of rawScores) {
+      const bid = String(s.beatmap_id);
+      if (ignoredBeats.has(bid) || byBeatmap[bid] || seen.has(bid)) continue;
+      seen.add(bid);
+      list.push({
+        beatmap_id: bid,
+        info: beatInfo[bid],
+        count: rawScores.filter((r) => String(r.beatmap_id) === bid).length,
+      });
+    }
+    return list;
+  }, [rawScores, byBeatmap, ignoredBeats, beatInfo]);
+
   const toggleRow = (id) => {
-    setRows((rs) => rs.map((r) => (r.id === id ? { ...r, enabled: !r.enabled } : r)));
+    setRowState((rs) => {
+      const cur = rs[id] || {};
+      return { ...rs, [id]: { ...cur, enabled: !(cur.enabled ?? true) } };
+    });
     setCalcTouched(false);
     setRanking(null);
   };
   const editRow = (id, val) => {
-    setRows((rs) => rs.map((r) => (r.id === id ? { ...r, score: val } : r)));
+    setRowState((rs) => {
+      const cur = rs[id] || {};
+      return { ...rs, [id]: { ...cur, score: val } };
+    });
     setCalcTouched(false);
     setRanking(null);
   };
 
+  const resolveIgnore = (bid) =>
+    setIgnoredBeats((s) => {
+      const n = new Set(s);
+      n.add(String(bid));
+      return n;
+    });
+
+  const resolveExtra = (bid) => {
+    const info = beatInfo[bid] || {};
+    const weights = {};
+    for (const sk of ALL_SKILLSETS) weights[sk] = 0.1;
+    setExtraMaps((arr) => [
+      ...arr,
+      {
+        id: `extra_${bid}`,
+        beatmap_id: String(bid),
+        title: info.title || `#${bid}`,
+        cover: info.cover || null,
+        weights,
+        slot: `+${bid}`,
+      },
+    ]);
+  };
+
+  const addToPool = async (bid) => {
+    setBusy(true);
+    try {
+      const bm = await fetchBeatmap(bid, "NM", accessToken);
+      await api("createPoolMap", {
+        data: {
+          ...bm,
+          mappool_id: activePoolIds[0],
+          slot: "",
+          skillset: "",
+          secondary_skillset: "",
+          mod: "NM",
+          notes: "",
+          suggestor_name: session?.username || "",
+          suggestor_id: String(session?.osu_user_id || session?.id || ""),
+          weights: {},
+        },
+      });
+      await reloadPoolMaps();
+    } catch (e) {
+      setError(e?.response?.data?.error || "Falha ao adicionar ao pool.");
+    } finally {
+      setBusy(false);
+    }
+  };
+
   const recalc = async () => {
-    const maps = poolMaps.map((m) => ({
-      id: m.id,
-      slot: slotOf(m),
-      skillset: m.skillset,
-      weights: m.weights || (m.skillset ? { [m.skillset]: 1 } : {}),
-    }));
-    const scores = rows.filter((r) => r.enabled).map((r) => ({
-      mapId: r.poolMapId,
-      userId: r.userId,
-      username: r.username,
-      score: r.score,
-    }));
+    const maps = [
+      ...poolMaps.map((m) => ({
+        id: m.id,
+        slot: slotOf(m),
+        skillset: m.skillset,
+        weights: m.weights || (m.skillset ? { [m.skillset]: 1 } : {}),
+      })),
+      ...extraMaps.map((em) => ({ id: em.id, slot: em.slot || `+${em.beatmap_id}`, skillset: "", weights: em.weights })),
+    ];
+    const scores = rows
+      .filter((r) => r.enabled)
+      .map((r) => ({ mapId: r.poolMapId, userId: r.userId, username: r.username, score: r.score }));
     try {
       const res = await base44.functions.invoke("pool_recalc", { action: "calc", maps, scores, access_token: accessToken });
       setRanking(res.data);
@@ -346,6 +488,59 @@ export default function AdminPoolCalc() {
         </div>
       )}
 
+      {/* Resolve maps that aren't in the pool */}
+      {pendingMaps.length > 0 && (
+        <div className="space-y-2 rounded-xl border border-amber-500/40 bg-amber-500/5 p-3 text-amber-700 dark:text-amber-400">
+          <div className="flex items-center gap-2 text-sm font-semibold">
+            <AlertTriangle className="h-4 w-4" />
+            {pendingMaps.length} mapa(s) no lobby não estão no pool — resolva cada um:
+          </div>
+          {pendingMaps.map((pm) => (
+            <div key={pm.beatmap_id} className="flex flex-wrap items-center gap-3 rounded-lg border border-amber-500/30 bg-background/60 p-2.5">
+              <div className="h-10 w-16 shrink-0 overflow-hidden rounded border border-border bg-secondary">
+                {pm.info?.cover?.list ? (
+                  <Image src={pm.info.cover.list} alt="" className="h-full w-full object-cover" fittingType="fill" />
+                ) : null}
+              </div>
+              <div className="min-w-0 flex-1">
+                <div className="truncate text-sm font-semibold text-foreground">
+                  {pm.info ? `${pm.info.artist || ""} - ${pm.info.title || ""}`.trim() : `#${pm.beatmap_id}`}
+                  {pm.info?.version && <span className="text-muted-foreground"> [{pm.info.version}]</span>}
+                </div>
+                <div className="text-xs text-muted-foreground">
+                  <a href={`https://osu.ppy.sh/beatmaps/${pm.beatmap_id}`} target="_blank" rel="noreferrer" className="font-mono hover:underline">
+                    {pm.beatmap_id}
+                  </a>{" "}
+                  · {pm.count} pontuação(ões)
+                </div>
+              </div>
+              <div className="flex flex-wrap gap-1.5">
+                <button
+                  onClick={() => resolveIgnore(pm.beatmap_id)}
+                  className="rounded-md border border-border px-2.5 py-1.5 text-xs font-medium text-muted-foreground hover:bg-secondary"
+                >
+                  Ignorar
+                </button>
+                <button
+                  onClick={() => addToPool(pm.beatmap_id)}
+                  disabled={busy}
+                  className="rounded-md border border-border px-2.5 py-1.5 text-xs font-medium hover:bg-secondary disabled:opacity-60"
+                >
+                  Adicionar ao pool
+                </button>
+                <button
+                  onClick={() => resolveExtra(pm.beatmap_id)}
+                  className="rounded-md bg-primary px-2.5 py-1.5 text-xs font-semibold text-primary-foreground"
+                  title="Inclui no cálculo com 0.1× em todos os skillsets (não entra no pool)"
+                >
+                  Cálculo 0.1×
+                </button>
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+
       {/* Step 2: review */}
       {rows.length > 0 && (
         <div className="space-y-3">
@@ -361,7 +556,7 @@ export default function AdminPoolCalc() {
           </div>
           <ScoreReview
             rows={rows}
-            unmatched={unmatched}
+            unmatched={[]}
             unregisteredIds={unregisteredIds}
             onToggle={toggleRow}
             onEdit={editRow}
