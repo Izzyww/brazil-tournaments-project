@@ -2,11 +2,15 @@ import { useState } from "react";
 import { Loader2, Search, Plus, ChevronDown } from "lucide-react";
 import { base44 } from "@/api/base44Client";
 import { useOsuAuth } from "@/lib/osuAuth";
-import { MODS, modToArray, computeModdedAttrs } from "@/lib/poolConstants";
+import { MODS, modToArray, computeModdedAttrs, SKILLSETS } from "@/lib/poolConstants";
 import PoolSelect from "@/components/PoolSelect";
 import MapCard from "./MapCard";
 
 const MOD_OPTIONS = MODS.map((m) => ({ value: m, label: m }));
+const SKILLSET_OPTIONS = [
+  { value: "", label: "— Inbox —" },
+  ...SKILLSETS.map((s) => ({ value: s, label: s })),
+];
 
 // Inline form: type a beatmap id, pick a mod, fetch a live preview (with mod SR
 // + full modded attributes), then save it — as a suggestion (no slot) or into a
@@ -16,6 +20,7 @@ export default function BeatmapPicker({ skillset, suggestorName, suggestorId, on
   const [open, setOpen] = useState(expanded);
   const [beatmapId, setBeatmapId] = useState("");
   const [mod, setMod] = useState(defaultMod);
+  const [pickedSkillset, setPickedSkillset] = useState("");
   const [loading, setLoading] = useState(false);
   const [preview, setPreview] = useState(null);
   const [error, setError] = useState(null);
@@ -49,6 +54,7 @@ export default function BeatmapPicker({ skillset, suggestorName, suggestorId, on
     if (!preview) return;
     setSaving(true);
     try {
+      const effSkillset = skillset || pickedSkillset || "";
       const modded = preview.modded_attrs;
       await onSave({
         beatmap_id: preview.beatmap_id,
@@ -61,15 +67,16 @@ export default function BeatmapPicker({ skillset, suggestorName, suggestorId, on
         cached_attrs: preview.base_attrs,
         modded_attrs: modded,
         disallowed: preview.disallowed,
-        skillset: skillset || "",
-        slot: toSlot ? `${(skillset || "MAP").replace(/\s/g, "")}1` : "",
-        weights: skillset ? { [skillset]: 1 } : {},
+        skillset: effSkillset,
+        slot: toSlot ? `${(effSkillset || "MAP").replace(/\s/g, "")}1` : "",
+        weights: effSkillset ? { [effSkillset]: 1 } : {},
         notes: "",
         suggestor_name: suggestorName || "",
         suggestor_id: suggestorId || "",
       });
       setPreview(null);
       setBeatmapId("");
+      setPickedSkillset("");
     } catch (e) {
       setError(e?.response?.data?.error || "Falha ao salvar.");
     } finally {
@@ -116,6 +123,19 @@ export default function BeatmapPicker({ skillset, suggestorName, suggestorId, on
                 size="sm"
               />
             </div>
+            {!skillset && (
+              <div>
+                <label className="text-[11px] text-muted-foreground">Skillset</label>
+                <PoolSelect
+                  value={pickedSkillset}
+                  onChange={setPickedSkillset}
+                  options={SKILLSET_OPTIONS}
+                  placeholder="— Inbox —"
+                  className="mt-0.5 w-40"
+                  size="sm"
+                />
+              </div>
+            )}
             <button
               onClick={fetchPreview}
               disabled={loading || !beatmapId}
