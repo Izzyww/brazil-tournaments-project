@@ -9,7 +9,7 @@ import EditionMatchCard from "@/components/history/EditionMatchCard";
 import { Image } from "@/components/ui/image";
 import { STANDINGS, getEdition, canonicalUsername, profileUrlFor } from "@/lib/owcEditions";
 import { useOsuAuth } from "@/lib/osuAuth";
-import { ArrowLeft, Trophy, MessageSquare, Film } from "lucide-react";
+import { ArrowLeft, Trophy, MessageSquare, Film, Swords } from "lucide-react";
 
 const ROUND_ORDER = ["Group Stage", "Round of 32", "Round of 16", "Quarterfinals", "Semifinals", "Finals", "Grand Finals"];
 const roundRank = (r) => {
@@ -160,32 +160,6 @@ export default function YearDetail() {
           </section>
         )}
 
-        {matches.length > 0 && (
-          <section className="mt-10">
-            <h2 className="font-heading text-xl font-extrabold tracking-tight">Partidas</h2>
-            <p className="mt-1 text-sm text-muted-foreground">Resultados e links dos jogos (MP) da campanha.</p>
-            <div className="mt-5 space-y-6">
-              {Object.entries(
-                [...matches]
-                  .sort((a, b) => roundRank(a.round) - roundRank(b.round) || (a.order || 0) - (b.order || 0))
-                  .reduce((acc, m) => {
-                    (acc[m.round] = acc[m.round] || []).push(m);
-                    return acc;
-                  }, {})
-              ).map(([round, ms]) => (
-                <div key={round}>
-                  <h3 className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground/70">{round}</h3>
-                  <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
-                    {ms.map((m) => (
-                      <EditionMatchCard key={m.id} match={m} />
-                    ))}
-                  </div>
-                </div>
-              ))}
-            </div>
-          </section>
-        )}
-
         <section className="mt-10">
           <h2 className="font-heading text-xl font-extrabold tracking-tight">Elenco</h2>
           <p className="mt-1 text-sm text-muted-foreground">{players.length} jogadores · o selo indica OWCs disputadas</p>
@@ -204,6 +178,37 @@ export default function YearDetail() {
                   country_rank={p.country_rank}
                   owcCount={counts[canonicalUsername(p.username)]}
                 />
+              ))}
+            </div>
+          )}
+        </section>
+
+        <section className="mt-10">
+          <h2 className="font-heading text-xl font-extrabold tracking-tight">Partidas</h2>
+          <p className="mt-1 text-sm text-muted-foreground">Resultados e links dos jogos (MP) da campanha.</p>
+          {matches.length === 0 ? (
+            <div className="mt-5 rounded-2xl border border-dashed border-border p-8 text-center text-sm text-muted-foreground">
+              <Swords className="mx-auto mb-2 h-6 w-6 opacity-50" />
+              Nenhuma partida cadastrada para esta edição ainda.
+            </div>
+          ) : (
+            <div className="mt-5 space-y-6">
+              {Object.entries(
+                [...matches]
+                  .sort((a, b) => roundRank(a.round) - roundRank(b.round) || (a.order || 0) - (b.order || 0))
+                  .reduce((acc, m) => {
+                    (acc[m.round] = acc[m.round] || []).push(m);
+                    return acc;
+                  }, {})
+              ).map(([round, ms]) => (
+                <div key={round}>
+                  <h3 className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground/70">{round}</h3>
+                  <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
+                    {ms.map((m) => (
+                      <EditionMatchCard key={m.id} match={m} />
+                    ))}
+                  </div>
+                </div>
               ))}
             </div>
           )}

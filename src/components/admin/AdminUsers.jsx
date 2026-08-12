@@ -29,11 +29,11 @@ export default function AdminUsers({ api }) {
   }, []);
 
   const add = async () => {
-    const id = osuId.replace(/\D/g, "");
-    if (!id) return;
+    const raw = osuId.trim();
+    if (!raw) return;
     setAdding(true);
     try {
-      await api("addStaff", { osu_id: id, roles: ["news"] });
+      await api("addStaff", { osu_id: raw, roles: ["news"] });
       setOsuId("");
       load();
     } catch (e) {
@@ -73,15 +73,14 @@ export default function AdminUsers({ api }) {
       <div className="rounded-2xl border border-border bg-card/60 p-5 backdrop-blur">
         <h3 className="font-heading text-sm font-bold tracking-tight">Adicionar membro da equipe</h3>
         <p className="mt-1 text-xs text-muted-foreground">
-          Cole o <span className="font-mono">user id</span> do osu! do jogador. Ele será buscado no osu! e começa com o
-      cargo <strong>news</strong> — ajuste os cargos abaixo depois.
+          Cole o <span className="font-mono">user id</span> ou o nome de usuário do osu! do jogador. Ele será buscado no osu! e começa com o cargo <strong>news</strong> — ajuste os cargos abaixo depois.
         </p>
         <div className="mt-3 flex flex-wrap items-center gap-2">
           <input
             value={osuId}
             onChange={(e) => setOsuId(e.target.value)}
             onKeyDown={(e) => { if (e.key === "Enter") add(); }}
-            placeholder="ex: 15225729"
+            placeholder="ex: 15225729 ou Exxotl"
             className="w-44 rounded-md border border-input bg-background px-3 py-2 font-mono text-sm"
           />
           <button

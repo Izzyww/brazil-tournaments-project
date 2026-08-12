@@ -43,8 +43,9 @@ async function verifyOsu(accessToken) {
 }
 
 // Fetch a public osu! profile by user id, using the admin's token.
-async function fetchOsuUser(id, accessToken) {
-  const res = await fetch(`https://osu.ppy.sh/api/v2/users/${encodeURIComponent(id)}`, {
+async function fetchOsuUser(id, accessToken, key) {
+  const qs = key ? `?key=${encodeURIComponent(key)}` : "";
+  const res = await fetch(`https://osu.ppy.sh/api/v2/users/${encodeURIComponent(id)}${qs}`, {
     headers: { Authorization: "Bearer " + accessToken, Accept: "application/json" },
   });
   if (!res.ok) return null;
@@ -538,7 +539,9 @@ export default async function (req) {
     }
     if (action === "addStaff") {
       if (!body.osu_id) return Response.json({ error: "osu_id required" }, { status: 400 });
-      const prof = await fetchOsuUser(body.osu_id, body.access_token);
+      const raw = String(body.osu_id).trim();
+      const key = /^\d+$/.test(raw) ? "id" : "username";
+      const prof = await fetchOsuUser(raw, body.access_token, key);
       if (!prof) return Response.json({ error: "Não foi possível buscar esse perfil no osu!." }, { status: 502 });
       const roles = (Array.isArray(body.roles) ? body.roles : []).filter((r) => VALID_ROLES.includes(r));
       const data = { osu_user_id: prof.osu_user_id, username: prof.username, avatar_url: prof.avatar_url, roles };
