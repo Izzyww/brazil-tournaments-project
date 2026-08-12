@@ -120,6 +120,7 @@ export default async function (req) {
       createLobby: "ref", updateLobby: "ref", deleteLobby: "ref",
       createSchedule: "ref", updateSchedule: "ref", deleteSchedule: "ref", createScheduleFull: "ref",
       listStaff: "admin", addStaff: "admin", updateStaff: "admin", removeStaff: "admin",
+      listTryoutYears: "admin", createTryoutHusk: "admin", deleteTryoutHusk: "admin", saveTryoutData: "admin",
     };
     const required = ROLE_FOR_ACTION[action];
     if (required && !(isAdmin || staff.roles.includes(required))) {
@@ -575,6 +576,39 @@ export default async function (req) {
     }
     if (action === "staffPing") {
       return Response.json({ ok: true, roles: staff.roles, username: staff.profile.username });
+    }
+
+    // ---- Tryout year husks (TryoutYear entity) ----
+    if (action === "listTryoutYears") {
+      const rows = await svc.entities.TryoutYear.list("-year", 100);
+      return Response.json({ rows: rows || [] });
+    }
+    if (action === "createTryoutHusk") {
+      const yr = Number(body.year);
+      if (!yr) return Response.json({ error: "year required" }, { status: 400 });
+      const kind = body.kind || "score";
+      const existing = await svc.entities.TryoutYear.filter({ year: yr });
+      let row;
+      if (existing && existing.length > 0) {
+        row = await svc.entities.TryoutYear.update(existing[0].id, { kind });
+      } else {
+        row = await svc.entities.TryoutYear.create({ year: yr, kind });
+      }
+      return Response.json({ ok: true, row });
+    }
+    if (action === "deleteTryoutHusk") {
+      if (!body.id) return Response.json({ error: "id required" }, { status: 400 });
+      await svc.entities.TryoutYear.delete(body.id);
+      return Response.json({ ok: true });
+    }
+    if (action === "saveTryoutData") {
+      if (!body.id) return Response.json({ error: "id required" }, { status: 400 });
+      const row = await svc.entities.TryoutYear.update(body.id, {
+        data: body.data || {},
+        available: true,
+        imported_date: new Date().toISOString(),
+      });
+      return Response.json({ ok: true, row });
     }
 
     return Response.json({ error: "Unknown action" }, { status: 400 });
