@@ -97,38 +97,42 @@ export default function SuggestionsSheet({ pool, config, suggestions, onAdd, onA
 
   return (
     <div className="space-y-3">
-      <div className="flex flex-wrap items-end gap-2 rounded-xl border border-border bg-card/40 p-3">
-        <div>
-          <label className="text-[11px] text-muted-foreground">Beatmap IDs <span className="text-muted-foreground/70">(cole vários — um por linha ou separados por vírgula)</span></label>
-          <textarea
-            value={beatmapId}
-            onChange={(e) => setBeatmapId(e.target.value)}
-            onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); submit(); } }}
-            placeholder={"4864424\n3366726\n4864428"}
-            rows={3}
-            className="mt-0.5 w-64 rounded-md border border-input bg-background px-2.5 py-1.5 font-mono text-sm"
-          />
+      <div className="rounded-xl border border-border bg-card/40 p-3">
+        <div className="flex flex-col gap-2 sm:flex-row sm:items-end">
+          <div className="flex-1">
+            <label className="text-[11px] text-muted-foreground">Beatmap IDs <span className="text-muted-foreground/70">— cole vários, um por linha ou separados por vírgula</span></label>
+            <textarea
+              value={beatmapId}
+              onChange={(e) => setBeatmapId(e.target.value)}
+              onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); submit(); } }}
+              placeholder="4864424, 3366726, 4864428"
+              rows={2}
+              className="mt-1 w-full resize-none rounded-md border border-input bg-background px-2.5 py-1.5 font-mono text-sm focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+            />
+          </div>
+          <div className="flex items-end gap-2">
+            <div>
+              <label className="text-[11px] text-muted-foreground">Mod</label>
+              <select
+                value={mod}
+                onChange={(e) => setMod(e.target.value)}
+                className="mt-1 w-24 rounded-md border border-input bg-background px-2.5 py-1.5 text-sm"
+              >
+                {MODS.map((m) => (
+                  <option key={m} value={m}>{m}</option>
+                ))}
+              </select>
+            </div>
+            <button
+              onClick={submit}
+              disabled={adding || !beatmapId}
+              className="inline-flex h-[34px] items-center gap-1.5 rounded-md bg-primary px-3 text-sm font-semibold text-primary-foreground disabled:opacity-50"
+            >
+              {adding ? <Loader2 className="h-4 w-4 animate-spin" /> : <Plus className="h-4 w-4" />} Adicionar
+            </button>
+          </div>
         </div>
-        <div>
-          <label className="text-[11px] text-muted-foreground">Mod</label>
-          <select
-            value={mod}
-            onChange={(e) => setMod(e.target.value)}
-            className="mt-0.5 w-28 rounded-md border border-input bg-background px-2.5 py-1.5 text-sm"
-          >
-            {MODS.map((m) => (
-              <option key={m} value={m}>{m}</option>
-            ))}
-          </select>
-        </div>
-        <button
-          onClick={submit}
-          disabled={adding || !beatmapId}
-          className="inline-flex items-center gap-1.5 rounded-md bg-primary px-3 py-1.5 text-sm font-semibold text-primary-foreground disabled:opacity-50"
-        >
-          {adding ? <Loader2 className="h-4 w-4 animate-spin" /> : <Plus className="h-4 w-4" />} Adicionar sugestão
-        </button>
-        <span className="ml-auto text-xs text-muted-foreground">{suggestions.length} sugestões</span>
+        <div className="mt-2 text-xs text-muted-foreground">{suggestions.length} sugestões</div>
       </div>
 
       <div className="overflow-x-auto rounded-xl border border-border bg-background">

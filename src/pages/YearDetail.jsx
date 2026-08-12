@@ -160,7 +160,7 @@ export default function YearDetail() {
           ) : players.length === 0 ? (
             <p className="mt-4 text-sm text-muted-foreground">Roster ainda não cadastrado para esta edição.</p>
           ) : (
-            <div className="mt-5 grid grid-cols-2 justify-items-center gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">
+            <div className="mt-5 grid grid-cols-2 gap-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">
               {players.map((p) => (
                 <RosterCard
                   key={p.id}

@@ -13,9 +13,9 @@ function RosterColumn({ title, players, shared, isAdmin, onRemove, counts }) {
           {players.length} {players.length === 1 ? "jogador" : "jogadores"}
         </span>
       </div>
-      <div className="grid grid-cols-2 justify-items-center gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">
+      <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">
         {players.map((p) => (
-          <div key={p.id} className="relative">
+          <div key={p.id} className="relative h-full">
             <RosterCard
               username={p.username}
               avatar_url={p.avatar_url}
@@ -172,9 +172,9 @@ export default function RosterBanner({
       ) : (
         players.length > 0 && (
           <div className="p-6 sm:p-10">
-            <div className="grid grid-cols-2 justify-items-center gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">
+            <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">
               {players.map((p) => (
-                <div key={p.id} className="relative">
+                <div key={p.id} className="relative h-full">
                   <RosterCard
                     username={p.username}
                     avatar_url={p.avatar_url}

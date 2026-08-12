@@ -1,6 +1,5 @@
 import BeatmapSearch from "./BeatmapSearch";
 import Assembly from "./Assembly";
-import BalancingGraphs from "./BalancingGraphs";
 
 // The Master Pool tab: a single horizontally-sliding surface revealing three
 // panels — beatmap search (left), assembly (middle), balancing (right).
@@ -40,9 +39,6 @@ export default function MasterPool({
             onClearSlot={onClearSlot}
             loadingSlot={loadingSlot}
           />
-        </section>
-        <section className="flex min-w-[280px] flex-1 snap-start flex-col rounded-xl border border-border bg-card/40 p-4">
-          <BalancingGraphs assembly={assembly} config={config} />
         </section>
       </div>
   );
