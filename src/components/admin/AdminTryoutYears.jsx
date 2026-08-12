@@ -70,7 +70,7 @@ function buildData(kind, fileTexts) {
         avg: p.maps ? Math.round(p.score / p.maps) : 0,
         maps: p.maps,
       }))
-      .sort((a, b) => b.score - a.score)
+      .sort((a, b) => b.avg - a.avg)
       .map((p, i) => ({ ...p, rank: i + 1 }));
     return { kind, pools, players };
   }

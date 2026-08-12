@@ -19,6 +19,7 @@ function MiniAvatar({ p }) {
 export default function ScoreLeaderboard({ data }) {
   const players = (data?.players || []).slice().sort((a, b) => (a.rank || 0) - (b.rank || 0));
   const isCustom = data?.kind === "custom";
+  const isAvg = data?.kind === "avg";
 
   return (
     <div className="overflow-hidden rounded-2xl border border-border bg-card/40 backdrop-blur">
@@ -30,6 +31,8 @@ export default function ScoreLeaderboard({ data }) {
               <th className="px-3 py-3 text-left font-semibold">Jogador</th>
               {isCustom ? (
                 <th className="px-3 py-3 text-right font-semibold">Pontos</th>
+              ) : isAvg ? (
+                <th className="px-3 py-3 text-right font-semibold">Média</th>
               ) : (
                 <>
                   <th className="px-3 py-3 text-right font-semibold">Score</th>
@@ -63,6 +66,10 @@ export default function ScoreLeaderboard({ data }) {
                     <td className="px-3 py-2.5 text-right font-mono text-sm font-bold tabular-nums text-primary">
                       {p.points != null ? p.points.toLocaleString("pt-BR") : "—"}
                     </td>
+                  ) : isAvg ? (
+                    <td className="px-3 py-2.5 text-right font-mono text-sm font-bold tabular-nums text-primary">
+                      {p.avg != null ? p.avg.toLocaleString("pt-BR") : "—"}
+                    </td>
                   ) : (
                     <>
                       <td className="px-3 py-2.5 text-right font-mono text-sm font-bold tabular-nums text-primary">
@@ -78,7 +85,7 @@ export default function ScoreLeaderboard({ data }) {
             })}
             {players.length === 0 && (
               <tr>
-                <td colSpan={isCustom ? 3 : 4} className="p-8 text-center text-muted-foreground">
+                <td colSpan={isCustom || isAvg ? 3 : 4} className="p-8 text-center text-muted-foreground">
                   Sem dados.
                 </td>
               </tr>

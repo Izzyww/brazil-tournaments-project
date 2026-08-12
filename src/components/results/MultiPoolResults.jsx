@@ -102,7 +102,7 @@ export default function MultiPoolResults({ data }) {
         ))}
       </div>
       {view === "classificacao" ? (
-        <ScoreLeaderboard data={{ kind: "score", players: shownPlayers }} />
+        <ScoreLeaderboard data={{ kind: "avg", players: shownPlayers }} />
       ) : (
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {shownMaps.map((m, i) => (
