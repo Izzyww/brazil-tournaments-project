@@ -1,10 +1,13 @@
 import { useEffect, useState } from "react";
-import { Plus, Trash2, Save, Check } from "lucide-react";
+import { Plus, Trash2, Save, Check, Rocket, Loader2 } from "lucide-react";
+import { Switch } from "@/components/ui/switch";
 import { DEFAULT_MODS } from "@/lib/poolDefaults";
 
 // The Config tab: define the skillsets for this pool, how many slot husks each
 // skillset gets in the assembly, which mods are enabled, and staff/playtesters.
-export default function ConfigSheet({ pool, config, onSave }) {
+// Also holds the pool-level settings: release status, website-tournament flag,
+// and pool deletion.
+export default function ConfigSheet({ pool, config, onSave, onToggleRelease, onToggleWebsite, onDelete, busy }) {
   const [draft, setDraft] = useState(config);
   const [saved, setSaved] = useState(false);
 
@@ -59,8 +62,40 @@ export default function ConfigSheet({ pool, config, onSave }) {
     setTimeout(() => setSaved(false), 1500);
   };
 
+  const released = pool.status === "released";
+  const isSite = pool.website_tournament !== false;
+
   return (
     <div className="space-y-4">
+      {/* Pool settings */}
+      <div className="rounded-xl border border-border bg-card/40 p-4">
+        <h3 className="mb-3 font-heading text-sm font-bold tracking-tight">Pool Settings</h3>
+        <div className="flex flex-wrap items-center gap-3">
+          <span className={"rounded-full px-2 py-0.5 text-[11px] font-semibold " + (released ? "bg-accent/15 text-accent" : "bg-secondary text-secondary-foreground")}>
+            {released ? "Liberado" : "Rascunho"}
+          </span>
+          <label htmlFor="ws" className="flex items-center gap-1.5 text-xs text-muted-foreground">
+            <Switch checked={isSite} onCheckedChange={onToggleWebsite} id="ws" /> Torneio do site
+          </label>
+          {!isSite && (
+            <span className="text-[11px] text-amber-600 dark:text-amber-400">Pool não-site — não pode ser liberado nem publicado.</span>
+          )}
+          <div className="ml-auto flex items-center gap-2">
+            <button
+              onClick={onToggleRelease}
+              disabled={!isSite && !released}
+              title={!isSite && !released ? "Pools não-site não podem ser liberados" : ""}
+              className={"inline-flex items-center gap-1.5 rounded-lg px-3 py-2 text-sm font-semibold disabled:opacity-50 " + (released ? "bg-accent/15 text-accent" : "bg-primary text-primary-foreground")}
+            >
+              {released ? <Check className="h-4 w-4" /> : <Rocket className="h-4 w-4" />} {released ? "Liberado" : "Liberar"}
+            </button>
+            <button onClick={onDelete} disabled={busy} className="inline-flex items-center gap-1.5 rounded-lg border border-destructive/40 px-3 py-2 text-sm font-medium text-destructive hover:bg-destructive/10 disabled:opacity-50">
+              {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Trash2 className="h-4 w-4" />} Apagar
+            </button>
+          </div>
+        </div>
+      </div>
+
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         {/* Skillsets + slot counts */}
         <div className="rounded-xl border border-border bg-card/40 p-4">
