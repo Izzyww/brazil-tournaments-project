@@ -69,7 +69,7 @@ export default function History() {
   return (
     <div className="min-h-screen bg-background text-foreground">
       <Navbar />
-      <main className="mx-auto max-w-7xl px-4 pb-20 pt-24 sm:px-6">
+      <main className="mx-auto max-w-7xl px-4 pb-14 pt-20 sm:px-6">
         <h1 className="font-body text-4xl font-extrabold tracking-tight sm:text-5xl">Histórico</h1>
         <p className="mt-2 max-w-2xl text-muted-foreground">
           Destaques e a linha do tempo das World Cups do Brasil.
@@ -79,7 +79,7 @@ export default function History() {
           <FeaturedYearCard edition={featured} players={featuredPlayers} />
         </div>
 
-        <section className="mt-16">
+        <section className="mt-12">
           <h2 className="font-body text-2xl font-extrabold tracking-tight sm:text-3xl">Hall de Melhores Momentos</h2>
           <p className="mt-2 text-muted-foreground">Reviva os melhores momentos do Brasil no palco mundial.</p>
           <div className="mt-6">
@@ -87,7 +87,7 @@ export default function History() {
           </div>
         </section>
 
-        <section className="mt-16">
+        <section className="mt-12">
           <h2 className="font-body text-2xl font-extrabold tracking-tight sm:text-3xl">Linha do Tempo</h2>
           <p className="mt-2 text-muted-foreground">Clique em um ano para ver o elenco, o standing e os vídeos de cada rodada.</p>
           <div className="mt-6">

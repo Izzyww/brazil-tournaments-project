@@ -91,7 +91,7 @@ export default function Rosters() {
   return (
     <div className="min-h-screen bg-background text-foreground">
       <Navbar />
-      <main className="mx-auto max-w-7xl px-4 py-16 sm:px-6">
+      <main className="mx-auto max-w-7xl px-4 py-12 sm:px-6">
         <h1 className="font-heading text-4xl font-extrabold tracking-tight sm:text-5xl">
           Roster History
         </h1>
@@ -100,9 +100,9 @@ export default function Rosters() {
         </p>
 
         {loading ? (
-          <p className="mt-12 text-muted-foreground">Carregando rosters…</p>
+          <p className="mt-10 text-muted-foreground">Carregando rosters…</p>
         ) : activeEdition ? (
-          <div className="mt-12">
+          <div className="mt-10">
             <RosterBanner
               label={activeEdition.label}
               players={playersFor(activeEdition)}
@@ -119,7 +119,7 @@ export default function Rosters() {
             />
           </div>
         ) : (
-          <div className="mt-12">
+          <div className="mt-10">
             <div className="mb-4 flex flex-wrap items-center gap-2">
               <span className="text-xs font-medium text-muted-foreground">Ordenar:</span>
               {SORTS.map((opt) => (

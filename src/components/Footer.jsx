@@ -26,8 +26,8 @@ function FooterCol({ title, links }) {
 export default function Footer() {
   return (
     <footer className="border-t border-border bg-background">
-      <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6">
-        <div className="flex flex-col items-start justify-between gap-8 md:flex-row">
+      <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6">
+        <div className="flex flex-col items-start justify-between gap-6 md:flex-row">
           <div className="max-w-xs">
             <Link to="/" className="font-heading text-lg font-extrabold">
               <span style={{ color: "#ff66aa" }}>osu!</span> world cup <span className="text-muted-foreground">—</span> <span className="text-primary">BRAZIL</span>
@@ -62,7 +62,7 @@ export default function Footer() {
             />
           </div>
         </div>
-        <div className="mt-10 border-t border-border pt-6 text-xs text-muted-foreground">
+        <div className="mt-8 border-t border-border pt-4 text-xs text-muted-foreground">
           © {new Date().getFullYear()} Brazil osu! World Cup. Portal feito por fãs. osu! é uma marca de ppy Pty Ltd.
         </div>
       </div>

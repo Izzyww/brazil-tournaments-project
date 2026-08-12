@@ -105,8 +105,8 @@ export default function Schedule() {
   return (
     <div className="min-h-screen flex flex-col">
       <Navbar />
-      <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-8 sm:px-6">
-        <div className="mb-6">
+      <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-6 sm:px-6">
+        <div className="mb-4">
           <h1 className="font-heading text-2xl font-extrabold tracking-tight sm:text-3xl">
             Agendamento de Lobbies
           </h1>
@@ -117,7 +117,7 @@ export default function Schedule() {
 
         {/* Player status */}
         {username && (
-          <div className="mb-6 flex flex-wrap items-center gap-3 rounded-2xl border border-border bg-card/60 p-4">
+          <div className="mb-4 flex flex-wrap items-center gap-3 rounded-2xl border border-border bg-card/60 p-4">
             <div className="flex items-center gap-2">
               <CalendarDays className="h-5 w-5 text-primary" />
               <span className="text-sm font-medium">{username}</span>
@@ -138,7 +138,7 @@ export default function Schedule() {
         )}
 
         {!username && (
-          <div className="mb-6 flex items-center gap-2 rounded-xl border border-border bg-secondary/40 p-3 text-sm text-muted-foreground">
+          <div className="mb-4 flex items-center gap-2 rounded-xl border border-border bg-secondary/40 p-3 text-sm text-muted-foreground">
             <AlertCircle className="h-4 w-4" /> Entre com osu! para se inscrever nos lobbies.
           </div>
         )}
