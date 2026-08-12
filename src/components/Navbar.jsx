@@ -33,7 +33,7 @@ export default function Navbar() {
           <span style={{ color: "#ff66aa" }}>osu!</span> world cup <span className="text-muted-foreground">—</span> <span className="text-primary">BRAZIL</span>
         </Link>
 
-        <nav className="hidden items-center gap-7 md:flex">
+        <nav className="hidden items-center gap-6 lg:flex">
           {links.map((l) => (
             <HoverLink
               key={l.label}
@@ -106,7 +106,7 @@ export default function Navbar() {
             </PopButton>
           )}
           <button
-            className="rounded-md p-2 text-muted-foreground md:hidden"
+            className="rounded-md p-2 text-muted-foreground lg:hidden"
             onClick={() => setOpen((o) => !o)}
             aria-label="Toggle menu"
           >
