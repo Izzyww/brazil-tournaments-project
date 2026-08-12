@@ -2,14 +2,16 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { base44 } from "@/api/base44Client";
 import { useOsuAuth } from "@/lib/osuAuth";
-import { Loader2, ShieldAlert, ArrowLeft, House, Newspaper, Users, Trophy } from "lucide-react";
+import { Loader2, ShieldAlert, ArrowLeft, House, Newspaper, Users, Trophy, LayoutList } from "lucide-react";
 import AdminHome from "@/components/admin/AdminHome";
 import AdminNews from "@/components/admin/AdminNews";
 import AdminRosters from "@/components/admin/AdminRosters";
 import AdminTryouts from "@/components/admin/AdminTryouts";
+import AdminMappool from "@/components/admin/AdminMappool";
 
 const TABS = [
   { id: "home", label: "Início", icon: House, group: "Geral" },
+  { id: "mappool", label: "Mappool", icon: LayoutList, group: "Conteúdo" },
   { id: "news", label: "Notícias", icon: Newspaper, group: "Conteúdo" },
   { id: "rosters", label: "Rosters", icon: Users, group: "Conteúdo" },
   { id: "tryouts", label: "Tryouts", icon: Trophy, group: "Conteúdo" },
@@ -17,6 +19,7 @@ const TABS = [
 
 const SUBTITLES = {
   home: "Gerencie as configurações gerais do site.",
+  mappool: "Monte os pools colando IDs do osu! — SR com mod calculada via API.",
   news: "Crie e edite publicações de notícias.",
   rosters: "Adicione e edite os rosters das edições da OWC.",
   tryouts: "Importe e gerencie os dados das tryouts.",
@@ -169,6 +172,7 @@ export default function Admin() {
 
           <div className="rounded-2xl border border-border bg-card/60 p-6 backdrop-blur sm:p-8">
             {tab === "home" && <AdminHome api={api} />}
+            {tab === "mappool" && <AdminMappool />}
             {tab === "news" && <AdminNews api={api} />}
             {tab === "rosters" && <AdminRosters api={api} />}
             {tab === "tryouts" && <AdminTryouts api={api} />}
