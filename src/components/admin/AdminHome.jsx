@@ -1,17 +1,23 @@
 import { useEffect, useState } from "react";
 import { Switch } from "@/components/ui/switch";
-import { Loader2, Lock, Unlock } from "lucide-react";
+import { Loader2, Lock, Unlock, Wrench, Hammer } from "lucide-react";
+import { useSiteSettings } from "@/lib/siteSettings";
 
 export default function AdminHome({ api }) {
+  const { refresh } = useSiteSettings();
   const [closed, setClosed] = useState(null);
+  const [maintenance, setMaintenance] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [savingMaint, setSavingMaint] = useState(false);
 
   const load = async () => {
     try {
       const r = await api("getSettings");
       setClosed(!!r.data?.settings?.tryouts_closed);
+      setMaintenance(!!r.data?.settings?.maintenance);
     } catch {
       setClosed(false);
+      setMaintenance(false);
     }
   };
 
@@ -26,10 +32,26 @@ export default function AdminHome({ api }) {
     setClosed(next);
     try {
       await api("setSettings", { tryouts_closed: next });
+      refresh();
     } catch {
       setClosed(prev);
     } finally {
       setSaving(false);
+    }
+  };
+
+  const toggleMaintenance = async () => {
+    const next = !maintenance;
+    const prev = maintenance;
+    setSavingMaint(true);
+    setMaintenance(next);
+    try {
+      await api("setSettings", { maintenance: next });
+      refresh();
+    } catch {
+      setMaintenance(prev);
+    } finally {
+      setSavingMaint(false);
     }
   };
 
@@ -69,6 +91,33 @@ export default function AdminHome({ api }) {
         </div>
         <div className="mt-4 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
           {closed ? "Fechado" : "Aberto"}
+        </div>
+      </div>
+
+      <div className="rounded-2xl border border-border bg-card/60 p-6 backdrop-blur">
+        <div className="flex items-start justify-between gap-4">
+          <div>
+            <div className="flex items-center gap-2">
+              {maintenance ? (
+                <Hammer className="h-5 w-5 text-primary" />
+              ) : (
+                <Wrench className="h-5 w-5 text-accent" />
+              )}
+              <h2 className="font-heading text-lg font-extrabold tracking-tight">Modo de manutenção</h2>
+            </div>
+            <p className="mt-2 text-sm text-muted-foreground">
+              {maintenance
+                ? "O site público está em manutenção. Apenas o cabeçalho aparece e os links ficam desativados; admins ainda acessam /admin."
+                : "Site no ar normalmente. Ative para esconder todas as páginas públicas com um aviso de manutenção."}
+            </p>
+          </div>
+          <div className="flex items-center gap-2">
+            {savingMaint && <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />}
+            <Switch checked={maintenance} onCheckedChange={toggleMaintenance} disabled={savingMaint} />
+          </div>
+        </div>
+        <div className="mt-4 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+          {maintenance ? "Em manutenção" : "Ativo"}
         </div>
       </div>
     </div>

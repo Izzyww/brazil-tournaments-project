@@ -6,6 +6,11 @@
       "type": "boolean",
       "default": false,
       "description": "Whether tryout registration is closed for the public site"
+    },
+    "maintenance": {
+      "type": "boolean",
+      "default": false,
+      "description": "When on, the public site shows a maintenance screen (header only, nav disabled). Admins can still reach /admin."
     }
   },
   "required": []

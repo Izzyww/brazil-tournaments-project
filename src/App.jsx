@@ -1,13 +1,15 @@
 import { Toaster } from "@/components/ui/toaster"
 import { QueryClientProvider } from '@tanstack/react-query'
 import { queryClientInstance } from '@/lib/query-client'
-import { BrowserRouter as Router, Route, Routes } from 'react-router-dom';
+import { BrowserRouter as Router, Route, Routes, useLocation } from 'react-router-dom';
 import PageNotFound from './lib/PageNotFound';
 import { AuthProvider, useAuth } from '@/lib/AuthContext';
 import UserNotRegisteredError from '@/components/UserNotRegisteredError';
 import ScrollToTop from './components/ScrollToTop';
-import { OsuAuthProvider } from '@/lib/osuAuth';
-import { SiteSettingsProvider } from '@/lib/siteSettings';
+import { OsuAuthProvider, useOsuAuth } from '@/lib/osuAuth';
+import { SiteSettingsProvider, useSiteSettings } from '@/lib/siteSettings';
+import Navbar from '@/components/Navbar';
+import { LoginGate, NotBrazilianGate, MaintenanceScreen } from '@/components/AccessGates';
 import Home from '@/pages/Home';
 import Signup from '@/pages/Signup';
 import Rosters from '@/pages/Rosters';
@@ -21,6 +23,9 @@ import Schedule from '@/pages/Schedule';
 
 const AuthenticatedApp = () => {
   const { isLoadingAuth, isLoadingPublicSettings, authError, navigateToLogin } = useAuth();
+  const { session, logout } = useOsuAuth();
+  const { maintenance } = useSiteSettings();
+  const location = useLocation();
 
   // Show loading spinner while checking app public settings or auth
   if (isLoadingPublicSettings || isLoadingAuth) {
@@ -39,6 +44,33 @@ const AuthenticatedApp = () => {
       // Redirect to login automatically
       navigateToLogin();
       return null;
+    }
+  }
+
+  // The osu! OAuth callback lands on /signup?code=... — let the Signup page
+  // process it (set the session) before any gate kicks in, otherwise login
+  // could never complete.
+  const isOsuCallback = location.pathname === '/signup' && new URLSearchParams(window.location.search).has('code');
+
+  if (!isOsuCallback) {
+    // Maintenance takes precedence — the public site is down. Admins can still
+    // reach /admin (their own console); every other page is hidden.
+    const adminOnAdmin = session?.isAdmin && location.pathname.startsWith('/admin');
+    if (maintenance && !adminOnAdmin) {
+      return (
+        <div className="min-h-screen">
+          <Navbar />
+          <MaintenanceScreen />
+        </div>
+      );
+    }
+
+    // Require an osu! login to view the site...
+    if (!session) return <LoginGate />;
+
+    // ...and a Brazilian flag on the osu! profile (admins bypass).
+    if (!session.isAdmin && session.country_code !== 'BR') {
+      return <NotBrazilianGate session={session} onLogout={logout} />;
     }
   }
 

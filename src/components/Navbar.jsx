@@ -19,7 +19,7 @@ const links = [
 
 export default function Navbar() {
   const { session, beginOsu, logout } = useOsuAuth();
-  const { tryoutsClosed } = useSiteSettings();
+  const { tryoutsClosed, maintenance } = useSiteSettings();
   const [open, setOpen] = useState(false);
 
   const login = () =>
@@ -35,16 +35,22 @@ export default function Navbar() {
         </Link>
 
         <nav className="hidden items-center gap-6 lg:flex">
-          {links.map((l) => (
-            <HoverLink
-              key={l.label}
-              to={l.to}
-              href={l.href}
-              className="text-sm font-medium text-muted-foreground transition-colors hover:text-foreground"
-            >
-              {l.label}
-            </HoverLink>
-          ))}
+          {links.map((l) =>
+            maintenance ? (
+              <span key={l.label} className="cursor-default text-sm font-medium text-muted-foreground/40">
+                {l.label}
+              </span>
+            ) : (
+              <HoverLink
+                key={l.label}
+                to={l.to}
+                href={l.href}
+                className="text-sm font-medium text-muted-foreground transition-colors hover:text-foreground"
+              >
+                {l.label}
+              </HoverLink>
+            )
+          )}
         </nav>
 
         <div className="flex items-center gap-2">
@@ -101,7 +107,7 @@ export default function Navbar() {
               <LogIn className="h-4 w-4" /> Entrar
             </button>
           )}
-          {tryoutsClosed || session?.alreadyRegistered ? null : (
+          {maintenance || tryoutsClosed || session?.alreadyRegistered ? null : (
             <PopButton to="/signup" variant="default" size="sm" className="hidden lg:inline-flex">
               Registrar
             </PopButton>
@@ -139,16 +145,22 @@ export default function Navbar() {
                 </div>
               </div>
             )}
-            {links.map((l) => (
-              <Link
-                key={l.label}
-                to={l.to}
-                onClick={() => setOpen(false)}
-                className="rounded-md px-3 py-2.5 text-sm font-medium text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground"
-              >
-                {l.label}
-              </Link>
-            ))}
+            {links.map((l) =>
+              maintenance ? (
+                <span key={l.label} className="cursor-default rounded-md px-3 py-2.5 text-sm font-medium text-muted-foreground/40">
+                  {l.label}
+                </span>
+              ) : (
+                <Link
+                  key={l.label}
+                  to={l.to}
+                  onClick={() => setOpen(false)}
+                  className="rounded-md px-3 py-2.5 text-sm font-medium text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground"
+                >
+                  {l.label}
+                </Link>
+              )
+            )}
             {session?.isAdmin && (
               <Link
                 to="/admin"
@@ -189,7 +201,7 @@ export default function Navbar() {
                 <LogIn className="h-4 w-4" /> Entrar com osu!
               </button>
             )}
-            {tryoutsClosed || session?.alreadyRegistered ? null : (
+            {maintenance || tryoutsClosed || session?.alreadyRegistered ? null : (
               <PopButton to="/signup" onClick={() => setOpen(false)} className="mt-3 w-full">
                 Registrar para as Tryouts
               </PopButton>
