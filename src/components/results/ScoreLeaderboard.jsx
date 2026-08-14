@@ -1,4 +1,5 @@
 import { Image } from "@/components/ui/image";
+import { Info } from "lucide-react";
 import { profileUrl, avatarUrl } from "@/lib/tryouts2025";
 
 function MiniAvatar({ p }) {
@@ -16,7 +17,7 @@ function MiniAvatar({ p }) {
   );
 }
 
-export default function ScoreLeaderboard({ data }) {
+export default function ScoreLeaderboard({ data, partialInfo }) {
   const isCustom = data?.kind === "custom";
   const isAvg = data?.kind === "avg";
   // For qualifiers (avg) the stored rank may be stale; rank live by média so
@@ -52,10 +53,13 @@ export default function ScoreLeaderboard({ data }) {
             {players.map((p, i) => {
               const url = profileUrl(p.osu_id);
               const Tag = url ? "a" : "div";
+              const partial = partialInfo?.[p.name];
               return (
                 <tr
                   key={i}
-                  className={`border-b border-border/50 transition-colors hover:bg-secondary/20 ${p.rank === 1 || i === 0 ? "bg-primary/5" : ""}`}
+                  className={`border-b border-border/50 transition-colors hover:bg-secondary/20 ${
+                    p.rank === 1 || i === 0 ? "bg-primary/5" : ""
+                  } ${partial ? "opacity-50 saturate-50" : ""}`}
                 >
                   <td className="px-3 py-2.5 font-mono text-xs text-muted-foreground">{isAvg ? i + 1 : p.rank || i + 1}</td>
                   <td className="px-3 py-2.5">
@@ -67,6 +71,14 @@ export default function ScoreLeaderboard({ data }) {
                       >
                         {p.name}
                       </Tag>
+                      {partial && (
+                        <span
+                          title={`Jogou apenas ${partial.played} de ${partial.total} pools — classificação parcial.`}
+                          className="inline-flex items-center text-muted-foreground/70"
+                        >
+                          <Info className="h-3.5 w-3.5" />
+                        </span>
+                      )}
                     </div>
                   </td>
                   {isCustom ? (

@@ -46,6 +46,23 @@ export default function MultiPoolResults({ data }) {
   const [view, setView] = useState("classificacao");
   const [active, setActive] = useState("all");
 
+  // Detect players who didn't play every pool (e.g. only played the easy OR
+  // the hard pool, not both). Built from per-pool roster membership so it
+  // works for any number of pools.
+  const totalPools = pools.length;
+  const membership = {};
+  pools.forEach((p, i) => {
+    (p.players || []).forEach((pl) => {
+      if (!pl.name) return;
+      (membership[pl.name] ||= {})[i] = true;
+    });
+  });
+  const partialInfo = {};
+  for (const [name, idxs] of Object.entries(membership)) {
+    const played = Object.keys(idxs).length;
+    if (totalPools >= 2 && played < totalPools) partialInfo[name] = { played, total: totalPools };
+  }
+
   if (!pools.length) {
     return (
       <div className="rounded-2xl border border-dashed border-border p-8 text-center text-sm text-muted-foreground">
@@ -102,7 +119,7 @@ export default function MultiPoolResults({ data }) {
         ))}
       </div>
       {view === "classificacao" ? (
-        <ScoreLeaderboard data={{ kind: "avg", players: shownPlayers }} />
+        <ScoreLeaderboard data={{ kind: "avg", players: shownPlayers }} partialInfo={partialInfo} />
       ) : (
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {shownMaps.map((m, i) => (
