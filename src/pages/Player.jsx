@@ -27,6 +27,7 @@ export default function Player() {
   const { progress, badges, loading: loadingDans } = useDanProgress(user?.id);
 
   const editable = !!session?.osu_user_id && String(session.osu_user_id) === String(osuUserId);
+  const fallbackName = /^\d+$/.test(osuUserId || "") ? "Jogador" : decodeURIComponent(osuUserId || "");
 
   useEffect(() => {
     setUser(null);
@@ -101,45 +102,42 @@ export default function Player() {
           ))}
         </div>
 
+        <div className="mt-6">
+          <PlayerBanner user={user} fallbackName={fallbackName} />
+        </div>
+
         {error ? (
-          <div className="mt-12 flex flex-col items-center gap-3 text-center">
+          <div className="mt-6 flex flex-col items-center gap-3 text-center">
             <AlertCircle className="h-8 w-8 text-destructive" />
             <p className="text-sm text-muted-foreground">{error}</p>
           </div>
         ) : !user ? (
-          <div className="flex justify-center py-20">
+          <div className="flex justify-center py-12">
             <Loader2 className="h-6 w-6 animate-spin text-primary" />
           </div>
-        ) : (
-          <>
-            <div className="mt-6">
-              <PlayerBanner user={user} />
+        ) : tab === "info" ? (
+          <div className="mt-4 space-y-4">
+            <div className="grid gap-4 lg:grid-cols-2">
+              <PlayerRankStats user={user} />
+              <PlayerBio
+                user={user}
+                playstyle={playstyle}
+                hasProfile={hasProfile}
+                editable={editable}
+                saving={savingStyle}
+                onPlaystyleChange={changePlaystyle}
+              />
             </div>
-            {tab === "info" ? (
-              <div className="mt-4 space-y-4">
-                <div className="grid gap-4 lg:grid-cols-2">
-                  <PlayerRankStats user={user} />
-                  <PlayerBio
-                    user={user}
-                    playstyle={playstyle}
-                    hasProfile={hasProfile}
-                    editable={editable}
-                    saving={savingStyle}
-                    onPlaystyleChange={changePlaystyle}
-                  />
-                </div>
-                <PlayerBottomStats user={user} badges={badges} />
-              </div>
-            ) : (
-              <div className="mt-4">
-                <h2 className="font-heading text-lg font-bold tracking-tight">Progresso nos Dans</h2>
-                <p className="text-sm text-muted-foreground">Dans completados e score por skillset.</p>
-                <div className="mt-4">
-                  <PlayerDanProgress progress={progress} loading={loadingDans} />
-                </div>
-              </div>
-            )}
-          </>
+            <PlayerBottomStats user={user} badges={badges} />
+          </div>
+        ) : (
+          <div className="mt-4">
+            <h2 className="font-heading text-lg font-bold tracking-tight">Progresso nos Dans</h2>
+            <p className="text-sm text-muted-foreground">Dans completados e score por skillset.</p>
+            <div className="mt-4">
+              <PlayerDanProgress progress={progress} loading={loadingDans} />
+            </div>
+          </div>
         )}
       </main>
       <Footer />

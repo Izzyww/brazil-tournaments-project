@@ -1,4 +1,4 @@
-// osu! API proxy for the mappool manager: fetch a beatmap (with mod-adjusted SR
+// osu! API proxy for the mappool manager + public profile lookups: fetch a beatmap (with mod-adjusted SR
 // via the attributes endpoint) and fetch a multiplayer match (lobby) with scores.
 // Admin-only — verified by the caller's osu! access token (the app has no Base44
 // users; admin is the osu! account in ADMIN_OSU_IDS).
