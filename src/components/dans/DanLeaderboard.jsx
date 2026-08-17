@@ -20,6 +20,7 @@ export default function DanLeaderboard({ maps, scores }) {
   const rows = useMemo(() => {
     const byUser = new Map();
     for (const s of scores) {
+      if (s.enabled === false) continue;
       const key = String(s.osu_user_id);
       if (!byUser.has(key)) {
         byUser.set(key, {

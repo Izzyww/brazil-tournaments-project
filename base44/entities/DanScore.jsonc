@@ -47,6 +47,11 @@
     "max_combo": {
       "type": "integer",
       "description": "Optional max combo achieved"
+    },
+    "enabled": {
+      "type": "boolean",
+      "default": true,
+      "description": "Admin can disable a score to exclude it from the leaderboard."
     }
   },
   "required": [

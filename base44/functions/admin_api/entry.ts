@@ -118,6 +118,7 @@ export default async function (req) {
       createPool: "pooler", updatePool: "pooler", deletePool: "pooler",
       createPoolMap: "pooler", updatePoolMap: "pooler", deletePoolMap: "pooler",
       listDans: "pooler", createDan: "pooler", updateDan: "pooler", deleteDan: "pooler",
+      updateDanScore: "admin", deleteDanScore: "admin",
       createLobby: "ref", updateLobby: "ref", deleteLobby: "ref",
       createSchedule: "ref", updateSchedule: "ref", deleteSchedule: "ref", createScheduleFull: "ref",
       listStaff: "admin", addStaff: "admin", updateStaff: "admin", removeStaff: "admin",
@@ -575,6 +576,26 @@ export default async function (req) {
     if (action === "deleteDan") {
       if (!body.id) return Response.json({ error: "id required" }, { status: 400 });
       await svc.entities.Dan.delete(body.id);
+      return Response.json({ ok: true });
+    }
+
+    // ---- Dan score moderation (admin only) ----
+    // DanScore RLS lets only the owner update/delete; admins audit and
+    // disable suspicious submissions (or remove them) via these service-role
+    // actions, keeping the leaderboard admin-managed.
+    if (action === "updateDanScore") {
+      if (!body.id) return Response.json({ error: "id required" }, { status: 400 });
+      const data: any = {};
+      if (body.data?.enabled !== undefined) data.enabled = !!body.data.enabled;
+      if (body.data?.score !== undefined) data.score = Number(body.data.score);
+      if (body.data?.accuracy !== undefined) data.accuracy = body.data.accuracy === null ? null : Number(body.data.accuracy);
+      if (body.data?.fc !== undefined) data.fc = !!body.data.fc;
+      const row = await svc.entities.DanScore.update(body.id, data);
+      return Response.json({ ok: true, row });
+    }
+    if (action === "deleteDanScore") {
+      if (!body.id) return Response.json({ error: "id required" }, { status: 400 });
+      await svc.entities.DanScore.delete(body.id);
       return Response.json({ ok: true });
     }
 
