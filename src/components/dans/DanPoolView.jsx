@@ -1,8 +1,11 @@
-import { useEffect, useState } from "react";
-import { Loader2, Trophy } from "lucide-react";
+import { useEffect, useState, useCallback } from "react";
+import { Loader2 } from "lucide-react";
 import { base44 } from "@/api/base44Client";
+import { useOsuAuth } from "@/lib/osuAuth";
 import { getPoolConfig } from "@/lib/poolDefaults";
 import DanMapList from "./DanMapList";
+import DanScoreSubmit from "./DanScoreSubmit";
+import DanLeaderboard from "./DanLeaderboard";
 
 function bySlot(config) {
   const order = (config?.skillsets || []).reduce((acc, s, i) => {
@@ -20,43 +23,68 @@ function bySlot(config) {
 }
 
 // The inner view for a selected Dan: skillset tabs (one per dan pool), each
-// showing that pool's assembled maps with their completion gates.
+// showing that pool's assembled maps, a per-map score submission form, and a
+// leaderboard aggregating all submissions for the pool.
 export default function DanPoolView({ dan, pools }) {
+  const { session } = useOsuAuth();
   const [activePoolId, setActivePoolId] = useState(null);
   const [maps, setMaps] = useState([]);
+  const [scores, setScores] = useState([]);
   const [loading, setLoading] = useState(false);
 
-  // Sort pools by skillset order then pool_number; default to first.
   useEffect(() => {
     if (!pools.length) {
       setActivePoolId(null);
       return;
     }
-    if (!pools.find((p) => p.id === activePoolId)) {
-      setActivePoolId(pools[0].id);
-    }
+    if (!pools.find((p) => p.id === activePoolId)) setActivePoolId(pools[0].id);
   }, [pools, activePoolId]);
+
+  const loadScores = useCallback(async () => {
+    if (!activePoolId) {
+      setScores([]);
+      return;
+    }
+    try {
+      const res = await base44.entities.DanScore.filter({ mappool_id: activePoolId }, "-score", 500);
+      setScores(Array.isArray(res) ? res : res?.items || []);
+    } catch {
+      setScores([]);
+    }
+  }, [activePoolId]);
 
   useEffect(() => {
     if (!activePoolId) {
       setMaps([]);
+      setScores([]);
       return;
     }
     setLoading(true);
-    base44.entities.PoolMap
-      .filter({ mappool_id: activePoolId }, "order", 300)
-      .then((res) => setMaps(Array.isArray(res) ? res : res?.items || []))
-      .catch(() => setMaps([]))
+    Promise.all([
+      base44.entities.PoolMap
+        .filter({ mappool_id: activePoolId }, "order", 300)
+        .then((res) => (Array.isArray(res) ? res : res?.items || []))
+        .catch(() => []),
+      loadScores(),
+    ])
+      .then(([m]) => setMaps(m))
       .finally(() => setLoading(false));
-  }, [activePoolId]);
+  }, [activePoolId, loadScores]);
 
   const activePool = pools.find((p) => p.id === activePoolId);
   const config = activePool ? getPoolConfig(activePool) : null;
   const assembly = maps.filter((m) => m.slot).sort(bySlot(config));
 
+  // Current user's existing submissions, indexed by pool_map_id.
+  const myScores = {};
+  if (session?.osu_user_id) {
+    for (const s of scores) {
+      if (String(s.osu_user_id) === String(session.osu_user_id)) myScores[s.pool_map_id] = s;
+    }
+  }
+
   return (
     <div className="space-y-5">
-      {/* Skillset tabs */}
       {pools.length > 1 && (
         <div className="flex flex-wrap gap-2">
           {pools.map((p) => {
@@ -85,19 +113,14 @@ export default function DanPoolView({ dan, pools }) {
           <Loader2 className="h-6 w-6 animate-spin text-primary" />
         </div>
       ) : (
-        <DanMapList maps={assembly} />
+        <>
+          <DanMapList maps={assembly} />
+          {session?.osu_user_id && assembly.length > 0 && (
+            <DanScoreSubmit dan={dan} pool={activePool} maps={assembly} myScores={myScores} onSaved={loadScores} />
+          )}
+          <DanLeaderboard maps={assembly} scores={scores} />
+        </>
       )}
-
-      {/* Leaderboard placeholder — populated once score submission lands */}
-      <div className="rounded-xl border border-dashed border-border bg-card/40 px-6 py-10 text-center">
-        <div className="mx-auto mb-3 flex h-10 w-10 items-center justify-center rounded-full bg-secondary">
-          <Trophy className="h-5 w-5 text-primary" />
-        </div>
-        <h3 className="font-heading text-lg font-bold">Leaderboard em breve</h3>
-        <p className="mx-auto mt-1 max-w-md text-sm text-muted-foreground">
-          A submissão de scores e o ranking de quem completou o Dan #{dan?.number} chegam em seguida.
-        </p>
-      </div>
     </div>
   );
 }

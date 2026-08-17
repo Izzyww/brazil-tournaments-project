@@ -1,0 +1,69 @@
+{
+  "name": "DanScore",
+  "type": "object",
+  "properties": {
+    "dan_id": {
+      "type": "string",
+      "description": "Dan id this score belongs to"
+    },
+    "mappool_id": {
+      "type": "string",
+      "description": "Pool id this score belongs to"
+    },
+    "pool_map_id": {
+      "type": "string",
+      "description": "PoolMap id this score is for"
+    },
+    "beatmap_id": {
+      "type": "string",
+      "description": "osu! beatmap id (denormalized for display)"
+    },
+    "osu_user_id": {
+      "type": "string",
+      "description": "osu! user id of the scorer (denormalized)"
+    },
+    "username": {
+      "type": "string",
+      "description": "osu! username (denormalized, cached at submit time)"
+    },
+    "avatar_url": {
+      "type": "string",
+      "format": "uri",
+      "description": "osu! avatar URL (denormalized, cached)"
+    },
+    "score": {
+      "type": "integer",
+      "description": "Raw osu! score"
+    },
+    "accuracy": {
+      "type": "number",
+      "description": "Accuracy percentage, e.g. 98.5"
+    },
+    "fc": {
+      "type": "boolean",
+      "default": false,
+      "description": "Whether the play was a full combo"
+    },
+    "max_combo": {
+      "type": "integer",
+      "description": "Optional max combo achieved"
+    }
+  },
+  "required": [
+    "dan_id",
+    "mappool_id",
+    "pool_map_id",
+    "osu_user_id",
+    "score"
+  ],
+  "rls": {
+    "read": {},
+    "create": {},
+    "update": {
+      "created_by_id": "{{user.id}}"
+    },
+    "delete": {
+      "created_by_id": "{{user.id}}"
+    }
+  }
+}
