@@ -72,11 +72,23 @@ export default function AdminMappool({ api }) {
         data.dan_mode = true;
         data.dan_id = newPool.dan_id || "";
         data.dan_skillset = newPool.dan_skillset || "";
+        data.website_tournament = true;
+        data.visible = false;
         const dan = dans.find((dd) => dd.id === newPool.dan_id);
         if (dan) {
           data.tournament = `Dan #${dan.number}`;
-          if (!newPool.name) data.name = `Dan #${dan.number} — ${newPool.dan_skillset || "Skillset"}`;
+          data.name = `Dan #${dan.number} — ${newPool.dan_skillset || "Skillset"}`;
         }
+        // Dan pools cover a single skillset — seed the config with only that
+        // one so the Config tab doesn't show the full default skillset list.
+        const ss = DEFAULT_SKILLSETS.find((s) => s.id === newPool.dan_skillset) || { id: newPool.dan_skillset, name: newPool.dan_skillset, description: "" };
+        data.config = {
+          skillsets: [ss],
+          slot_counts: { [ss.id]: 4 },
+          enabled_mods: ["NM", "HD", "HR", "DT"],
+          staff: [],
+          playtesters: [],
+        };
       }
       const created = (await api("createPool", { data })).row;
       setShowNew(false);
@@ -130,22 +142,22 @@ export default function AdminMappool({ api }) {
         <div className="flex flex-wrap items-end gap-3 rounded-xl border border-dashed border-border bg-secondary/30 p-4">
           <div>
             <label className="text-[11px] text-muted-foreground">Nome</label>
-            <input value={newPool.name} onChange={(e) => setNewPool((p) => ({ ...p, name: e.target.value }))} placeholder="Tryouts 2026 — Pool 1" className="mt-0.5 w-56 rounded-md border border-input bg-background px-3 py-2 text-sm" />
+            <input value={newPool.name} disabled={newPool.dan_mode} onChange={(e) => setNewPool((p) => ({ ...p, name: e.target.value }))} placeholder="Tryouts 2026 — Pool 1" className="mt-0.5 w-56 rounded-md border border-input bg-background px-3 py-2 text-sm disabled:cursor-not-allowed disabled:opacity-50" />
           </div>
           <div>
             <label className="text-[11px] text-muted-foreground">Torneio</label>
-            <input value={newPool.tournament} onChange={(e) => setNewPool((p) => ({ ...p, tournament: e.target.value }))} className="mt-0.5 w-40 rounded-md border border-input bg-background px-3 py-2 text-sm" />
+            <input value={newPool.tournament} disabled={newPool.dan_mode} onChange={(e) => setNewPool((p) => ({ ...p, tournament: e.target.value }))} className="mt-0.5 w-40 rounded-md border border-input bg-background px-3 py-2 text-sm disabled:cursor-not-allowed disabled:opacity-50" />
           </div>
           <div>
             <label className="text-[11px] text-muted-foreground">Pool #</label>
-            <input type="number" min="1" value={newPool.pool_number} onChange={(e) => setNewPool((p) => ({ ...p, pool_number: e.target.value }))} className="mt-0.5 w-20 rounded-md border border-input bg-background px-3 py-2 text-sm" />
+            <input type="number" min="1" value={newPool.pool_number} disabled={newPool.dan_mode} onChange={(e) => setNewPool((p) => ({ ...p, pool_number: e.target.value }))} className="mt-0.5 w-20 rounded-md border border-input bg-background px-3 py-2 text-sm disabled:cursor-not-allowed disabled:opacity-50" />
           </div>
-          <label className="flex items-center gap-2 text-xs font-medium text-muted-foreground">
-            <Switch checked={newPool.website_tournament} onCheckedChange={(v) => setNewPool((p) => ({ ...p, website_tournament: v }))} />
+          <label className={`flex items-center gap-2 text-xs font-medium text-muted-foreground ${newPool.dan_mode ? "opacity-50" : ""}`}>
+            <Switch checked={newPool.website_tournament} onCheckedChange={(v) => setNewPool((p) => ({ ...p, website_tournament: v }))} disabled={newPool.dan_mode} />
             Torneio do site
           </label>
           <label className="flex items-center gap-2 text-xs font-medium text-muted-foreground">
-            <Switch checked={newPool.dan_mode} onCheckedChange={(v) => setNewPool((p) => ({ ...p, dan_mode: v }))} />
+            <Switch checked={newPool.dan_mode} onCheckedChange={(v) => setNewPool((p) => ({ ...p, dan_mode: v, website_tournament: v ? true : p.website_tournament }))} />
             Modo dan
           </label>
           {newPool.dan_mode && (

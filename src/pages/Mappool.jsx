@@ -34,7 +34,7 @@ export default function Mappool() {
       .then((res) => {
         const all = Array.isArray(res) ? res : res?.items || [];
         const visible = all
-          .filter((p) => p.status === "released" && p.visible === true)
+          .filter((p) => p.status === "released" && p.visible === true && !p.dan_mode)
           .sort((a, b) => (a.pool_number || 0) - (b.pool_number || 0) || (a.order || 0) - (b.order || 0));
         setPools(visible);
         if (visible.length) setActiveId(visible[0].id);

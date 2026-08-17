@@ -74,14 +74,18 @@ export default function ConfigSheet({ pool, config, onSave, onToggleRelease, onT
           <span className={"rounded-full px-2 py-0.5 text-[11px] font-semibold " + (released ? "bg-accent/15 text-accent" : "bg-secondary text-secondary-foreground")}>
             {released ? "Liberado" : "Rascunho"}
           </span>
-          <label htmlFor="ws" className="flex items-center gap-1.5 text-xs text-muted-foreground">
-            <Switch checked={isSite} onCheckedChange={onToggleWebsite} id="ws" /> Torneio do site
-          </label>
-          <label htmlFor="vis" className="flex items-center gap-1.5 text-xs text-muted-foreground">
-            <Switch checked={pool.visible === true} onCheckedChange={onToggleVisible} id="vis" /> Visível publicamente
-          </label>
-          {!isSite && (
-            <span className="text-[11px] text-amber-600 dark:text-amber-400">Pool não-site — não pode ser liberado nem publicado.</span>
+          {!pool.dan_mode && (
+            <>
+              <label htmlFor="ws" className="flex items-center gap-1.5 text-xs text-muted-foreground">
+                <Switch checked={isSite} onCheckedChange={onToggleWebsite} id="ws" /> Torneio do site
+              </label>
+              <label htmlFor="vis" className="flex items-center gap-1.5 text-xs text-muted-foreground">
+                <Switch checked={pool.visible === true} onCheckedChange={onToggleVisible} id="vis" /> Visível publicamente
+              </label>
+              {!isSite && (
+                <span className="text-[11px] text-amber-600 dark:text-amber-400">Pool não-site — não pode ser liberado nem publicado.</span>
+              )}
+            </>
           )}
           <div className="ml-auto flex items-center gap-2">
             {!released && !canRelease && (
@@ -109,9 +113,11 @@ export default function ConfigSheet({ pool, config, onSave, onToggleRelease, onT
         <div className="rounded-xl border border-border bg-card/40 p-4">
           <div className="mb-3 flex items-center justify-between">
             <h3 className="font-heading text-sm font-bold tracking-tight">Skillset Pooling</h3>
-            <button onClick={addSkillset} className="inline-flex items-center gap-1 rounded-md border border-border px-2 py-1 text-[11px] font-medium hover:bg-secondary">
-              <Plus className="h-3 w-3" /> Skillset
-            </button>
+            {!pool.dan_mode && (
+              <button onClick={addSkillset} className="inline-flex items-center gap-1 rounded-md border border-border px-2 py-1 text-[11px] font-medium hover:bg-secondary">
+                <Plus className="h-3 w-3" /> Skillset
+              </button>
+            )}
           </div>
           <div className="space-y-2">
             {draft.skillsets.map((s, idx) => (
@@ -120,19 +126,22 @@ export default function ConfigSheet({ pool, config, onSave, onToggleRelease, onT
                   value={s.id}
                   onChange={(e) => updateSkillset(idx, "id", e.target.value.toUpperCase())}
                   placeholder="ID"
-                  className="rounded border border-input bg-background px-1.5 py-1 font-mono text-[11px]"
+                  disabled={pool.dan_mode}
+                  className="rounded border border-input bg-background px-1.5 py-1 font-mono text-[11px] disabled:opacity-60"
                 />
                 <input
                   value={s.name}
                   onChange={(e) => updateSkillset(idx, "name", e.target.value)}
                   placeholder="Nome"
-                  className="rounded border border-input bg-background px-1.5 py-1 text-[11px]"
+                  disabled={pool.dan_mode}
+                  className="rounded border border-input bg-background px-1.5 py-1 text-[11px] disabled:opacity-60"
                 />
                 <input
                   value={s.description}
                   onChange={(e) => updateSkillset(idx, "description", e.target.value)}
                   placeholder="Descrição"
-                  className="rounded border border-input bg-background px-1.5 py-1 text-[11px]"
+                  disabled={pool.dan_mode}
+                  className="rounded border border-input bg-background px-1.5 py-1 text-[11px] disabled:opacity-60"
                 />
                 <input
                   type="number"
@@ -143,9 +152,11 @@ export default function ConfigSheet({ pool, config, onSave, onToggleRelease, onT
                   title="Quantos slots dessa skillset no master pool"
                   className="rounded border border-input bg-background px-1.5 py-1 text-right font-mono text-[11px]"
                 />
-                <button onClick={() => removeSkillset(idx)} className="rounded p-1 text-muted-foreground hover:bg-destructive/10 hover:text-destructive">
-                  <Trash2 className="h-3.5 w-3.5" />
-                </button>
+                {!pool.dan_mode && (
+                  <button onClick={() => removeSkillset(idx)} className="rounded p-1 text-muted-foreground hover:bg-destructive/10 hover:text-destructive">
+                    <Trash2 className="h-3.5 w-3.5" />
+                  </button>
+                )}
               </div>
             ))}
             {draft.skillsets.length === 0 && (

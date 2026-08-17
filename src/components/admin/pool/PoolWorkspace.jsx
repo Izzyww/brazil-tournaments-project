@@ -206,10 +206,12 @@ export default function PoolWorkspace({ pool, api, session, onBack, onPoolChange
   const toggleRelease = async () => {
     if (pool.status !== "released" && pool.website_tournament === false) return;
     const next = pool.status === "released" ? "draft" : "released";
-    await api("updatePool", {
-      id: pool.id,
-      data: { status: next, released_date: next === "released" ? new Date().toISOString() : pool.released_date },
-    });
+    const data = { status: next, released_date: next === "released" ? new Date().toISOString() : pool.released_date };
+    // Dan pools publish to the Dans page via a single release action — flip
+    // visible alongside status so no separate "Visível publicamente" toggle
+    // is needed.
+    if (pool.dan_mode) data.visible = next === "released";
+    await api("updatePool", { id: pool.id, data });
     onPoolChanged();
   };
 
