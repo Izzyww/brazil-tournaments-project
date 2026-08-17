@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
 import { base44 } from "@/api/base44Client";
 import { Image } from "@/components/ui/image";
-import { aliasFor, identityKey, getEdition, profileUrlFor } from "@/lib/owcEditions";
+import { aliasFor, identityKey, getEdition } from "@/lib/owcEditions";
+import { Link } from "react-router-dom";
 import { Loader2 } from "lucide-react";
 
 function editionLabel(p) {
@@ -77,14 +78,12 @@ export default function TryoutRegistrants() {
     <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
       {sorted.map((p) => {
         const uid = p.osu_user_id ? String(p.osu_user_id) : null;
-        const url = uid ? `https://osu.ppy.sh/users/${uid}` : profileUrlFor(p.username);
         const tags =
           (uid && byUid[uid]) || byKey[identityKey({ username: p.username })] || [];
-        const Tag = url ? "a" : "div";
         return (
-          <Tag
+          <Link
             key={p.id}
-            {...(url ? { href: url, target: "_blank", rel: "noopener noreferrer" } : {})}
+            to={`/player/${uid || encodeURIComponent(p.username)}`}
             className="group flex flex-col items-center rounded-2xl border border-border bg-card/60 p-4 text-center backdrop-blur transition-colors hover:border-primary/40 hover:bg-card"
           >
             <div className="h-16 w-16 overflow-hidden rounded-full border-2 border-primary/30 transition-colors group-hover:border-primary/60">
@@ -117,7 +116,7 @@ export default function TryoutRegistrants() {
                 ))}
               </div>
             )}
-          </Tag>
+          </Link>
         );
       })}
     </div>

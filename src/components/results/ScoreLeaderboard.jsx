@@ -1,6 +1,7 @@
 import { Image } from "@/components/ui/image";
 import { Info } from "lucide-react";
-import { profileUrl, avatarUrl } from "@/lib/tryouts2025";
+import { avatarUrl } from "@/lib/tryouts2025";
+import { Link } from "react-router-dom";
 
 function MiniAvatar({ p }) {
   const av = p.avatar_url || avatarUrl(p.osu_id);
@@ -51,8 +52,6 @@ export default function ScoreLeaderboard({ data, partialInfo }) {
           </thead>
           <tbody>
             {players.map((p, i) => {
-              const url = profileUrl(p.osu_id);
-              const Tag = url ? "a" : "div";
               const partial = partialInfo?.[p.name];
               return (
                 <tr
@@ -65,12 +64,16 @@ export default function ScoreLeaderboard({ data, partialInfo }) {
                   <td className="px-3 py-2.5">
                     <div className="flex items-center gap-2.5">
                       <MiniAvatar p={p} />
-                      <Tag
-                        {...(url ? { href: url, target: "_blank", rel: "noopener noreferrer" } : {})}
-                        className="font-heading text-sm font-extrabold leading-tight hover:text-primary"
-                      >
-                        {p.name}
-                      </Tag>
+                      {p.osu_id ? (
+                        <Link
+                          to={`/player/${p.osu_id}`}
+                          className="font-heading text-sm font-extrabold leading-tight hover:text-primary"
+                        >
+                          {p.name}
+                        </Link>
+                      ) : (
+                        <span className="font-heading text-sm font-extrabold leading-tight">{p.name}</span>
+                      )}
                       {partial && (
                         <span
                           title={`Jogou apenas ${partial.played} de ${partial.total} pools — classificação parcial.`}

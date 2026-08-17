@@ -1,13 +1,10 @@
 import { Image } from "@/components/ui/image";
-import { profileUrlFor } from "@/lib/owcEditions";
+import { Link } from "react-router-dom";
 
 export default function RosterCard({ username, avatar_url, global_rank, country_rank, shared, owcCount, reserve }) {
-  const profile = profileUrlFor(username);
   return (
-    <a
-      href={profile}
-      target="_blank"
-      rel="noopener noreferrer"
+    <Link
+      to={`/player/${encodeURIComponent(username)}`}
       className={`group relative flex h-full w-full flex-col items-center rounded-[14px] bg-card/60 p-4 text-center backdrop-blur-md transition-colors hover:bg-card ${
         shared ? "border-2 border-primary" : "border border-border hover:border-primary/50"
       }`}
@@ -51,6 +48,6 @@ export default function RosterCard({ username, avatar_url, global_rank, country_
           </span>
         </div>
       </div>
-    </a>
+    </Link>
   );
 }

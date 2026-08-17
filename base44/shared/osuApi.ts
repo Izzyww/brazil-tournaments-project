@@ -194,8 +194,10 @@ export async function getMatch(token, matchId) {
 // Returns the fields the player profile page renders. Statistics may be null
 // for restricted/inactive accounts.
 export async function getUser(token, osuUserId) {
-  const id = String(osuUserId).replace(/\D/g, "");
-  const res = await fetch(`${API}/users/${id}?key=id`, { headers: authHeaders(token) });
+  const raw = String(osuUserId);
+  const id = encodeURIComponent(raw);
+  const key = /^\d+$/.test(raw) ? "id" : "username";
+  const res = await fetch(`${API}/users/${id}?key=${key}`, { headers: authHeaders(token) });
   if (!res.ok) {
     const t = await res.text().catch(() => "");
     throw new Error(`user ${id} fetch failed (${res.status}): ${t}`);

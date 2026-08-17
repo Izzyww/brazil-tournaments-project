@@ -103,15 +103,17 @@ export default function Navbar() {
           </a>
           {session ? (
             <div className="hidden items-center gap-2 lg:flex">
-              {session.avatar_url && (
-                <Image
-                  src={session.avatar_url}
-                  alt={session.username}
-                  className="h-8 w-8 rounded-full"
-                  fittingType="fill"
-                />
-              )}
-              <span className="text-sm font-medium">{session.username}</span>
+              <Link to={`/player/${session.osu_user_id}`} className="flex items-center gap-2 rounded-md hover:opacity-80">
+                {session.avatar_url && (
+                  <Image
+                    src={session.avatar_url}
+                    alt={session.username}
+                    className="h-8 w-8 rounded-full"
+                    fittingType="fill"
+                  />
+                )}
+                <span className="text-sm font-medium">{session.username}</span>
+              </Link>
               {(session.isAdmin || session.isStaff) && (
                 <Link
                   to="/admin"
@@ -155,7 +157,11 @@ export default function Navbar() {
         <div className="border-t border-border bg-background lg:hidden">
           <nav className="flex flex-col px-4 py-3">
             {session && (
-              <div className="mb-2 flex items-center gap-3 rounded-lg bg-secondary/50 px-3 py-2.5">
+              <Link
+                to={`/player/${session.osu_user_id}`}
+                onClick={() => setOpen(false)}
+                className="mb-2 flex items-center gap-3 rounded-lg bg-secondary/50 px-3 py-2.5 hover:bg-secondary"
+              >
                 {session.avatar_url && (
                   <Image
                     src={session.avatar_url}
@@ -167,7 +173,7 @@ export default function Navbar() {
                 <div className="min-w-0">
                   <div className="truncate text-sm font-semibold">{session.username}</div>
                 </div>
-              </div>
+              </Link>
             )}
             {navGroups.map((g) =>
               g.children ? (

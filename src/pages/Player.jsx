@@ -24,7 +24,7 @@ export default function Player() {
   const [playstyle, setPlaystyle] = useState("mouse");
   const [hasProfile, setHasProfile] = useState(false);
   const [savingStyle, setSavingStyle] = useState(false);
-  const { progress, badges, loading: loadingDans } = useDanProgress(osuUserId);
+  const { progress, badges, loading: loadingDans } = useDanProgress(user?.id);
 
   const editable = !!session?.osu_user_id && String(session.osu_user_id) === String(osuUserId);
 
@@ -38,8 +38,9 @@ export default function Player() {
   }, [osuUserId]);
 
   useEffect(() => {
+    if (!user?.id) return;
     base44.entities.PlayerProfile
-      .filter({ osu_user_id: String(osuUserId) }, "-created_date", 1)
+      .filter({ osu_user_id: String(user.id) }, "-created_date", 1)
       .then((r) => {
         const arr = Array.isArray(r) ? r : r?.items || [];
         if (arr[0]?.playstyle) {
@@ -50,7 +51,7 @@ export default function Player() {
         }
       })
       .catch(() => setHasProfile(false));
-  }, [osuUserId]);
+  }, [user?.id]);
 
   const changePlaystyle = async (next) => {
     if (savingStyle || !session?.access_token) return;
