@@ -1,18 +1,29 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
-import { Menu, X, LogIn, LogOut, Shield, Trophy } from "lucide-react";
+import { Menu, X, LogIn, LogOut, Shield, Trophy, ChevronDown } from "lucide-react";
 import PopButton from "@/components/PopButton";
 import HoverLink from "@/components/HoverLink";
 import DiscordIcon from "@/components/DiscordIcon";
 import { useOsuAuth } from "@/lib/osuAuth";
 import { useSiteSettings } from "@/lib/siteSettings";
 import { Image } from "@/components/ui/image";
+import {
+  DropdownMenu,
+  DropdownMenuTrigger,
+  DropdownMenuContent,
+  DropdownMenuItem,
+} from "@/components/ui/dropdown-menu";
 
-const links = [
+const navGroups = [
   { label: "Início", to: "/" },
-  { label: "Tryouts", to: "/results" },
-  { label: "Mappool", to: "/mappool" },
-  { label: "Agendar", to: "/schedule" },
+  {
+    label: "Tryouts",
+    children: [
+      { label: "Resultados", to: "/results" },
+      { label: "Mappool", to: "/mappool" },
+      { label: "Agendar", to: "/schedule" },
+    ],
+  },
   { label: "Notícias", to: "/news" },
   { label: "Histórico", to: "/history" },
   { label: "Rosters", to: "/rosters" },
@@ -36,19 +47,43 @@ export default function Navbar() {
         </Link>
 
         <nav className="hidden items-center gap-6 lg:flex">
-          {links.map((l) =>
-            maintenance ? (
-              <span key={l.label} className="cursor-default text-sm font-medium text-muted-foreground/40">
-                {l.label}
+          {navGroups.map((g) =>
+            g.children ? (
+              maintenance ? (
+                <span key={g.label} className="cursor-default text-sm font-medium text-muted-foreground/40">
+                  {g.label}
+                </span>
+              ) : (
+                <DropdownMenu key={g.label}>
+                  <DropdownMenuTrigger asChild>
+                    <button className="inline-flex items-center gap-1 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground focus:outline-none">
+                      {g.label}
+                      <ChevronDown className="h-3.5 w-3.5" />
+                    </button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align="start" className="w-44">
+                    {g.children.map((c) => (
+                      <DropdownMenuItem key={c.to} asChild>
+                        <Link to={c.to} className="cursor-pointer text-sm font-medium">
+                          {c.label}
+                        </Link>
+                      </DropdownMenuItem>
+                    ))}
+                  </DropdownMenuContent>
+                </DropdownMenu>
+              )
+            ) : maintenance ? (
+              <span key={g.label} className="cursor-default text-sm font-medium text-muted-foreground/40">
+                {g.label}
               </span>
             ) : (
               <HoverLink
-                key={l.label}
-                to={l.to}
-                href={l.href}
+                key={g.label}
+                to={g.to}
+                href={g.href}
                 className="text-sm font-medium text-muted-foreground transition-colors hover:text-foreground"
               >
-                {l.label}
+                {g.label}
               </HoverLink>
             )
           )}
@@ -133,19 +168,47 @@ export default function Navbar() {
                 </div>
               </div>
             )}
-            {links.map((l) =>
-              maintenance ? (
-                <span key={l.label} className="cursor-default rounded-md px-3 py-2.5 text-sm font-medium text-muted-foreground/40">
-                  {l.label}
+            {navGroups.map((g) =>
+              g.children ? (
+                <div key={g.label} className="flex flex-col">
+                  {maintenance ? (
+                    <span className="cursor-default px-3 py-2.5 text-sm font-medium text-muted-foreground/40">
+                      {g.label}
+                    </span>
+                  ) : (
+                    <span className="px-3 pt-2.5 pb-1 text-xs font-semibold uppercase tracking-wide text-muted-foreground/70">
+                      {g.label}
+                    </span>
+                  )}
+                  {g.children.map((c) =>
+                    maintenance ? (
+                      <span key={c.to} className="cursor-default rounded-md px-6 py-2.5 text-sm font-medium text-muted-foreground/40">
+                        {c.label}
+                      </span>
+                    ) : (
+                      <Link
+                        key={c.to}
+                        to={c.to}
+                        onClick={() => setOpen(false)}
+                        className="rounded-md px-6 py-2.5 text-sm font-medium text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground"
+                      >
+                        {c.label}
+                      </Link>
+                    )
+                  )}
+                </div>
+              ) : maintenance ? (
+                <span key={g.label} className="cursor-default rounded-md px-3 py-2.5 text-sm font-medium text-muted-foreground/40">
+                  {g.label}
                 </span>
               ) : (
                 <Link
-                  key={l.label}
-                  to={l.to}
+                  key={g.label}
+                  to={g.to}
                   onClick={() => setOpen(false)}
                   className="rounded-md px-3 py-2.5 text-sm font-medium text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground"
                 >
-                  {l.label}
+                  {g.label}
                 </Link>
               )
             )}
