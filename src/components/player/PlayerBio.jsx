@@ -1,51 +1,48 @@
-import { Calendar, Gamepad2, MapPin, Link2 } from "lucide-react";
-import { fmtJoinDate } from "@/lib/playerFormat";
+import { Gamepad2, MapPin, Loader2 } from "lucide-react";
 
 const cap = (s) => (s ? s.charAt(0).toUpperCase() + s.slice(1) : s);
 
-function Meta({ icon: Icon, label, value, href }) {
-  const content = (
-    <span className={href ? "hover:underline" : ""}>
-      {value || "—"}
-    </span>
-  );
-  return (
-    <div className="flex items-start gap-2">
-      <Icon className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" />
-      <div className="min-w-0">
-        <div className="text-[10px] font-medium uppercase tracking-wide text-muted-foreground">{label}</div>
-        {href ? (
-          <a href={href} target="_blank" rel="noreferrer" className="block truncate text-sm hover:underline">
-            {content}
-          </a>
-        ) : (
-          <div className="truncate text-sm">{content}</div>
-        )}
-      </div>
-    </div>
-  );
-}
-
-// Bio metadata: level + progress bar, join date, playstyle, location and the
-// user's custom link — the footer/sub-footer block of the osu! profile.
-export default function PlayerBio({ user }) {
-  const s = user.statistics || {};
-  const level = s.level || {};
-  const playstyle = (user.playstyle || []).map(cap).join(", ");
+// Bio block: the player's Playstyle (a Mouse/Tablet toggle the owner can edit;
+// read-only text for everyone else) and their location. Level and join date
+// were removed per the profile redesign.
+export default function PlayerBio({ user, playstyle, hasProfile, editable, onPlaystyleChange, saving }) {
   return (
     <div className="rounded-xl border border-border bg-card/40 p-4">
-      <div className="flex items-center gap-3">
-        <span className="font-mono text-sm font-bold">Nível {level.current ?? "—"}</span>
-        <div className="h-2 flex-1 overflow-hidden rounded-full bg-secondary">
-          <div className="h-full bg-primary" style={{ width: `${level.progress ?? 0}%` }} />
+      <div className="flex items-start gap-2">
+        <Gamepad2 className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" />
+        <div className="min-w-0">
+          <div className="text-[10px] font-medium uppercase tracking-wide text-muted-foreground">Playstyle</div>
+          {editable ? (
+            <div className="mt-1.5 inline-flex overflow-hidden rounded-md border border-border">
+              {["mouse", "tablet"].map((opt) => (
+                <button
+                  key={opt}
+                  type="button"
+                  disabled={saving}
+                  onClick={() => onPlaystyleChange?.(opt)}
+                  className={
+                    "inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold transition-colors disabled:opacity-60 " +
+                    (playstyle === opt
+                      ? "bg-primary text-primary-foreground"
+                      : "bg-background text-muted-foreground hover:bg-secondary")
+                  }
+                >
+                  {saving && playstyle === opt ? <Loader2 className="h-3 w-3 animate-spin" /> : null}
+                  {cap(opt)}
+                </button>
+              ))}
+            </div>
+          ) : (
+            <div className="text-sm">{hasProfile ? cap(playstyle) : "—"}</div>
+          )}
         </div>
-        <span className="font-mono text-xs text-muted-foreground">{level.progress ?? 0}%</span>
       </div>
-      <div className="mt-4 grid gap-3 sm:grid-cols-2">
-        <Meta icon={Calendar} label="Registrado em" value={fmtJoinDate(user.join_date)} />
-        <Meta icon={Gamepad2} label="Dispositivos" value={playstyle} />
-        <Meta icon={MapPin} label="Local" value={user.location || user.country_name} />
-        {user.title_url && <Meta icon={Link2} label="Link" value={user.title} href={user.title_url} />}
+      <div className="mt-3 flex items-start gap-2">
+        <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" />
+        <div className="min-w-0">
+          <div className="text-[10px] font-medium uppercase tracking-wide text-muted-foreground">Local</div>
+          <div className="truncate text-sm">{user.location || user.country_name || "—"}</div>
+        </div>
       </div>
     </div>
   );

@@ -1,0 +1,45 @@
+{
+  "name": "PlayerProfile",
+  "type": "object",
+  "properties": {
+    "osu_user_id": {
+      "type": "string",
+      "description": "osu! user id this site profile belongs to"
+    },
+    "username": {
+      "type": "string",
+      "description": "osu! username (cached at write time)"
+    },
+    "playstyle": {
+      "type": "string",
+      "enum": [
+        "mouse",
+        "tablet"
+      ],
+      "default": "mouse",
+      "description": "Site playstyle preference chosen by the player. Overrides osu!'s own playstyle on the profile page."
+    }
+  },
+  "required": [
+    "osu_user_id",
+    "playstyle"
+  ],
+  "rls": {
+    "read": {},
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

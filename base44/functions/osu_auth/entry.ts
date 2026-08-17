@@ -124,8 +124,35 @@ export default async function (req) {
       });
     }
 
+    if (body.action === "setPlaystyle") {
+      const { osu_user_id, playstyle, access_token } = body;
+      if (!osu_user_id || !access_token)
+        return Response.json({ error: "osu_user_id and access_token are required" }, { status: 400 });
+      if (!["mouse", "tablet"].includes(playstyle))
+        return Response.json({ error: "playstyle must be 'mouse' or 'tablet'" }, { status: 400 });
+
+      // Verify the caller's osu! session matches the profile being edited —
+      // only the owner can set their own playstyle.
+      const meRes = await fetch("https://osu.ppy.sh/api/v2/me", {
+        headers: { Authorization: "Bearer " + access_token, Accept: "application/json" },
+      });
+      if (!meRes.ok) return Response.json({ error: "Sessão osu! inválida" }, { status: 401 });
+      const p = await meRes.json();
+      if (String(p.id) !== String(osu_user_id))
+        return Response.json({ error: "Sessão não corresponde a este jogador" }, { status: 403 });
+
+      const base44 = createClientFromRequest(req);
+      const existing = await base44.asServiceRole.entities.PlayerProfile.filter({ osu_user_id: String(p.id) });
+      if (existing && existing.length > 0) {
+        await base44.asServiceRole.entities.PlayerProfile.update(existing[0].id, { playstyle, username: p.username });
+      } else {
+        await base44.asServiceRole.entities.PlayerProfile.create({ osu_user_id: String(p.id), username: p.username, playstyle });
+      }
+      return Response.json({ ok: true, playstyle });
+    }
+
     return Response.json(
-      { error: "Unknown action. Use 'authorize' or 'callback'." },
+      { error: "Unknown action. Use 'authorize', 'callback' or 'setPlaystyle'." },
       { status: 400 }
     );
   } catch (error) {

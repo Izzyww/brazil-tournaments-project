@@ -2,23 +2,31 @@ import { useEffect, useState } from "react";
 import { useParams } from "react-router-dom";
 import { Loader2, AlertCircle } from "lucide-react";
 import { base44 } from "@/api/base44Client";
+import { useOsuAuth } from "@/lib/osuAuth";
+import { useDanProgress } from "@/hooks/useDanProgress";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 import PlayerBanner from "@/components/player/PlayerBanner";
 import PlayerRankStats from "@/components/player/PlayerRankStats";
-import PlayerStatsTable from "@/components/player/PlayerStatsTable";
-import PlayerBottomStats from "@/components/player/PlayerBottomStats";
 import PlayerBio from "@/components/player/PlayerBio";
+import PlayerBottomStats from "@/components/player/PlayerBottomStats";
 import PlayerDanProgress from "@/components/player/PlayerDanProgress";
 
 // Public player profile. Layout mirrors the osu! profile (breadcrumb → tabs →
-// banner → rank/stats/bio) in the site's design tokens, with a Dans tab added
-// for our tiered-course progress.
+// banner → rank/bio/bottom stats) in the site's design tokens, with a Dans
+// tab added for our tiered-course progress and a player-chosen playstyle.
 export default function Player() {
   const { osuUserId } = useParams();
+  const { session } = useOsuAuth();
   const [user, setUser] = useState(null);
   const [error, setError] = useState(null);
   const [tab, setTab] = useState("info");
+  const [playstyle, setPlaystyle] = useState("mouse");
+  const [hasProfile, setHasProfile] = useState(false);
+  const [savingStyle, setSavingStyle] = useState(false);
+  const { progress, badges, loading: loadingDans } = useDanProgress(osuUserId);
+
+  const editable = !!session?.osu_user_id && String(session.osu_user_id) === String(osuUserId);
 
   useEffect(() => {
     setUser(null);
@@ -28,6 +36,40 @@ export default function Player() {
       .then((data) => setUser(data))
       .catch((e) => setError(e?.message || "Falha ao carregar perfil."));
   }, [osuUserId]);
+
+  useEffect(() => {
+    base44.entities.PlayerProfile
+      .filter({ osu_user_id: String(osuUserId) }, "-created_date", 1)
+      .then((r) => {
+        const arr = Array.isArray(r) ? r : r?.items || [];
+        if (arr[0]?.playstyle) {
+          setPlaystyle(arr[0].playstyle);
+          setHasProfile(true);
+        } else {
+          setHasProfile(false);
+        }
+      })
+      .catch(() => setHasProfile(false));
+  }, [osuUserId]);
+
+  const changePlaystyle = async (next) => {
+    if (savingStyle || !session?.access_token) return;
+    setPlaystyle(next);
+    setSavingStyle(true);
+    try {
+      await base44.functions.invoke("osu_auth", {
+        action: "setPlaystyle",
+        osu_user_id: String(osuUserId),
+        playstyle: next,
+        access_token: session.access_token,
+      });
+      setHasProfile(true);
+    } catch (e) {
+      alert(e?.response?.data?.error || e?.message || "Falha ao salvar playstyle.");
+    } finally {
+      setSavingStyle(false);
+    }
+  };
 
   const tabs = [
     { id: "info", label: "info" },
@@ -73,22 +115,26 @@ export default function Player() {
               <PlayerBanner user={user} />
             </div>
             {tab === "info" ? (
-              <div className="mt-4 grid gap-4 lg:grid-cols-2">
-                <div className="space-y-4">
+              <div className="mt-4 space-y-4">
+                <div className="grid gap-4 lg:grid-cols-2">
                   <PlayerRankStats user={user} />
-                  <PlayerBio user={user} />
+                  <PlayerBio
+                    user={user}
+                    playstyle={playstyle}
+                    hasProfile={hasProfile}
+                    editable={editable}
+                    saving={savingStyle}
+                    onPlaystyleChange={changePlaystyle}
+                  />
                 </div>
-                <div className="space-y-4">
-                  <PlayerStatsTable user={user} />
-                  <PlayerBottomStats user={user} />
-                </div>
+                <PlayerBottomStats user={user} badges={badges} />
               </div>
             ) : (
               <div className="mt-4">
                 <h2 className="font-heading text-lg font-bold tracking-tight">Progresso nos Dans</h2>
                 <p className="text-sm text-muted-foreground">Dans completados e score por skillset.</p>
                 <div className="mt-4">
-                  <PlayerDanProgress osuUserId={osuUserId} />
+                  <PlayerDanProgress progress={progress} loading={loadingDans} />
                 </div>
               </div>
             )}
