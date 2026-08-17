@@ -20,6 +20,7 @@ import News from '@/pages/News';
 import Results from '@/pages/Results';
 import Schedule from '@/pages/Schedule';
 import Mappool from '@/pages/Mappool';
+import Dans from '@/pages/Dans';
 import Docs from '@/pages/Docs';
 import TryoutWorkspace from '@/pages/TryoutWorkspace';
 import AudioBar from '@/components/pool/AudioBar';
@@ -93,6 +94,7 @@ const AuthenticatedApp = () => {
       <Route path="/schedule" element={<Schedule />} />
       <Route path="/schedule/:scheduleId" element={<Schedule />} />
       <Route path="/mappool" element={<Mappool />} />
+      <Route path="/dans" element={<Dans />} />
       <Route path="/admin" element={<Admin />} />
       <Route path="/admin/tryouts/:year" element={<TryoutWorkspace />} />
       <Route path="/docs" element={<Docs />} />

@@ -24,6 +24,7 @@ const navGroups = [
       { label: "Agendar", to: "/schedule" },
     ],
   },
+  { label: "Dans", to: "/dans" },
   { label: "Notícias", to: "/news" },
   { label: "Histórico", to: "/history" },
   { label: "Rosters", to: "/rosters" },
