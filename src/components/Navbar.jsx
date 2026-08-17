@@ -61,10 +61,10 @@ export default function Navbar() {
                       <ChevronDown className="h-3.5 w-3.5" />
                     </button>
                   </DropdownMenuTrigger>
-                  <DropdownMenuContent align="start" className="w-44">
+                  <DropdownMenuContent align="center" className="min-w-0 w-32 text-center">
                     {g.children.map((c) => (
                       <DropdownMenuItem key={c.to} asChild>
-                        <Link to={c.to} className="cursor-pointer text-sm font-medium">
+                        <Link to={c.to} className="cursor-pointer justify-center text-sm font-medium">
                           {c.label}
                         </Link>
                       </DropdownMenuItem>
