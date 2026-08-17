@@ -189,3 +189,46 @@ export async function getMatch(token, matchId) {
     scores,
   };
 }
+
+// Fetch a public osu! user profile by id (app token / client_credentials).
+// Returns the fields the player profile page renders. Statistics may be null
+// for restricted/inactive accounts.
+export async function getUser(token, osuUserId) {
+  const id = String(osuUserId).replace(/\D/g, "");
+  const res = await fetch(`${API}/users/${id}?key=id`, { headers: authHeaders(token) });
+  if (!res.ok) {
+    const t = await res.text().catch(() => "");
+    throw new Error(`user ${id} fetch failed (${res.status}): ${t}`);
+  }
+  const u = await res.json();
+  return {
+    id: String(u.id),
+    username: u.username,
+    avatar_url: u.avatar_url,
+    country_code: u.country_code,
+    country_name: u.country?.name,
+    cover_url: u.cover?.url,
+    title: u.title || "",
+    title_url: u.title_url || "",
+    join_date: u.join_date,
+    playstyle: u.playstyle || [],
+    location: u.location || "",
+    is_online: !!u.is_online,
+    statistics: {
+      global_rank: u.statistics?.global_rank ?? null,
+      country_rank: u.statistics?.country_rank ?? null,
+      pp: u.statistics?.pp ?? 0,
+      hit_accuracy: u.statistics?.hit_accuracy ?? 0,
+      play_count: u.statistics?.play_count ?? 0,
+      total_score: u.statistics?.total_score ?? 0,
+      ranked_score: u.statistics?.ranked_score ?? 0,
+      total_hits: u.statistics?.total_hits ?? 0,
+      maximum_combo: u.statistics?.maximum_combo ?? 0,
+      playtime: u.statistics?.playtime ?? 0,
+      level: u.statistics?.level || null,
+      grade_counts: u.statistics?.grade_counts || null,
+      replays_watched_by_others: u.statistics?.replays_watched_by_others ?? 0,
+    },
+    medal_count: Array.isArray(u.user_achievements) ? u.user_achievements.length : 0,
+  };
+}

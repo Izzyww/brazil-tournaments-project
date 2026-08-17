@@ -25,6 +25,7 @@ import Docs from '@/pages/Docs';
 import TryoutWorkspace from '@/pages/TryoutWorkspace';
 import AudioBar from '@/components/pool/AudioBar';
 // Add page imports here
+import Player from '@/pages/Player';
 
 const AuthenticatedApp = () => {
   const { isLoadingAuth, isLoadingPublicSettings, authError, navigateToLogin } = useAuth();
@@ -95,6 +96,7 @@ const AuthenticatedApp = () => {
       <Route path="/schedule/:scheduleId" element={<Schedule />} />
       <Route path="/mappool" element={<Mappool />} />
       <Route path="/dans" element={<Dans />} />
+      <Route path="/player/:osuUserId" element={<Player />} />
       <Route path="/admin" element={<Admin />} />
       <Route path="/admin/tryouts/:year" element={<TryoutWorkspace />} />
       <Route path="/docs" element={<Docs />} />

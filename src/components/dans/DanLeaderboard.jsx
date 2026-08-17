@@ -1,6 +1,7 @@
 import { useMemo } from "react";
 import { Trophy } from "lucide-react";
 import { Image } from "@/components/ui/image";
+import { Link } from "react-router-dom";
 
 // Whether a submitted score satisfies a map's completion gate.
 function meetsRequirement(rec, map) {
@@ -93,14 +94,12 @@ export default function DanLeaderboard({ maps, scores }) {
                     {r.avatar_url && (
                       <Image src={r.avatar_url} alt={r.username} className="h-7 w-7 rounded-full" fittingType="fill" />
                     )}
-                    <a
-                      href={`https://osu.ppy.sh/users/${r.osu_user_id}`}
-                      target="_blank"
-                      rel="noreferrer"
+                    <Link
+                      to={`/player/${r.osu_user_id}`}
                       className="text-sm font-medium hover:underline"
                     >
                       {r.username || r.osu_user_id}
-                    </a>
+                    </Link>
                   </div>
                 </td>
                 <td className="px-3 py-2.5 text-right font-mono text-sm font-semibold">
