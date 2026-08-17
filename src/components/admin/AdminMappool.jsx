@@ -3,6 +3,8 @@ import { Loader2, Plus } from "lucide-react";
 import { base44 } from "@/api/base44Client";
 import { useOsuAuth } from "@/lib/osuAuth";
 import { Switch } from "@/components/ui/switch";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { DEFAULT_SKILLSETS } from "@/lib/poolDefaults";
 import PoolCard from "./pool/PoolCard";
 import PoolWorkspace from "./pool/PoolWorkspace";
 
@@ -14,8 +16,9 @@ export default function AdminMappool({ api }) {
   const [counts, setCounts] = useState({});
   const [selectedId, setSelectedId] = useState(null);
   const [showNew, setShowNew] = useState(false);
-  const [newPool, setNewPool] = useState({ name: "", tournament: "Tryouts 2026", pool_number: 1, website_tournament: true });
+  const [newPool, setNewPool] = useState({ name: "", tournament: "Tryouts 2026", pool_number: 1, website_tournament: true, dan_mode: false, dan_id: "", dan_skillset: "SPEED" });
   const [creating, setCreating] = useState(false);
+  const [dans, setDans] = useState([]);
 
   const loadPools = async () => {
     try {
@@ -40,27 +43,44 @@ export default function AdminMappool({ api }) {
   useEffect(() => {
     loadPools();
     loadCounts();
+    base44.entities.Dan
+      .list("number", 50)
+      .then((d) => setDans(Array.isArray(d) ? d : []))
+      .catch(() => setDans([]));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const selectedPool = useMemo(() => (pools || []).find((p) => p.id === selectedId) || null, [pools, selectedId]);
 
   const createPool = async () => {
-    if (!newPool.name) return;
+    if (!newPool.dan_mode && !newPool.name) return;
+    if (newPool.dan_mode && !newPool.dan_id) {
+      alert("Selecione o dan.");
+      return;
+    }
     setCreating(true);
     try {
-      const created = (await api("createPool", {
-        data: {
-          name: newPool.name,
-          tournament: newPool.tournament || "Tryouts 2026",
-          pool_number: Number(newPool.pool_number) || 1,
-          status: "draft",
-          website_tournament: newPool.website_tournament !== false,
-          order: 0,
-        },
-      })).row;
+      const data = {
+        name: newPool.name,
+        tournament: newPool.tournament || "Tryouts 2026",
+        pool_number: Number(newPool.pool_number) || 1,
+        status: "draft",
+        website_tournament: newPool.website_tournament !== false,
+        order: 0,
+      };
+      if (newPool.dan_mode) {
+        data.dan_mode = true;
+        data.dan_id = newPool.dan_id || "";
+        data.dan_skillset = newPool.dan_skillset || "";
+        const dan = dans.find((dd) => dd.id === newPool.dan_id);
+        if (dan) {
+          data.tournament = `Dan #${dan.number}`;
+          if (!newPool.name) data.name = `Dan #${dan.number} — ${newPool.dan_skillset || "Skillset"}`;
+        }
+      }
+      const created = (await api("createPool", { data })).row;
       setShowNew(false);
-      setNewPool({ name: "", tournament: "Tryouts 2026", pool_number: 1, website_tournament: true });
+      setNewPool({ name: "", tournament: "Tryouts 2026", pool_number: 1, website_tournament: true, dan_mode: false, dan_id: "", dan_skillset: "SPEED" });
       await loadPools();
       setSelectedId(created.id);
     } finally {
@@ -124,7 +144,43 @@ export default function AdminMappool({ api }) {
             <Switch checked={newPool.website_tournament} onCheckedChange={(v) => setNewPool((p) => ({ ...p, website_tournament: v }))} />
             Torneio do site
           </label>
-          <button onClick={createPool} disabled={creating || !newPool.name} className="inline-flex items-center gap-1.5 rounded-md bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground disabled:opacity-60">
+          <label className="flex items-center gap-2 text-xs font-medium text-muted-foreground">
+            <Switch checked={newPool.dan_mode} onCheckedChange={(v) => setNewPool((p) => ({ ...p, dan_mode: v }))} />
+            Modo dan
+          </label>
+          {newPool.dan_mode && (
+            <>
+              <div className="min-w-[180px]">
+                <label className="text-[11px] text-muted-foreground">Dan</label>
+                <Select value={newPool.dan_id} onValueChange={(v) => setNewPool((p) => ({ ...p, dan_id: v }))}>
+                  <SelectTrigger className="mt-0.5 w-full">
+                    <SelectValue placeholder="Selecionar dan" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {dans.map((d) => (
+                      <SelectItem key={d.id} value={d.id}>
+                        #{d.number} — {d.name}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+              <div className="min-w-[160px]">
+                <label className="text-[11px] text-muted-foreground">Skillset do dan</label>
+                <Select value={newPool.dan_skillset} onValueChange={(v) => setNewPool((p) => ({ ...p, dan_skillset: v }))}>
+                  <SelectTrigger className="mt-0.5 w-full">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {DEFAULT_SKILLSETS.map((s) => (
+                      <SelectItem key={s.id} value={s.id}>{s.name}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+            </>
+          )}
+          <button onClick={createPool} disabled={creating || (!newPool.dan_mode && !newPool.name) || (newPool.dan_mode && !newPool.dan_id)} className="inline-flex items-center gap-1.5 rounded-md bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground disabled:opacity-60">
             {creating ? <Loader2 className="h-4 w-4 animate-spin" /> : <Plus className="h-4 w-4" />} Criar
           </button>
         </div>

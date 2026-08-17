@@ -1,15 +1,15 @@
 import { useState } from "react";
-import { LayoutList, Calculator, CalendarClock } from "lucide-react";
+import { LayoutList, Calculator, CalendarClock, Medal } from "lucide-react";
 import AdminMappool from "./AdminMappool";
 import AdminPoolCalc from "./AdminPoolCalc";
 import AdminSchedule from "./AdminSchedule";
+import AdminDans from "./AdminDans";
 
 // The "Mappool & Resultados" studio — a sub-view grouping the tryout logistics
-// (pool creation, scoring/calc, lobby scheduling) under internal tabs. Tabs are
-// filtered by the caller's roles: pooler sees only Criação, ref only Agendamento,
-// admin sees all three.
+// (pool creation, dans, scoring/calc, lobby scheduling) under internal tabs.
 const STUDIO_TABS = [
   { id: "mappool", label: "Criação do Mappool", icon: LayoutList, roles: ["admin", "pooler"] },
+  { id: "dans", label: "Dans", icon: Medal, roles: ["admin", "pooler"] },
   { id: "calc", label: "Cálculo & Resultados", icon: Calculator, roles: ["admin"] },
   { id: "schedule", label: "Agendamento", icon: CalendarClock, roles: ["admin", "ref"] },
 ];
@@ -47,6 +47,7 @@ export default function AdminTryoutStudio({ api, roles = [] }) {
       </div>
 
       {safeTab === "mappool" && <AdminMappool api={api} />}
+      {safeTab === "dans" && <AdminDans api={api} />}
       {safeTab === "calc" && <AdminPoolCalc />}
       {safeTab === "schedule" && <AdminSchedule api={api} />}
     </div>

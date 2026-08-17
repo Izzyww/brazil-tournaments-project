@@ -1,5 +1,5 @@
 import { Image } from "@/components/ui/image";
-import { Lock, Globe, FilePen } from "lucide-react";
+import { Lock, Globe, FilePen, Medal } from "lucide-react";
 
 // A clickable card representing one pool — clicking it opens the pool workspace.
 export default function PoolCard({ pool, mapCount, onOpen }) {
@@ -23,6 +23,12 @@ export default function PoolCard({ pool, mapCount, onOpen }) {
           {released ? "Liberado" : "Rascunho"}
         </span>
       </div>
+
+      {pool.dan_mode && (
+        <div className="mt-1 flex items-center gap-1 text-[10px] font-semibold text-primary">
+          <Medal className="h-3 w-3" /> {pool.dan_skillset || "Dan"}
+        </div>
+      )}
 
       <div className="font-heading text-3xl font-extrabold leading-none tracking-tight">
         {pool.name}

@@ -117,6 +117,7 @@ export default async function (req) {
       listApplicants: "admin", deleteApplicant: "admin", setApplicantStatus: "admin", toggleHeart: "admin",
       createPool: "pooler", updatePool: "pooler", deletePool: "pooler",
       createPoolMap: "pooler", updatePoolMap: "pooler", deletePoolMap: "pooler",
+      listDans: "pooler", createDan: "pooler", updateDan: "pooler", deleteDan: "pooler",
       createLobby: "ref", updateLobby: "ref", deleteLobby: "ref",
       createSchedule: "ref", updateSchedule: "ref", deleteSchedule: "ref", createScheduleFull: "ref",
       listStaff: "admin", addStaff: "admin", updateStaff: "admin", removeStaff: "admin",
@@ -542,6 +543,39 @@ export default async function (req) {
         }
       }
       return Response.json({ ok: true, schedule: sched });
+    }
+
+    // ---- Dan tiers (dan-mode mappool groups) ----
+    if (action === "listDans") {
+      const rows = await svc.entities.Dan.list("number", 50);
+      return Response.json({ rows: rows || [] });
+    }
+    if (action === "createDan") {
+      const n = Number(body.data?.number);
+      if (!n) return Response.json({ error: "number required" }, { status: 400 });
+      const row = await svc.entities.Dan.create({
+        number: n,
+        name: body.data?.name || `Dan #${n}`,
+        rank_cutoff: Number(body.data?.rank_cutoff) || 1000000,
+        published: !!body.data?.published,
+        order: Number(body.data?.order) || n,
+      });
+      return Response.json({ ok: true, row });
+    }
+    if (action === "updateDan") {
+      if (!body.id) return Response.json({ error: "id required" }, { status: 400 });
+      const data: any = {};
+      if (body.data?.name !== undefined) data.name = body.data.name;
+      if (body.data?.rank_cutoff !== undefined) data.rank_cutoff = Number(body.data.rank_cutoff);
+      if (body.data?.published !== undefined) data.published = !!body.data.published;
+      if (body.data?.order !== undefined) data.order = Number(body.data.order);
+      const row = await svc.entities.Dan.update(body.id, data);
+      return Response.json({ ok: true, row });
+    }
+    if (action === "deleteDan") {
+      if (!body.id) return Response.json({ error: "id required" }, { status: 400 });
+      await svc.entities.Dan.delete(body.id);
+      return Response.json({ ok: true });
     }
 
     // ---- Staff management (admin only — gated by ROLE_FOR_ACTION) ----
