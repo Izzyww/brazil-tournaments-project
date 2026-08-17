@@ -34,7 +34,7 @@ export default function Player() {
     setError(null);
     base44.functions
       .invoke("osu_api", { action: "user", osu_user_id: osuUserId })
-      .then((data) => setUser(data))
+      .then((res) => setUser(res.data))
       .catch((e) => setError(e?.message || "Falha ao carregar perfil."));
   }, [osuUserId]);
 

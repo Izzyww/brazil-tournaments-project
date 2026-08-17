@@ -11,7 +11,7 @@ export function useDanProgress(osuUserId) {
   useEffect(() => {
     let cancelled = false;
     if (!osuUserId) {
-      setData({ progress: [], badges: [], loading: true });
+      setData({ progress: [], badges: [], loading: false });
       return;
     }
     (async () => {

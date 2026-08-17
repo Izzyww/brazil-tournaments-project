@@ -32,7 +32,7 @@ export default function PlayerBanner({ user, fallbackName }) {
       <div className="relative px-4 pb-4 sm:px-6">
         <div className="-mt-12 flex items-end gap-4 sm:-mt-14">
           {/* Reserved avatar space — placeholder initial when no avatar yet */}
-          <div className="h-24 w-24 shrink-0 overflow-hidden rounded-full border-4 border-background bg-secondary sm:h-28 sm:w-28">
+          <div className="h-24 w-24 shrink-0 overflow-hidden rounded-lg border-4 border-background bg-secondary sm:h-28 sm:w-28">
             {user?.avatar_url ? (
               <Image src={user.avatar_url} alt={name} className="h-full w-full" fittingType="fill" />
             ) : (
