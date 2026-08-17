@@ -2,12 +2,13 @@ import { useState } from "react";
 import { Loader2, X, Ban, Star } from "lucide-react";
 import { MODS, resolveModdedAttrs, fmtSr, fmtLength } from "@/lib/poolConstants";
 import PlayableBanner from "@/components/pool/PlayableBanner";
+import RequirementCell from "./RequirementCell";
 
 // Middle panel of the Master Pool: the slot husks. Each empty slot has a
 // beatmap-id input that loads a map into the slot; each filled slot shows the
 // map, lets you change its mod (re-fetches modded SR), and can be cleared
 // (back to suggestions) or removed.
-export default function Assembly({ slots, assembly, onSlotLoad, onClearSlot, onUpdateMap, loadingSlot, recalcId }) {
+export default function Assembly({ slots, assembly, danMode, onSlotLoad, onClearSlot, onUpdateMap, loadingSlot, recalcId }) {
   const [inputs, setInputs] = useState({});
 
   const bySlot = (label) => assembly.find((m) => m.slot === label);
@@ -45,6 +46,7 @@ export default function Assembly({ slots, assembly, onSlotLoad, onClearSlot, onU
                 <th className="px-2 py-1.5 text-right">CS</th>
                 <th className="px-2 py-1.5 text-right">AR</th>
                 <th className="px-2 py-1.5 text-right">OD</th>
+                {danMode && <th className="px-2 py-1.5 text-center">Req</th>}
                 <th className="px-2 py-1.5 text-center"></th>
               </tr>
             </thead>
@@ -106,6 +108,11 @@ export default function Assembly({ slots, assembly, onSlotLoad, onClearSlot, onU
                       <td className="px-2 py-1.5 text-right font-mono text-foreground">{modded?.cs ?? base.cs ?? "–"}</td>
                       <td className="px-2 py-1.5 text-right font-mono text-foreground">{modded?.ar ?? base.ar ?? "–"}</td>
                       <td className="px-2 py-1.5 text-right font-mono text-foreground">{modded?.od ?? base.od ?? "–"}</td>
+                      {danMode && (
+                        <td className="px-2 py-1.5 text-center">
+                          <RequirementCell map={map} onSave={(d) => onUpdateMap(map.id, d)} />
+                        </td>
+                      )}
                       <td className="px-2 py-1.5 text-center">
                         <button
                           type="button"
@@ -125,7 +132,7 @@ export default function Assembly({ slots, assembly, onSlotLoad, onClearSlot, onU
                       <span className="font-mono text-[11px] font-bold text-muted-foreground">{sl.label}</span>
                       <div className="text-[9px] text-muted-foreground/60">{sl.skillset}</div>
                     </td>
-                    <td className="px-2 py-1.5" colSpan={7}>
+                    <td className="px-2 py-1.5" colSpan={danMode ? 8 : 7}>
                       <div className="flex items-center gap-1.5">
                         <input
                           value={inputs[sl.label] || ""}

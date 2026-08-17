@@ -306,6 +306,7 @@ export default function PoolWorkspace({ pool, api, session, onBack, onPoolChange
               assembly={assembly}
               slots={slots}
               config={config}
+              danMode={!!pool.dan_mode}
               onAssign={onAssign}
               onSlotLoad={onSlotLoad}
               onClearSlot={onClearSlot}

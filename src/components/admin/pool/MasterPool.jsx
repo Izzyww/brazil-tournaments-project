@@ -8,6 +8,7 @@ export default function MasterPool({
   assembly,
   slots,
   config,
+  danMode,
   onAssign,
   onSlotLoad,
   onClearSlot,
@@ -37,6 +38,7 @@ export default function MasterPool({
           <Assembly
             slots={slots}
             assembly={assembly}
+            danMode={danMode}
             onSlotLoad={onSlotLoad}
             onClearSlot={onClearSlot}
             onUpdateMap={onUpdateMap}
