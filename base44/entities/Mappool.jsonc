@@ -4,11 +4,11 @@
   "properties": {
     "name": {
       "type": "string",
-      "description": "Display name, e.g. 'Tryouts 2026 \u2014 Pool 1'"
+      "description": "Display name, e.g. 'Tryouts 2026 \u2014 Pool 1' or 'Dan #3 \u2014 Speed'"
     },
     "tournament": {
       "type": "string",
-      "description": "Tournament/grouping this pool belongs to, e.g. 'Tryouts 2026' or 'Test'"
+      "description": "Tournament/grouping this pool belongs to, e.g. 'Tryouts 2026', 'Test', or 'Dan #3'"
     },
     "pool_number": {
       "type": "integer",
@@ -82,6 +82,19 @@
           }
         }
       }
+    },
+    "dan_mode": {
+      "type": "boolean",
+      "default": false,
+      "description": "When true, this pool is a Dan skillset pool. It belongs to a Dan (dan_id) and covers a single skillset (dan_skillset)."
+    },
+    "dan_id": {
+      "type": "string",
+      "description": "Dan id this pool belongs to (only when dan_mode is true)."
+    },
+    "dan_skillset": {
+      "type": "string",
+      "description": "The single skillset this dan pool covers, e.g. 'SPEED', 'AIM'. Only used when dan_mode is true."
     },
     "order": {
       "type": "integer",

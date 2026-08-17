@@ -1,0 +1,50 @@
+{
+  "name": "Dan",
+  "type": "object",
+  "properties": {
+    "number": {
+      "type": "integer",
+      "description": "Dan number, 1-10; higher = harder. Dan #1 is the easiest."
+    },
+    "name": {
+      "type": "string",
+      "description": "Display name, e.g. 'Dan #1'. Defaults to 'Dan #<number>' if omitted."
+    },
+    "rank_cutoff": {
+      "type": "integer",
+      "default": 1000000,
+      "description": "Players with global_rank <= this value unlock the dan (lower rank number = better player). Admin-configurable. Defaults make Dan #1 open to everyone ranked."
+    },
+    "order": {
+      "type": "integer",
+      "default": 0,
+      "description": "Sort order"
+    },
+    "published": {
+      "type": "boolean",
+      "default": false,
+      "description": "Whether this dan is visible publicly on the Dans page"
+    }
+  },
+  "required": [
+    "number"
+  ],
+  "rls": {
+    "read": {},
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

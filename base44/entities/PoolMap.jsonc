@@ -76,6 +76,25 @@
       "type": "object",
       "description": "Per-skillset weight map used by the ranking math, e.g. { STAMINA: 1 }"
     },
+    "requirement_type": {
+      "type": "string",
+      "enum": [
+        "none",
+        "fc",
+        "min_score",
+        "min_score_acc"
+      ],
+      "default": "none",
+      "description": "Dan-mode completion requirement for this map: none (no gate), fc (must full-combo), min_score (must reach min_score), min_score_acc (must reach both min_score and min_acc). Only meaningful for dan pools."
+    },
+    "min_score": {
+      "type": "integer",
+      "description": "Minimum osu! score required (when requirement_type is min_score or min_score_acc)."
+    },
+    "min_acc": {
+      "type": "number",
+      "description": "Minimum accuracy percentage required (when requirement_type is min_score_acc), e.g. 98.5."
+    },
     "order": {
       "type": "integer",
       "default": 0,
