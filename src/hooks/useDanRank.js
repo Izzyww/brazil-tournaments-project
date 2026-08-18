@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { base44 } from "@/api/base44Client";
-import { computePoolRanking, computeCrossDanScore } from "@/lib/danRanking";
+import { computePoolRanking, computeCrossDanScore, computeModRankings } from "@/lib/danRanking";
 
 // Computes a player's global cross-Dan rank across all published Dan pools.
 // For each dan pool we run the acc-weighted pool ranking (only players who
@@ -14,13 +14,14 @@ export function useDanRank(osuUserId) {
     score: 0,
     breadth: 0,
     pools: [],
+    mods: [],
     loading: true,
   });
 
   useEffect(() => {
     let cancelled = false;
     if (!osuUserId) {
-      setData({ rank: null, total: 0, score: 0, breadth: 0, pools: [], loading: false });
+      setData({ rank: null, total: 0, score: 0, breadth: 0, pools: [], mods: [], loading: false });
       return;
     }
     (async () => {
@@ -52,9 +53,13 @@ export function useDanRank(osuUserId) {
             ]);
             const maps = mr.filter((m) => m.slot);
             const { rows } = computePoolRanking(maps, sr);
-            return { pool: p, dan: danById.get(p.dan_id), rows };
+            return { pool: p, dan: danById.get(p.dan_id), maps, scores: sr, rows };
           })
         );
+
+        const allMaps = perPool.flatMap((pp) => pp.maps);
+        const allScores = perPool.flatMap((pp) => pp.scores);
+        const mods = computeModRankings(allMaps, allScores);
 
         // Aggregate completed skillsets per player across all dan pools.
         const byPlayer = new Map();
@@ -97,11 +102,12 @@ export function useDanRank(osuUserId) {
           score: me ? me.score : 0,
           breadth: me ? me.skillsets.length : 0,
           pools: perPool,
+          mods,
           loading: false,
         });
       } catch {
         if (!cancelled)
-          setData({ rank: null, total: 0, score: 0, breadth: 0, pools: [], loading: false });
+          setData({ rank: null, total: 0, score: 0, breadth: 0, pools: [], mods: [], loading: false });
       }
     })();
     return () => {

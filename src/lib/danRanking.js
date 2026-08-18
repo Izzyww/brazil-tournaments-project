@@ -154,3 +154,82 @@ export function computeCrossDanScore(skillsetResults) {
   const breadthMult = Math.pow(BREADTH_BASE, n - 1);
   return qualitySum * breadthMult;
 }
+
+// Per-mod leaderboard across a set of maps (e.g. all dan-pool maps). Groups
+// maps by their mod and, for each mod, ranks players by total acc-adjusted
+// points summed over the maps of that mod the player submitted. Partial
+// participation is allowed; `played`/`totalMaps` are exposed so breadth is
+// transparent. Returns [{ mod, rows, totalMaps }] ordered canonically.
+export function computeModRankings(maps, scores) {
+  const best = bestPerPlayerMap(scores);
+  const byMod = new Map();
+  for (const m of maps) {
+    const mod = m.mod || "NM";
+    if (!byMod.has(mod)) byMod.set(mod, []);
+    byMod.get(mod).push(m);
+  }
+  const MOD_ORDER = ["NM", "HD", "HR", "DT", "FM", "HDHR", "HDDT", "FL", "HT"];
+  const out = [];
+  for (const [mod, modMaps] of byMod) {
+    const statById = new Map();
+    for (const m of modMaps) {
+      const vals = [];
+      for (const s of best.values()) {
+        if (String(s.pool_map_id) === String(m.id)) vals.push(Number(s.score) || 0);
+      }
+      statById.set(String(m.id), { mean: mean(vals), stdev: sampleStdev(vals) });
+    }
+    const byUser = new Map();
+    for (const s of best.values()) {
+      if (!modMaps.some((m) => String(m.id) === String(s.pool_map_id))) continue;
+      const key = String(s.osu_user_id);
+      if (!byUser.has(key)) {
+        byUser.set(key, {
+          osu_user_id: key,
+          username: s.username,
+          avatar_url: s.avatar_url,
+          recs: new Map(),
+        });
+      }
+      const prev = byUser.get(key).recs.get(String(s.pool_map_id));
+      if (!prev || (s.score ?? 0) > (prev.score ?? 0))
+        byUser.get(key).recs.set(String(s.pool_map_id), s);
+    }
+    const rows = [];
+    for (const u of byUser.values()) {
+      let points = 0;
+      let accSum = 0;
+      let played = 0;
+      for (const m of modMaps) {
+        const rec = u.recs.get(String(m.id));
+        if (!rec) continue;
+        played += 1;
+        const st = statById.get(String(m.id));
+        const imp = baseImpact(Number(rec.score) || 0, st.mean, st.stdev);
+        const acc = rec.accuracy == null ? 100 : Number(rec.accuracy);
+        points += accAdjustedImpact(imp, acc);
+        accSum += acc;
+      }
+      rows.push({
+        osu_user_id: u.osu_user_id,
+        username: u.username,
+        avatar_url: u.avatar_url,
+        points,
+        played,
+        totalMaps: modMaps.length,
+        avgAcc: played ? accSum / played : 0,
+      });
+    }
+    rows.sort((a, b) => b.points - a.points || b.played - a.played);
+    rows.forEach((r, i) => {
+      r.rank = i + 1;
+    });
+    out.push({ mod, rows, totalMaps: modMaps.length });
+  }
+  out.sort((a, b) => {
+    const ai = MOD_ORDER.indexOf(a.mod);
+    const bi = MOD_ORDER.indexOf(b.mod);
+    return (ai === -1 ? 99 : ai) - (bi === -1 ? 99 : bi) || a.mod.localeCompare(b.mod);
+  });
+  return out;
+}
