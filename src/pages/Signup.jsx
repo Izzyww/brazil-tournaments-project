@@ -30,6 +30,10 @@ export default function Signup() {
     const params = new URLSearchParams(window.location.search);
     const code = params.get("code");
     if (!code) return;
+    // osu! auth codes are single-use. Strip the code from the URL BEFORE
+    // exchanging it so a refresh / double-mount can never re-submit the same
+    // code (which osu! rejects) and the browser back-button won't replay it.
+    window.history.replaceState({}, "", "/signup");
     const state = params.get("state") || "signup";
     setStage("fetching");
     const redirect_uri = window.location.origin + "/signup";
@@ -59,7 +63,6 @@ export default function Signup() {
           isStaff: isStaff ?? isAdmin,
           access_token,
         });
-        window.history.replaceState({}, "", "/signup");
         if (state === "signup" && sg) {
           setSignup(sg);
           setStage("done");
@@ -76,7 +79,6 @@ export default function Signup() {
       .catch((e) => {
         setError(e?.response?.data?.error || e?.message || "Falha ao sincronizar seu perfil do osu!.");
         setStage("error");
-        window.history.replaceState({}, "", "/signup");
       });
   }, []);
 

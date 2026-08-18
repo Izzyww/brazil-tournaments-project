@@ -52,7 +52,32 @@ export default async function (req) {
       });
       if (!tokenRes.ok) {
         const detail = await tokenRes.text();
-        return Response.json({ error: "osu! token exchange failed", detail }, { status: 502 });
+        // Surface osu!'s actual reason instead of swallowing it. osu! returns
+        // JSON like {"error":"invalid_grant","error_description":"..."} — map
+        // the common cases to friendly PT-BR messages, falling back to the raw
+        // description so nothing is hidden.
+        let reason = "osu! token exchange failed";
+        if (tokenRes.status === 429) {
+          reason = "O osu! está limitando tentativas de login (429). Aguarde uns minutos e tente novamente.";
+        } else if (tokenRes.status >= 500) {
+          reason = "O osu! está indisponível no momento. Tente novamente em instantes.";
+        } else {
+          try {
+            const j = JSON.parse(detail);
+            const desc = j?.error_description || j?.error || "";
+            const lk = String(desc).toLowerCase();
+            if (lk.includes("invalid_grant") || lk.includes("code") || lk.includes("already"))
+              reason = "O código de autorização expirou ou já foi usado. Tente entrar novamente.";
+            else if (lk.includes("redirect"))
+              reason = "O endereço de retorno (redirect_uri) não corresponde ao cadastrado no osu!.";
+            else if (lk.includes("client"))
+              reason = "As credenciais OAuth do osu! estão incorretas. Contate o administrador.";
+            else if (desc) reason = `osu!: ${desc}`;
+          } catch (_) {
+            // Non-JSON body (e.g. an nginx error page) — keep the generic reason.
+          }
+        }
+        return Response.json({ error: reason, detail }, { status: 502 });
       }
       const token = await tokenRes.json();
 
