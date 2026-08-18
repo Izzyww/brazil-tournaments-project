@@ -11,6 +11,7 @@ import PlayerRankStats from "@/components/player/PlayerRankStats";
 import PlayerBio from "@/components/player/PlayerBio";
 import PlayerBottomStats from "@/components/player/PlayerBottomStats";
 import PlayerDanProgress from "@/components/player/PlayerDanProgress";
+import PlayerDanRank from "@/components/player/PlayerDanRank";
 
 // Public player profile. Layout mirrors the osu! profile (breadcrumb → tabs →
 // banner → rank/bio/bottom stats) in the site's design tokens, with a Dans
@@ -131,11 +132,14 @@ export default function Player() {
             <PlayerBottomStats user={user} badges={badges} />
           </div>
         ) : (
-          <div className="mt-4">
-            <h2 className="font-heading text-lg font-bold tracking-tight">Progresso nos Dans</h2>
-            <p className="text-sm text-muted-foreground">Dans completados e score por skillset.</p>
-            <div className="mt-4">
-              <PlayerDanProgress progress={progress} loading={loadingDans} />
+          <div className="mt-4 space-y-6">
+            <PlayerDanRank osuUserId={user?.id} />
+            <div>
+              <h2 className="font-heading text-lg font-bold tracking-tight">Progresso nos Dans</h2>
+              <p className="text-sm text-muted-foreground">Dans completados e score por skillset.</p>
+              <div className="mt-4">
+                <PlayerDanProgress progress={progress} loading={loadingDans} />
+              </div>
             </div>
           </div>
         )}
