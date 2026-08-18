@@ -11,9 +11,16 @@ export default function PlayerBanner({ user, fallbackName }) {
   const initial = (name || "?").charAt(0).toUpperCase();
   return (
     <div className="overflow-hidden rounded-xl border border-border bg-card">
-      <div className="relative h-36 sm:h-44">
+      <div className="relative h-44 sm:h-56">
         {user?.cover_url ? (
-          <Image src={user.cover_url} alt="" className="absolute inset-0 h-full w-full" fittingType="fill" />
+          <Image
+            src={user.cover_url}
+            alt=""
+            className="absolute inset-0 h-full w-full scale-110"
+            fittingType="fill"
+            focalPointX={0.5}
+            focalPointY={0.5}
+          />
         ) : (
           <div className="absolute inset-0 bg-gradient-to-br from-primary/25 via-accent/15 to-secondary" />
         )}
