@@ -24,7 +24,13 @@ const navGroups = [
       { label: "Agendar", to: "/schedule" },
     ],
   },
-  { label: "Dans", to: "/dans" },
+  {
+    label: "Dans",
+    children: [
+      { label: "Mappool & Scores", to: "/dans" },
+      { label: "Como funciona?", to: "/dans-math" },
+    ],
+  },
   { label: "Notícias", to: "/news" },
   { label: "Histórico", to: "/history" },
   { label: "Rosters", to: "/rosters" },
