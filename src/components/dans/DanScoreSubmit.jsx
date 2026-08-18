@@ -2,12 +2,14 @@ import { useEffect, useState } from "react";
 import { Loader2, Save, Check } from "lucide-react";
 import { base44 } from "@/api/base44Client";
 import { useOsuAuth } from "@/lib/osuAuth";
+import { formatScore, formatAcc, parseScore, parseAcc } from "@/lib/danFormat";
 
 // Per-map score submission for the signed-in user. One DanScore per
 // (user, pool_map) — upserted on save. `myScores` is indexed by pool_map_id.
 export default function DanScoreSubmit({ dan, pool, maps, myScores, onSaved }) {
   const { session } = useOsuAuth();
   const [drafts, setDrafts] = useState({});
+  const [edit, setEdit] = useState({});
   const [savingId, setSavingId] = useState(null);
   const [savedId, setSavedId] = useState(null);
 
@@ -66,7 +68,7 @@ export default function DanScoreSubmit({ dan, pool, maps, myScores, onSaved }) {
     <div className="rounded-xl border border-border bg-card/40">
       <div className="border-b border-border px-4 py-3">
         <h3 className="font-heading text-base font-bold tracking-tight">Minhas scores</h3>
-        <p className="text-xs text-muted-foreground">Insira seu score, acc e marque FC se aplicável. Salve por mapa.</p>
+        <p className="text-xs text-muted-foreground">Insira seu score, acc e marque FC se aplicável. Salve por mapa. Você só entra no ranking ao preencher todos os mapas.</p>
       </div>
       <div className="divide-y divide-border/60">
         {maps.map((m) => {
@@ -84,20 +86,32 @@ export default function DanScoreSubmit({ dan, pool, maps, myScores, onSaved }) {
               </div>
               <div className="flex items-center gap-2">
                 <input
-                  type="number"
+                  type="text"
                   inputMode="numeric"
                   placeholder="Score"
-                  value={d.score}
-                  onChange={(e) => set(m.id, "score", e.target.value)}
-                  className="w-28 rounded-md border border-input bg-background px-2 py-1.5 text-sm font-mono"
+                  value={edit[`${m.id}:score`] != null ? edit[`${m.id}:score`] : d.score === "" ? "" : formatScore(d.score)}
+                  onFocus={() => setEdit((p) => ({ ...p, [`${m.id}:score`]: d.score === "" ? "" : String(d.score) }))}
+                  onChange={(e) => setEdit((p) => ({ ...p, [`${m.id}:score`]: e.target.value }))}
+                  onBlur={() => {
+                    const raw = parseScore(edit[`${m.id}:score`]);
+                    set(m.id, "score", raw == null ? "" : raw);
+                    setEdit((p) => { const c = { ...p }; delete c[`${m.id}:score`]; return c; });
+                  }}
+                  className="w-32 rounded-md border border-input bg-background px-2 py-1.5 text-sm font-mono"
                 />
                 <input
-                  type="number"
-                  step="0.01"
+                  type="text"
+                  inputMode="decimal"
                   placeholder="Acc"
-                  value={d.accuracy}
-                  onChange={(e) => set(m.id, "accuracy", e.target.value)}
-                  className="w-20 rounded-md border border-input bg-background px-2 py-1.5 text-sm font-mono"
+                  value={edit[`${m.id}:accuracy`] != null ? edit[`${m.id}:accuracy`] : d.accuracy === "" || d.accuracy == null ? "" : formatAcc(d.accuracy)}
+                  onFocus={() => setEdit((p) => ({ ...p, [`${m.id}:accuracy`]: d.accuracy === "" || d.accuracy == null ? "" : String(d.accuracy).replace(".", ",") }))}
+                  onChange={(e) => setEdit((p) => ({ ...p, [`${m.id}:accuracy`]: e.target.value }))}
+                  onBlur={() => {
+                    const parsed = parseAcc(edit[`${m.id}:accuracy`]);
+                    set(m.id, "accuracy", parsed == null ? "" : parsed);
+                    setEdit((p) => { const c = { ...p }; delete c[`${m.id}:accuracy`]; return c; });
+                  }}
+                  className="w-24 rounded-md border border-input bg-background px-2 py-1.5 text-sm font-mono"
                 />
                 <label className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
                   <input

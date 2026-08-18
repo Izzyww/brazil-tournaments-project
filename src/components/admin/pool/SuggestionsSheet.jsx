@@ -144,7 +144,7 @@ export default function SuggestionsSheet({ pool, config, suggestions, onAdd, onA
               <th className="px-2 py-1.5">Map ID</th>
               <th className="min-w-[200px] px-2 py-1.5">Beatmap</th>
               <th className="px-2 py-1.5">Mod</th>
-              <th className="px-2 py-1.5">Values</th>
+              {!pool.dan_mode && <th className="px-2 py-1.5">Values</th>}
               <th className="px-2 py-1.5 text-right">SR</th>
               <th className="px-2 py-1.5 text-right">BPM</th>
               <th className="px-2 py-1.5 text-right">Len</th>
@@ -158,7 +158,7 @@ export default function SuggestionsSheet({ pool, config, suggestions, onAdd, onA
           <tbody>
             {suggestions.length === 0 && (
               <tr>
-                <td colSpan={13} className="px-4 py-10 text-center text-muted-foreground">
+                <td colSpan={pool.dan_mode ? 12 : 13} className="px-4 py-10 text-center text-muted-foreground">
                   Nenhuma sugestão. Cole um beatmap ID acima para começar.
                 </td>
               </tr>
@@ -198,9 +198,11 @@ export default function SuggestionsSheet({ pool, config, suggestions, onAdd, onA
                       </select>
                     )}
                   </td>
-                  <td className="px-2 py-1.5">
-                    <ValuesCell map={m} config={config} onSave={(w) => onUpdate(m.id, { weights: w })} />
-                  </td>
+                  {!pool.dan_mode && (
+                    <td className="px-2 py-1.5">
+                      <ValuesCell map={m} config={config} onSave={(w) => onUpdate(m.id, { weights: w })} />
+                    </td>
+                  )}
                   <td className="px-2 py-1.5 text-right font-mono text-foreground">{fmtSr(m.modded_sr ?? m.base_sr)}</td>
                   <td className="px-2 py-1.5 text-right font-mono text-foreground">{modded?.bpm ?? base.bpm ?? "–"}</td>
                   <td className="px-2 py-1.5 text-right font-mono text-foreground">{modded?.length != null ? fmtLength(modded.length) : base.length != null ? fmtLength(base.length) : "–"}</td>
