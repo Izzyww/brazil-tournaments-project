@@ -68,6 +68,34 @@ export default function PlayerDanRank({ osuUserId }) {
             </select>
           </div>
 
+          {activePool && (() => {
+            const myRow = activePool.rows.find(
+              (r) => String(r.osu_user_id) === String(osuUserId)
+            );
+            return (
+              <div className="text-sm">
+                {myRow ? (
+                  <span>
+                    Sua posição:{" "}
+                    <span className="font-mono font-bold">#{myRow.rank}</span>{" "}
+                    <span className="text-muted-foreground">
+                      de {activePool.rows.length}
+                    </span>{" "}
+                    ·{" "}
+                    <span className="font-mono">
+                      {myRow.points.toFixed(2)}/{myRow.maxPoints}
+                    </span>{" "}
+                    · {formatAcc(myRow.avgAcc)}
+                  </span>
+                ) : (
+                  <span className="text-muted-foreground">
+                    Você ainda não completou este skillset.
+                  </span>
+                )}
+              </div>
+            );
+          })()}
+
           {activePool && activePool.rows.length > 0 ? (
             <div className="overflow-x-auto rounded-xl border border-border">
               <table className="w-full min-w-[480px] border-collapse text-xs">
