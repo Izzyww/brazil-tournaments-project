@@ -13,8 +13,10 @@ export default function MasterPool({
   onSlotLoad,
   onClearSlot,
   onUpdateMap,
+  onDanAdd,
   loadingAssignId,
   loadingSlot,
+  loadingDanId,
   recalcId,
 }) {
   const filledSlots = assembly.map((m) => m.slot);
@@ -32,6 +34,9 @@ export default function MasterPool({
             filledSlots={filledSlots}
             onAssign={onAssign}
             loadingAssignId={loadingAssignId}
+            danMode={danMode}
+            onDanAdd={onDanAdd}
+            loadingDanId={loadingDanId}
           />
         </section>
         <section className="flex min-w-[460px] flex-[2] snap-start flex-col rounded-xl border border-border bg-card/40 p-4">
@@ -42,7 +47,9 @@ export default function MasterPool({
             onSlotLoad={onSlotLoad}
             onClearSlot={onClearSlot}
             onUpdateMap={onUpdateMap}
+            onDanAdd={onDanAdd}
             loadingSlot={loadingSlot}
+            loadingDanId={loadingDanId}
             recalcId={recalcId}
           />
         </section>

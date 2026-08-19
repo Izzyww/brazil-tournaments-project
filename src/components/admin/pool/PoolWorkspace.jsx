@@ -22,6 +22,7 @@ export default function PoolWorkspace({ pool, api, session, onBack, onPoolChange
   const [adding, setAdding] = useState(false);
   const [loadingSlot, setLoadingSlot] = useState(null);
   const [loadingAssignId, setLoadingAssignId] = useState(null);
+  const [loadingDanId, setLoadingDanId] = useState(null);
   const [busy, setBusy] = useState(false);
   const [recalcId, setRecalcId] = useState(null);
 
@@ -51,7 +52,7 @@ export default function PoolWorkspace({ pool, api, session, onBack, onPoolChange
   const suggestions = useMemo(() => maps.filter((m) => !m.slot), [maps]);
   const assembly = useMemo(() => maps.filter((m) => !!m.slot), [maps]);
   const slots = useMemo(() => buildSlots(config), [config]);
-  const allFilled = slots.length > 0 && assembly.length >= slots.length;
+  const allFilled = pool.dan_mode ? assembly.length > 0 : (slots.length > 0 && assembly.length >= slots.length);
 
   const addSuggestion = async (beatmapId, mod) => {
     if (maps.some((m) => String(m.beatmap_id) === String(beatmapId))) {
@@ -187,6 +188,50 @@ export default function PoolWorkspace({ pool, api, session, onBack, onPoolChange
     loadMaps();
   };
 
+  // DAN pools cover a single skillset, so maps are auto-appended in load order
+  // — no slot husks to pick from. The slot is just an auto index (SKILLSET{n})
+  // so the public DanMapList badge still has something to show; the ranking
+  // math itself ignores `slot` entirely.
+  const onDanAdd = async (beatmapId) => {
+    const id = String(beatmapId || "").replace(/\D/g, "");
+    if (!id) return;
+    const skillset = pool.dan_skillset || (config.skillsets[0] && config.skillsets[0].id) || "";
+    const used = assembly
+      .filter((m) => (m.skillset || "") === skillset)
+      .map((m) => parseInt(String(m.slot || "").replace(/\D/g, ""), 10))
+      .filter((n) => Number.isFinite(n));
+    const next = (used.length ? Math.max(...used) : 0) + 1;
+    const slotLabel = skillset ? `${skillset}${next}` : String(next);
+    setLoadingDanId(id);
+    try {
+      const existing = maps.find((m) => String(m.beatmap_id) === String(id));
+      if (existing) {
+        await api("updatePoolMap", { id: existing.id, data: { slot: slotLabel, skillset } });
+      } else {
+        const bm = await fetchBeatmap(id, "NM", session?.access_token);
+        await api("createPoolMap", {
+          data: {
+            ...bm,
+            mappool_id: pool.id,
+            slot: slotLabel,
+            skillset,
+            secondary_skillset: "",
+            mod: "NM",
+            notes: "",
+            suggestor_name: suggestorName,
+            suggestor_id: suggestorId,
+            weights: { [skillset]: 1 },
+          },
+        });
+      }
+      loadMaps();
+    } catch (e) {
+      alert(e?.response?.data?.error || "Falha ao carregar o beatmap.");
+    } finally {
+      setLoadingDanId(null);
+    }
+  };
+
   const onAssign = async (suggestion, target) => {
     if (!target) return;
     setLoadingAssignId(suggestion.id);
@@ -313,8 +358,10 @@ export default function PoolWorkspace({ pool, api, session, onBack, onPoolChange
               onSlotLoad={onSlotLoad}
               onClearSlot={onClearSlot}
               onUpdateMap={updateMap}
+              onDanAdd={onDanAdd}
               loadingAssignId={loadingAssignId}
               loadingSlot={loadingSlot}
+              loadingDanId={loadingDanId}
               recalcId={recalcId}
             />
           )}

@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { ArrowRightToLine, Ban } from "lucide-react";
+import { ArrowRightToLine, Ban, Loader2 } from "lucide-react";
 import { resolveModdedAttrs, fmtSr, fmtLength } from "@/lib/poolConstants";
 import PlayableBanner from "@/components/pool/PlayableBanner";
 
@@ -20,7 +20,7 @@ function topSkill(m) {
 // Left panel of the Master Pool: lists the pool's suggestions, filterable by
 // skillset (maps that have a weight > 0 for that skillset). Each row can be
 // quick-assigned to the next empty slot of its top-weighted skillset.
-export default function BeatmapSearch({ suggestions, config, slots, filledSlots, onAssign, loadingAssignId }) {
+export default function BeatmapSearch({ suggestions, config, slots, filledSlots, onAssign, loadingAssignId, danMode, onDanAdd, loadingDanId }) {
   const [filter, setFilter] = useState("all");
 
   const skillsetOptions = useMemo(() => {
@@ -107,15 +107,27 @@ export default function BeatmapSearch({ suggestions, config, slots, filledSlots,
                       )}
                     </td>
                     <td className="px-1 py-1.5 align-middle text-right">
-                      <button
-                        type="button"
-                        disabled={!target || loadingAssignId === m.id}
-                        onClick={() => onAssign(m, target)}
-                        title={target ? `Atribuir ao slot ${target.label}` : `Nenhum slot vazio para ${topSkill(m) || "essa skillset"} — defina valores na aba Sugestões`}
-                        className="inline-flex items-center gap-1 rounded-md border border-border px-2 py-1 text-[11px] font-medium hover:bg-primary hover:text-primary-foreground disabled:opacity-40"
-                      >
-                        {loadingAssignId === m.id ? "…" : <>{target ? target.label : "sem slot"} <ArrowRightToLine className="h-3 w-3" /></>}
-                      </button>
+                      {danMode ? (
+                        <button
+                          type="button"
+                          disabled={loadingDanId === m.beatmap_id}
+                          onClick={() => onDanAdd(m.beatmap_id)}
+                          title="Carregar para o pool"
+                          className="inline-flex items-center gap-1 rounded-md border border-border px-2 py-1 text-[11px] font-medium hover:bg-primary hover:text-primary-foreground disabled:opacity-50"
+                        >
+                          {loadingDanId === m.beatmap_id ? <Loader2 className="h-3 w-3 animate-spin" /> : <>carregar <ArrowRightToLine className="h-3 w-3" /></>}
+                        </button>
+                      ) : (
+                        <button
+                          type="button"
+                          disabled={!target || loadingAssignId === m.id}
+                          onClick={() => onAssign(m, target)}
+                          title={target ? `Atribuir ao slot ${target.label}` : `Nenhum slot vazio para ${topSkill(m) || "essa skillset"} — defina valores na aba Sugestões`}
+                          className="inline-flex items-center gap-1 rounded-md border border-border px-2 py-1 text-[11px] font-medium hover:bg-primary hover:text-primary-foreground disabled:opacity-40"
+                        >
+                          {loadingAssignId === m.id ? "…" : <>{target ? target.label : "sem slot"} <ArrowRightToLine className="h-3 w-3" /></>}
+                        </button>
+                      )}
                     </td>
                   </tr>
                 );
