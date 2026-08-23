@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { base44 } from "@/api/base44Client";
 import { computePoolRanking, computeCrossDanScore, computeModRankings } from "@/lib/danRanking";
+import { applyGlobalRequirement } from "@/lib/danRequirements";
 
 // Computes a player's global cross-Dan rank across all published Dan pools.
 // For each dan pool we run the acc-weighted pool ranking (only players who
@@ -51,7 +52,7 @@ export function useDanRank(osuUserId) {
                 .then((r) => (Array.isArray(r) ? r : []))
                 .catch(() => []),
             ]);
-            const maps = mr.filter((m) => m.slot);
+            const maps = applyGlobalRequirement(mr.filter((m) => m.slot), p);
             const { rows } = computePoolRanking(maps, sr);
             return { pool: p, dan: danById.get(p.dan_id), maps, scores: sr, rows };
           })

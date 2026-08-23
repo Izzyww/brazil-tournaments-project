@@ -7,6 +7,7 @@ import Footer from "@/components/Footer";
 import DanCard from "@/components/dans/DanCard";
 import DanPoolView from "@/components/dans/DanPoolView";
 import DanLeaderboard from "@/components/dans/DanLeaderboard";
+import { applyGlobalRequirement } from "@/lib/danRequirements";
 import { useOsuAuth } from "@/lib/osuAuth";
 
 const TABS = [
@@ -200,7 +201,11 @@ function DanLeaderboardTab({ dan, pools }) {
         .then((r) => (Array.isArray(r) ? r : r?.items || []))
         .catch(() => []),
     ])
-      .then(([m, s]) => { setMaps(m.filter((x) => x.slot)); setScores(s); })
+      .then(([m, s]) => {
+        const ap = pools.find((p) => p.id === activePoolId);
+        setMaps(applyGlobalRequirement(m.filter((x) => x.slot), ap));
+        setScores(s);
+      })
       .finally(() => setLoading(false));
   }, [activePoolId]);
 

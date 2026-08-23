@@ -25,6 +25,7 @@ export function defaultConfig() {
     enabled_mods: [...DEFAULT_MODS],
     staff: [],
     playtesters: [],
+    global_requirement: null,
   };
 }
 
@@ -38,6 +39,7 @@ export function getPoolConfig(pool) {
       enabled_mods: Array.isArray(c.enabled_mods) ? c.enabled_mods : [...DEFAULT_MODS],
       staff: Array.isArray(c.staff) ? c.staff : [],
       playtesters: Array.isArray(c.playtesters) ? c.playtesters : [],
+      global_requirement: c.global_requirement || null,
     };
   }
   return defaultConfig();

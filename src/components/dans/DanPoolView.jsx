@@ -3,6 +3,7 @@ import { Loader2 } from "lucide-react";
 import { base44 } from "@/api/base44Client";
 import { useOsuAuth } from "@/lib/osuAuth";
 import { getPoolConfig } from "@/lib/poolDefaults";
+import { applyGlobalRequirement } from "@/lib/danRequirements";
 import DanMapList from "./DanMapList";
 import DanScoreSubmit from "./DanScoreSubmit";
 
@@ -58,7 +59,7 @@ export default function DanPoolView({ dan, pools }) {
 
   const activePool = pools.find((p) => p.id === activePoolId);
   const config = activePool ? getPoolConfig(activePool) : null;
-  const assembly = maps.filter((m) => m.slot).sort(bySlot(config));
+  const assembly = applyGlobalRequirement(maps.filter((m) => m.slot).sort(bySlot(config)), activePool);
 
   const myScores = {};
   if (session?.osu_user_id) {

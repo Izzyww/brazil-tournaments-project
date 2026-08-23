@@ -9,7 +9,7 @@ import RequirementCell from "./RequirementCell";
 // beatmap-id input that loads a map into the slot; each filled slot shows the
 // map, lets you change its mod (re-fetches modded SR), and can be cleared
 // (back to suggestions) or removed.
-export default function Assembly({ slots, assembly, danMode, onSlotLoad, onClearSlot, onUpdateMap, onDanAdd, onReorder, loadingSlot, loadingDanId, recalcId }) {
+export default function Assembly({ slots, assembly, danMode, onSlotLoad, onClearSlot, onUpdateMap, onDanAdd, onReorder, globalReq, loadingSlot, loadingDanId, recalcId }) {
   const [inputs, setInputs] = useState({});
 
   const bySlot = (label) => assembly.find((m) => m.slot === label);
@@ -154,7 +154,7 @@ export default function Assembly({ slots, assembly, danMode, onSlotLoad, onClear
                       <td className="px-2 py-1.5 text-right font-mono text-foreground">{modded?.ar ?? base.ar ?? "–"}</td>
                       <td className="px-2 py-1.5 text-right font-mono text-foreground">{modded?.od ?? base.od ?? "–"}</td>
                       <td className="px-2 py-1.5 text-center">
-                        <RequirementCell map={map} onSave={(d) => onUpdateMap(map.id, d)} />
+                        <RequirementCell map={map} globalReq={globalReq} onSave={(d) => onUpdateMap(map.id, d)} />
                       </td>
                       <td className="px-2 py-1.5 text-center">
                         <button
@@ -273,7 +273,7 @@ export default function Assembly({ slots, assembly, danMode, onSlotLoad, onClear
                       <td className="px-2 py-1.5 text-right font-mono text-foreground">{modded?.od ?? base.od ?? "–"}</td>
                       {danMode && (
                         <td className="px-2 py-1.5 text-center">
-                          <RequirementCell map={map} onSave={(d) => onUpdateMap(map.id, d)} />
+                          <RequirementCell map={map} globalReq={globalReq} onSave={(d) => onUpdateMap(map.id, d)} />
                         </td>
                       )}
                       <td className="px-2 py-1.5 text-center">

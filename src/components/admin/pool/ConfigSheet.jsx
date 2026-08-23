@@ -3,6 +3,13 @@ import { Plus, Trash2, Save, Check, Rocket, Loader2 } from "lucide-react";
 import { Switch } from "@/components/ui/switch";
 import { DEFAULT_MODS } from "@/lib/poolDefaults";
 
+const REQ_TYPES = [
+  { id: "none", label: "Nenhum" },
+  { id: "fc", label: "Full Combo" },
+  { id: "min_score", label: "Score mínimo" },
+  { id: "min_score_acc", label: "Score + Acc mínimos" },
+];
+
 // The Config tab: define the skillsets for this pool, how many slot husks each
 // skillset gets in the assembly, which mods are enabled, and staff/playtesters.
 // Also holds the pool-level settings: release status, website-tournament flag,
@@ -56,6 +63,13 @@ export default function ConfigSheet({ pool, config, onSave, onToggleRelease, onT
     setDraft((d) => ({ ...d, [field]: text.split("\n").map((s) => s.trim()).filter(Boolean) }));
   };
 
+  const setGlobalReq = (field, value) =>
+    setDraft((d) => {
+      const cur = d.global_requirement || { requirement_type: "none", min_score: 0, min_acc: 0 };
+      return { ...d, global_requirement: { ...cur, [field]: value } };
+    });
+  const gr = draft.global_requirement || { requirement_type: "none", min_score: 0, min_acc: 0 };
+
   const handleSave = async () => {
     await onSave(draft);
     setSaved(true);
@@ -107,6 +121,47 @@ export default function ConfigSheet({ pool, config, onSave, onToggleRelease, onT
           </div>
         </div>
       </div>
+
+      {pool.dan_mode && (
+        <div className="rounded-xl border border-border bg-card/40 p-4">
+          <h3 className="mb-1 font-heading text-sm font-bold tracking-tight">Requisito global</h3>
+          <p className="mb-3 text-[11px] text-muted-foreground">Aplica a todos os mapas sem requisito próprio. Editar um mapa individual sobrescreve este valor para ele.</p>
+          <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+            <select
+              value={gr.requirement_type || "none"}
+              onChange={(e) => setGlobalReq("requirement_type", e.target.value)}
+              className="w-full rounded-md border border-input bg-background px-2 py-1.5 text-xs"
+            >
+              {REQ_TYPES.map((rt) => (
+                <option key={rt.id} value={rt.id}>{rt.label}</option>
+              ))}
+            </select>
+            {(gr.requirement_type === "min_score" || gr.requirement_type === "min_score_acc") && (
+              <input
+                type="number"
+                min="0"
+                step="10000"
+                value={gr.min_score ?? ""}
+                onChange={(e) => setGlobalReq("min_score", e.target.value)}
+                placeholder="Score mínimo"
+                className="w-full rounded-md border border-input bg-background px-2 py-1.5 text-xs tabular-nums"
+              />
+            )}
+            {gr.requirement_type === "min_score_acc" && (
+              <input
+                type="number"
+                min="0"
+                max="100"
+                step="0.1"
+                value={gr.min_acc ?? ""}
+                onChange={(e) => setGlobalReq("min_acc", e.target.value)}
+                placeholder="Acc mín (%)"
+                className="w-full rounded-md border border-input bg-background px-2 py-1.5 text-xs tabular-nums"
+              />
+            )}
+          </div>
+        </div>
+      )}
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         {/* Skillsets + slot counts */}

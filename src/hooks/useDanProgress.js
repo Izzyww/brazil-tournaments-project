@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { base44 } from "@/api/base44Client";
 import { computeDanProgress, deriveBadges } from "@/lib/danProgress";
+import { applyGlobalRequirement } from "@/lib/danRequirements";
 
 // Fetches a player's Dans/pools/maps/scores and returns computed progress +
 // earned badges. Shared by the profile's info tab (badges) and Dans tab
@@ -33,7 +34,8 @@ export function useDanProgress(osuUserId) {
               .catch(() => [p.id, []])
           )
         );
-        const maps = Object.fromEntries(mapEntries);
+        const poolById = new Map(pools.map((p) => [p.id, p]));
+        const maps = Object.fromEntries(mapEntries.map(([pid, ms]) => [pid, applyGlobalRequirement(ms, poolById.get(pid))]));
 
         const sc = await base44.entities.DanScore
           .filter({ osu_user_id: String(osuUserId) }, "-score", 1000)

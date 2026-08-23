@@ -50,6 +50,7 @@ export default function MasterPool({
             onUpdateMap={onUpdateMap}
             onDanAdd={onDanAdd}
             onReorder={onReorder}
+            globalReq={config?.global_requirement}
             loadingSlot={loadingSlot}
             loadingDanId={loadingDanId}
             recalcId={recalcId}

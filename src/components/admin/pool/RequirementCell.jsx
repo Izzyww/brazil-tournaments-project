@@ -9,28 +9,37 @@ const TYPES = [
   { id: "min_score_acc", label: "Score + Acc mínimos" },
 ];
 
-const short = (map) => {
-  const t = map.requirement_type || "none";
+const short = (eff) => {
+  const t = eff.requirement_type || "none";
   if (t === "none") return null;
   if (t === "fc") return "FC";
-  if (t === "min_score") return `${(map.min_score ?? 0).toLocaleString("pt-BR")}`;
-  return `${(map.min_score ?? 0).toLocaleString("pt-BR")} · ${(map.min_acc ?? 0)}%`;
+  if (t === "min_score") return `${(eff.min_score ?? 0).toLocaleString("pt-BR")}`;
+  return `${(eff.min_score ?? 0).toLocaleString("pt-BR")} · ${(eff.min_acc ?? 0)}%`;
 };
 
 // Per-map Dan completion gate editor. Only rendered for dan-mode pools.
-export default function RequirementCell({ map, onSave }) {
+export default function RequirementCell({ map, globalReq, onSave }) {
   const [open, setOpen] = useState(false);
   const [draft, setDraft] = useState({});
 
+  const ownType = map.requirement_type || "none";
+  const g = globalReq && globalReq.requirement_type && globalReq.requirement_type !== "none" ? globalReq : null;
+  const usingGlobal = ownType === "none" && !!g;
+  const eff = usingGlobal
+    ? { requirement_type: g.requirement_type, min_score: g.min_score, min_acc: g.min_acc }
+    : { requirement_type: ownType, min_score: map.min_score, min_acc: map.min_acc };
+
   useEffect(() => {
-    if (open) {
-      setDraft({
-        requirement_type: map.requirement_type || "none",
-        min_score: map.min_score ?? "",
-        min_acc: map.min_acc ?? "",
-      });
-    }
-  }, [open, map]);
+    if (!open) return;
+    const t = map.requirement_type || "none";
+    const gg = globalReq && globalReq.requirement_type && globalReq.requirement_type !== "none" ? globalReq : null;
+    const e = t === "none" && gg ? gg : { requirement_type: t, min_score: map.min_score, min_acc: map.min_acc };
+    setDraft({
+      requirement_type: e.requirement_type || "none",
+      min_score: e.min_score ?? "",
+      min_acc: e.min_acc ?? "",
+    });
+  }, [open, map, globalReq]);
 
   const setType = (v) => setDraft((d) => ({ ...d, requirement_type: v }));
   const set = (k, v) => setDraft((d) => ({ ...d, [k]: v }));
@@ -47,7 +56,7 @@ export default function RequirementCell({ map, onSave }) {
     setOpen(false);
   };
 
-  const label = short(map);
+  const label = short(eff);
 
   return (
     <Popover open={open} onOpenChange={setOpen}>
@@ -68,6 +77,11 @@ export default function RequirementCell({ map, onSave }) {
         <div className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
           Requisito de conclusão
         </div>
+        {usingGlobal && (
+          <div className="mb-2 rounded-md border border-primary/30 bg-primary/10 px-2 py-1 text-[10px] font-medium text-primary">
+            Usando o requisito global do pool. Salvar cria uma sobrescrita individual.
+          </div>
+        )}
         <div className="space-y-2">
           <select
             value={draft.requirement_type || "none"}
