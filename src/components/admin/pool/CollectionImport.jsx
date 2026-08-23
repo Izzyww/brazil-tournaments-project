@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import { Loader2, Download, ChevronUp, ChevronDown, Search, X } from "lucide-react";
 import { base44 } from "@/api/base44Client";
-import { fmtLength } from "@/lib/poolConstants";
+import { MODS, fmtLength } from "@/lib/poolConstants";
 
 const num = (v) => {
   if (v === "" || v == null) return null;
@@ -59,6 +59,7 @@ export default function CollectionImport({ session, onImportMany, adding }) {
   const [sortKey, setSortKey] = useState("base_sr");
   const [sortDir, setSortDir] = useState("desc");
   const [limit, setLimit] = useState("");
+  const [mod, setMod] = useState("NM");
 
   const sorted = useMemo(() => {
     const arr = [...results];
@@ -117,7 +118,7 @@ export default function CollectionImport({ session, onImportMany, adding }) {
 
   const add = () => {
     if (!toAdd.length) return;
-    onImportMany(toAdd);
+    onImportMany(toAdd, mod);
     setResults([]);
     setMeta(null);
     setLink("");
@@ -152,6 +153,18 @@ export default function CollectionImport({ session, onImportMany, adding }) {
           <Range label="CS" min={csMin} max={csMax} onMin={setCsMin} onMax={setCsMax} placeholder={["4", "4"]} />
         </div>
         <div className="text-[10px] text-muted-foreground/70">Deixe min/máx em branco para não filtrar por esse atributo.</div>
+
+        <div className="flex items-center gap-2">
+          <label className="text-[11px] text-muted-foreground">Mod ao importar</label>
+          <select
+            value={mod} onChange={(e) => setMod(e.target.value)}
+            className="rounded-md border border-input bg-background px-2 py-1.5 font-mono text-xs"
+          >
+            {MODS.map((m) => (
+              <option key={m} value={m}>{m}</option>
+            ))}
+          </select>
+        </div>
       </div>
 
       {error && <div className="mt-3 rounded-md border border-destructive/30 bg-destructive/10 px-3 py-2 text-xs text-destructive">{error}</div>}

@@ -5,7 +5,7 @@ import {
 } from "lucide-react";
 import { base44 } from "@/api/base44Client";
 import { getPoolConfig, buildSlots, fetchBeatmap } from "@/lib/poolDefaults";
-import { computeModdedAttrs } from "@/lib/poolConstants";
+import { computeModdedAttrs, modToArray } from "@/lib/poolConstants";
 import SuggestionsSheet from "./SuggestionsSheet";
 import ConfigSheet from "./ConfigSheet";
 import MasterPool from "./MasterPool";
@@ -114,9 +114,10 @@ export default function PoolWorkspace({ pool, api, session, onBack, onPoolChange
   // Import a pre-resolved list of beatmaps (from the osu!collector import).
   // Each item already carries osu! metadata, so we create PoolMap records
   // directly — no per-map osu! API call (avoids the shared-IP throttling that
-  // the one-by-one bulk add hits). Maps land as NM suggestions; the mod can be
-  // changed per row afterwards (which re-fetches modded attributes).
-  const importMany = async (items) => {
+  // the one-by-one bulk add hits). Maps land as suggestions with the chosen
+  // mod; modded AR/CS/OD/BPM are computed client-side from the base attrs
+  // (SR stays at base until a per-row mod edit re-fetches the official value).
+  const importMany = async (items, mod = "NM") => {
     const unique = items.filter((it) => !maps.some((m) => String(m.beatmap_id) === String(it.beatmap_id)));
     if (!unique.length) {
       alert("Esses beatmaps já estão no pool.");
@@ -124,6 +125,7 @@ export default function PoolWorkspace({ pool, api, session, onBack, onPoolChange
     }
     setAdding(true);
     const failed = [];
+    const modArr = modToArray(mod);
     for (const it of unique) {
       try {
         const baseAttrs = {
@@ -131,15 +133,15 @@ export default function PoolWorkspace({ pool, api, session, onBack, onPoolChange
           cs: it.cs, ar: it.ar, od: it.od, hp: it.hp, combo: it.combo,
           count_circles: it.count_circles, count_sliders: it.count_sliders, count_spinners: it.count_spinners,
         };
-        const modded = computeModdedAttrs(baseAttrs, [], it.base_sr);
+        const modded = computeModdedAttrs(baseAttrs, modArr, null);
         await api("createPoolMap", {
           data: {
             beatmap_id: it.beatmap_id, title: it.title, artist: it.artist, version: it.version,
-            base_sr: it.base_sr, modded_sr: it.base_sr,
+            base_sr: it.base_sr, modded_sr: modded.sr,
             cached_attrs: baseAttrs, modded_attrs: modded,
             cover: it.cover, disallowed: !!it.disallowed,
             mappool_id: pool.id, slot: "", skillset: "", secondary_skillset: "",
-            mod: "NM", notes: "", suggestor_name: suggestorName, suggestor_id: suggestorId, weights: {},
+            mod, notes: "", suggestor_name: suggestorName, suggestor_id: suggestorId, weights: {},
           },
         });
       } catch (e) {
