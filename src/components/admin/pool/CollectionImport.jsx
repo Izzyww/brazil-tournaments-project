@@ -58,6 +58,7 @@ export default function CollectionImport({ session, onImportMany, adding }) {
 
   const [sortKey, setSortKey] = useState("base_sr");
   const [sortDir, setSortDir] = useState("desc");
+  const [limit, setLimit] = useState("");
 
   const sorted = useMemo(() => {
     const arr = [...results];
@@ -112,12 +113,15 @@ export default function CollectionImport({ session, onImportMany, adding }) {
   const sortIcon = (key) =>
     sortKey === key ? (sortDir === "asc" ? <ChevronUp className="h-3 w-3" /> : <ChevronDown className="h-3 w-3" />) : null;
 
+  const toAdd = limit && Number(limit) > 0 ? sorted.slice(0, Number(limit)) : sorted;
+
   const add = () => {
-    if (!sorted.length) return;
-    onImportMany(sorted);
+    if (!toAdd.length) return;
+    onImportMany(toAdd);
     setResults([]);
     setMeta(null);
     setLink("");
+    setLimit("");
   };
 
   return (
@@ -193,14 +197,24 @@ export default function CollectionImport({ session, onImportMany, adding }) {
               </tbody>
             </table>
           </div>
-          <div className="flex items-center justify-between">
+          <div className="flex items-center justify-between gap-3">
             <span className="text-xs text-muted-foreground">{sorted.length} mapa(s) no filtro</span>
-            <button
-              onClick={add} disabled={adding}
-              className="inline-flex items-center gap-1.5 rounded-md bg-primary px-3 py-1.5 text-xs font-semibold text-primary-foreground disabled:opacity-50"
-            >
-              {adding ? <Loader2 className="h-4 w-4 animate-spin" /> : <Download className="h-4 w-4" />} Adicionar {sorted.length} mapa(s)
-            </button>
+            <div className="flex items-center gap-2">
+              <label className="text-[11px] text-muted-foreground">Importar</label>
+              <input
+                type="number" min="1" max={sorted.length} value={limit}
+                onChange={(e) => setLimit(e.target.value)}
+                placeholder="todos"
+                className="w-16 rounded-md border border-input bg-background px-2 py-1.5 font-mono text-xs"
+              />
+              <span className="text-[11px] text-muted-foreground">de {sorted.length}</span>
+              <button
+                onClick={add} disabled={adding || !toAdd.length}
+                className="inline-flex items-center gap-1.5 rounded-md bg-primary px-3 py-1.5 text-xs font-semibold text-primary-foreground disabled:opacity-50"
+              >
+                {adding ? <Loader2 className="h-4 w-4 animate-spin" /> : <Download className="h-4 w-4" />} Adicionar {toAdd.length} mapa(s)
+              </button>
+            </div>
           </div>
         </div>
       )}
