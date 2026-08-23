@@ -117,6 +117,36 @@ export async function getBeatmap(token, beatmapId, mods = []) {
   };
 }
 
+// Batch-resolve beatmap metadata (SR, BPM, AR, CS, covers, …) for many ids.
+// osu!'s /beatmaps?ids[]=… endpoint accepts up to 50 ids per call and returns
+// the full beatmap objects (with beatmapset + availability embedded). Used by
+// the collection import to filter a whole osu!collector collection by SR/BPM/
+// AR/CS ranges without one API call per map. Retries 429 with backoff.
+export async function getBeatmapsBatch(token, ids) {
+  const out = [];
+  const chunk = 50;
+  for (let i = 0; i < ids.length; i += chunk) {
+    const batch = ids.slice(i, i + chunk);
+    const q = batch.map((x) => "ids[]=" + encodeURIComponent(String(x))).join("&");
+    let attempt = 0;
+    let bms = null;
+    while (attempt < 3 && bms == null) {
+      const res = await fetch(`${API}/beatmaps?${q}`, { headers: authHeaders(token) });
+      if (res.status === 429) {
+        await new Promise((r) => setTimeout(r, 1200 * (attempt + 1)));
+        attempt++;
+        continue;
+      }
+      if (!res.ok) { bms = []; break; }
+      const j = await res.json();
+      bms = Array.isArray(j.beatmaps) ? j.beatmaps : [];
+    }
+    if (bms) out.push(...bms);
+    if (i + chunk < ids.length) await new Promise((r) => setTimeout(r, 250));
+  }
+  return out;
+}
+
 // Fetch a multiplayer match (lobby) with all events/scores. Paginates up to the match end.
 export async function getMatch(token, matchId) {
   const id = String(matchId).replace(/\D/g, "");

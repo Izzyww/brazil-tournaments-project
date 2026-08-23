@@ -5,7 +5,7 @@
 // always treated as admin. The "user" lookup stays public.
 
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.40';
-import { getAppToken, getBeatmap, getMatch, getUser } from "../../shared/osuApi.ts";
+import { getAppToken, getBeatmap, getBeatmapsBatch, getMatch, getUser } from "../../shared/osuApi.ts";
 
 const ADMIN_OSU_IDS = ["15225729"];
 
@@ -71,7 +71,72 @@ export default async function (req) {
       return Response.json(data);
     }
 
-    return Response.json({ error: "Unknown action (use 'user', 'beatmap' or 'match')" }, { status: 400 });
+    if (body.action === "collection") {
+      const col = String(body.collection || "").trim();
+      if (!col) return Response.json({ error: "collection link/id required" }, { status: 400 });
+      const m = col.match(/collections\/(\d+)/) || (/^\d+$/.test(col) ? [null, col] : null);
+      const colId = m && m[1];
+      if (!colId) return Response.json({ error: "Não foi possível identificar o ID da coleção." }, { status: 400 });
+
+      let meta;
+      try {
+        const r = await fetch(`https://osucollector.com/api/collections/${colId}`);
+        if (!r.ok) throw new Error("collection fetch failed: " + r.status);
+        meta = await r.json();
+      } catch (e) {
+        return Response.json({ error: "Não foi possível ler a coleção: " + e.message }, { status: 502 });
+      }
+      const ids = [];
+      for (const s of meta.beatmapsets || []) for (const b of s.beatmaps || []) ids.push(b.id);
+      if (!ids.length) return Response.json({ error: "Coleção vazia." }, { status: 400 });
+      if (ids.length > 2000) return Response.json({ error: "Coleção muito grande (máx 2000 mapas)." }, { status: 400 });
+
+      const token = await getAppToken();
+      const bms = await getBeatmapsBatch(token, ids);
+
+      const f = body;
+      const ok = (v, lo, hi) => v != null && (lo == null || v >= lo) && (hi == null || v <= hi);
+      const shaped = [];
+      for (const b of bms) {
+        const sr = b.difficulty_rating;
+        if (!ok(sr, f.sr_min, f.sr_max)) continue;
+        if (!ok(b.bpm, f.bpm_min, f.bpm_max)) continue;
+        if (!ok(b.ar, f.ar_min, f.ar_max)) continue;
+        if (!ok(b.cs, f.cs_min, f.cs_max)) continue;
+        const set = b.beatmapset || {};
+        const avail = set.availability || {};
+        shaped.push({
+          beatmap_id: String(b.id),
+          beatmapset_id: String(set.id || ""),
+          title: set.title || b.title || "",
+          artist: set.artist || "",
+          version: b.version || "",
+          creator: set.creator || "",
+          base_sr: sr,
+          bpm: b.bpm,
+          length: b.total_length,
+          cs: b.cs,
+          ar: b.ar,
+          od: b.accuracy,
+          hp: b.drain,
+          combo: b.max_combo,
+          count_circles: b.count_circles,
+          count_sliders: b.count_sliders,
+          count_spinners: b.count_spinners,
+          cover: set.covers || null,
+          disallowed: avail.download_disabled === true || !!avail.more_information,
+        });
+      }
+      const MAX = 200;
+      return Response.json({
+        collection: { id: colId, name: meta.name, count: ids.length, resolved: bms.length },
+        total_matched: shaped.length,
+        truncated: shaped.length > MAX,
+        maps: shaped.slice(0, MAX),
+      });
+    }
+
+    return Response.json({ error: "Unknown action (use 'user', 'beatmap', 'match' or 'collection')" }, { status: 400 });
   } catch (error) {
     return Response.json({ error: error.message }, { status: 500 });
   }

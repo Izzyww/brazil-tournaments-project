@@ -5,6 +5,7 @@ import {
 } from "lucide-react";
 import { base44 } from "@/api/base44Client";
 import { getPoolConfig, buildSlots, fetchBeatmap } from "@/lib/poolDefaults";
+import { computeModdedAttrs } from "@/lib/poolConstants";
 import SuggestionsSheet from "./SuggestionsSheet";
 import ConfigSheet from "./ConfigSheet";
 import MasterPool from "./MasterPool";
@@ -110,6 +111,46 @@ export default function PoolWorkspace({ pool, api, session, onBack, onPoolChange
   // When a map's mod changes, re-fetch its mod-adjusted attributes from osu!
   // so the displayed SR / BPM / AR / OD actually match the new mod. This runs
   // for mod edits made anywhere (Sugestões tab or Master Pool assembly).
+  // Import a pre-resolved list of beatmaps (from the osu!collector import).
+  // Each item already carries osu! metadata, so we create PoolMap records
+  // directly — no per-map osu! API call (avoids the shared-IP throttling that
+  // the one-by-one bulk add hits). Maps land as NM suggestions; the mod can be
+  // changed per row afterwards (which re-fetches modded attributes).
+  const importMany = async (items) => {
+    const unique = items.filter((it) => !maps.some((m) => String(m.beatmap_id) === String(it.beatmap_id)));
+    if (!unique.length) {
+      alert("Esses beatmaps já estão no pool.");
+      return;
+    }
+    setAdding(true);
+    const failed = [];
+    for (const it of unique) {
+      try {
+        const baseAttrs = {
+          base_sr: it.base_sr, bpm: it.bpm, length: it.length,
+          cs: it.cs, ar: it.ar, od: it.od, hp: it.hp, combo: it.combo,
+          count_circles: it.count_circles, count_sliders: it.count_sliders, count_spinners: it.count_spinners,
+        };
+        const modded = computeModdedAttrs(baseAttrs, [], it.base_sr);
+        await api("createPoolMap", {
+          data: {
+            beatmap_id: it.beatmap_id, title: it.title, artist: it.artist, version: it.version,
+            base_sr: it.base_sr, modded_sr: it.base_sr,
+            cached_attrs: baseAttrs, modded_attrs: modded,
+            cover: it.cover, disallowed: !!it.disallowed,
+            mappool_id: pool.id, slot: "", skillset: "", secondary_skillset: "",
+            mod: "NM", notes: "", suggestor_name: suggestorName, suggestor_id: suggestorId, weights: {},
+          },
+        });
+      } catch (e) {
+        failed.push(it.beatmap_id);
+      }
+    }
+    setAdding(false);
+    loadMaps();
+    if (failed.length) alert(`Falha ao adicionar: ${failed.join(", ")}`);
+  };
+
   const updateMap = async (id, data) => {
     if (data.mod !== undefined) {
       const existing = maps.find((m) => m.id === id);
@@ -326,10 +367,12 @@ export default function PoolWorkspace({ pool, api, session, onBack, onPoolChange
               suggestions={suggestions}
               onAdd={addSuggestion}
               onAddMany={addSuggestions}
+              onImportMany={importMany}
               onUpdate={updateMap}
               onRemove={removeMap}
               adding={adding}
               recalcId={recalcId}
+              session={session}
             />
           )}
           {tab === "config" && (

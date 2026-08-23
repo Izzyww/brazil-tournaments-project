@@ -1,8 +1,9 @@
 import { useEffect, useState } from "react";
-import { Loader2, Plus, Trash2, Ban, SlidersHorizontal } from "lucide-react";
+import { Loader2, Plus, Trash2, Ban, SlidersHorizontal, Download, X } from "lucide-react";
 import { Popover, PopoverTrigger, PopoverContent } from "@/components/ui/popover";
 import { MODS, resolveModdedAttrs, fmtSr, fmtLength } from "@/lib/poolConstants";
 import PlayableBanner from "@/components/pool/PlayableBanner";
+import CollectionImport from "@/components/admin/pool/CollectionImport";
 
 // A per-skillset weight editor for one map. Opens a portaled popover (not
 // clipped by the table's overflow) with a numeric input per config skillset.
@@ -84,9 +85,10 @@ function ValuesCell({ map, config, onSave }) {
 
 // The Suggestions tab: add maps by id, tag a mod, and set per-skillset weight
 // values via the Values popover. Stats are read-only from fetched attributes.
-export default function SuggestionsSheet({ pool, config, suggestions, onAdd, onAddMany, onUpdate, onRemove, adding, recalcId }) {
+export default function SuggestionsSheet({ pool, config, suggestions, onAdd, onAddMany, onImportMany, onUpdate, onRemove, adding, recalcId, session }) {
   const [beatmapId, setBeatmapId] = useState("");
   const [mod, setMod] = useState("NM");
+  const [showImport, setShowImport] = useState(false);
 
   const submit = () => {
     const ids = [...new Set(beatmapId.split(/[\s,;]+/).map((s) => s.replace(/\D/g, "")).filter(Boolean))];
@@ -98,6 +100,20 @@ export default function SuggestionsSheet({ pool, config, suggestions, onAdd, onA
 
   return (
     <div className="space-y-3">
+      <div className="flex items-center gap-2">
+        <button
+          onClick={() => setShowImport((s) => !s)}
+          className="inline-flex items-center gap-1.5 rounded-md border border-border px-3 py-1.5 text-xs font-medium hover:bg-secondary"
+        >
+          {showImport ? <X className="h-3.5 w-3.5" /> : <Download className="h-3.5 w-3.5" />}
+          {showImport ? "Fechar importação" : "Importar de coleção"}
+        </button>
+      </div>
+
+      {showImport && (
+        <CollectionImport session={session} onImportMany={onImportMany} adding={adding} />
+      )}
+
       <div className="rounded-xl border border-border bg-card/40 p-3">
         <div className="flex flex-col gap-2 sm:flex-row sm:items-end">
           <div className="flex-1">
