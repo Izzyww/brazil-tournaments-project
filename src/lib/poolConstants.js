@@ -42,13 +42,13 @@ export function fmtLength(sec) {
 
 export function fmtSr(n) {
   if (n == null || isNaN(n)) return "–";
-  return Number(n).toFixed(2).replace(".", ",");
+  return Number(n).toFixed(2);
 }
 
-// One-decimal attribute (AR/CS/OD/HP), Brazilian comma — e.g. 9,3.
+// One-decimal attribute (AR/CS/OD/HP) — e.g. 9.3.
 export function fmtAttr1(n) {
   if (n == null || isNaN(n)) return "–";
-  return Number(n).toFixed(1).replace(".", ",");
+  return Number(n).toFixed(1);
 }
 
 // Whole-number BPM, no decimals.
