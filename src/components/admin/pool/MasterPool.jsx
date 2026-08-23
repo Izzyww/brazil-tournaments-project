@@ -14,6 +14,7 @@ export default function MasterPool({
   onClearSlot,
   onUpdateMap,
   onDanAdd,
+  onReorder,
   loadingAssignId,
   loadingSlot,
   loadingDanId,
@@ -48,6 +49,7 @@ export default function MasterPool({
             onClearSlot={onClearSlot}
             onUpdateMap={onUpdateMap}
             onDanAdd={onDanAdd}
+            onReorder={onReorder}
             loadingSlot={loadingSlot}
             loadingDanId={loadingDanId}
             recalcId={recalcId}

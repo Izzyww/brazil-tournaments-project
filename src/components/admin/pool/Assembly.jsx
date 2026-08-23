@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { Loader2, X, Ban, Star } from "lucide-react";
+import { DragDropContext, Droppable, Draggable } from "@hello-pangea/dnd";
+import { Loader2, X, Ban, Star, GripVertical } from "lucide-react";
 import { MODS, resolveModdedAttrs, fmtSr, fmtLength } from "@/lib/poolConstants";
 import PlayableBanner from "@/components/pool/PlayableBanner";
 import RequirementCell from "./RequirementCell";
@@ -8,7 +9,7 @@ import RequirementCell from "./RequirementCell";
 // beatmap-id input that loads a map into the slot; each filled slot shows the
 // map, lets you change its mod (re-fetches modded SR), and can be cleared
 // (back to suggestions) or removed.
-export default function Assembly({ slots, assembly, danMode, onSlotLoad, onClearSlot, onUpdateMap, onDanAdd, loadingSlot, loadingDanId, recalcId }) {
+export default function Assembly({ slots, assembly, danMode, onSlotLoad, onClearSlot, onUpdateMap, onDanAdd, onReorder, loadingSlot, loadingDanId, recalcId }) {
   const [inputs, setInputs] = useState({});
 
   const bySlot = (label) => assembly.find((m) => m.slot === label);
@@ -32,11 +33,18 @@ export default function Assembly({ slots, assembly, danMode, onSlotLoad, onClear
       setInputs((s) => ({ ...s, __dan__: "" }));
     };
     const danBusy = !!loadingDanId;
+    const onDragEnd = (result) => {
+      if (!result.destination || result.destination.index === result.source.index) return;
+      const reordered = [...assembly];
+      const [moved] = reordered.splice(result.source.index, 1);
+      reordered.splice(result.destination.index, 0, moved);
+      onReorder(reordered);
+    };
     return (
       <div className="flex h-full flex-col">
         <div className="mb-2 flex items-center justify-between">
           <h3 className="font-heading text-sm font-bold tracking-tight">Mappool Assembly</h3>
-          <span className="text-[11px] text-muted-foreground">{assembly.length} mapas</span>
+          <span className="text-[11px] text-muted-foreground">{assembly.length} mapas · arraste pela alça</span>
         </div>
         <div className="mb-3 flex items-center gap-1.5">
           <input
@@ -61,9 +69,13 @@ export default function Assembly({ slots, assembly, danMode, onSlotLoad, onClear
               Nenhum mapa carregado. Cole um beatmap id acima e clique em carregar.
             </div>
           ) : (
+            <DragDropContext onDragEnd={onDragEnd}>
+            <Droppable droppableId="dan-assembly">
+              {(provided) => (
             <table className="w-full border-collapse text-xs">
               <thead className="bg-secondary/60 text-left text-[10px] uppercase tracking-wide text-muted-foreground">
                 <tr>
+                  <th className="w-6 px-1 py-1.5"></th>
                   <th className="px-2 py-1.5">#</th>
                   <th className="min-w-[200px] px-2 py-1.5">Beatmap</th>
                   <th className="px-2 py-1.5 text-right">SR</th>
@@ -76,11 +88,20 @@ export default function Assembly({ slots, assembly, danMode, onSlotLoad, onClear
                   <th className="px-2 py-1.5 text-center"></th>
                 </tr>
               </thead>
-              <tbody>
+              <tbody ref={provided.innerRef} {...provided.droppableProps}>
                 {assembly.map((map, i) => {
                   const { modded, base } = resolveModdedAttrs(map);
                   return (
-                    <tr key={map.id} className={"border-t border-border/50 " + (map.disallowed ? "bg-destructive/5" : "")}>
+                    <Draggable draggableId={map.id} index={i} key={map.id}>
+                      {(prov) => (
+                    <tr
+                      ref={prov.innerRef}
+                      {...prov.draggableProps}
+                      className={"border-t border-border/50 " + (map.disallowed ? "bg-destructive/5" : "")}
+                    >
+                      <td {...prov.dragHandleProps} className="cursor-grab px-1 py-1.5 text-muted-foreground/50 hover:text-foreground">
+                        <GripVertical className="h-3.5 w-3.5" />
+                      </td>
                       <td className="px-2 py-1.5">
                         <span className="font-mono text-[11px] font-bold text-primary">{i + 1}</span>
                         <div className="text-[9px] text-muted-foreground">{map.skillset}</div>
@@ -146,10 +167,16 @@ export default function Assembly({ slots, assembly, danMode, onSlotLoad, onClear
                         </button>
                       </td>
                     </tr>
+                      )}
+                    </Draggable>
                   );
                 })}
+                {provided.placeholder}
               </tbody>
             </table>
+              )}
+            </Droppable>
+            </DragDropContext>
           )}
         </div>
       </div>

@@ -291,6 +291,26 @@ export default function PoolWorkspace({ pool, api, session, onBack, onPoolChange
     }
   };
 
+  // Reorder maps in a Dan assembly (drag-and-drop). Persists the new order via
+  // bulkUpdate and renumbers the cosmetic SKILLSET{n} slot labels to match.
+  const onReorder = async (reordered) => {
+    const skillset = pool.dan_skillset || (config.skillsets[0] && config.skillsets[0].id) || "";
+    const updates = reordered.map((m, i) => ({
+      id: m.id,
+      order: i,
+      slot: skillset ? `${skillset}${i + 1}` : String(i + 1),
+    }));
+    setBusy(true);
+    try {
+      await base44.entities.PoolMap.bulkUpdate(updates);
+      loadMaps();
+    } catch (e) {
+      alert("Falha ao reordenar.");
+    } finally {
+      setBusy(false);
+    }
+  };
+
   const toggleRelease = async () => {
     if (pool.status !== "released" && pool.website_tournament === false) return;
     const next = pool.status === "released" ? "draft" : "released";
@@ -404,6 +424,7 @@ export default function PoolWorkspace({ pool, api, session, onBack, onPoolChange
               onClearSlot={onClearSlot}
               onUpdateMap={updateMap}
               onDanAdd={onDanAdd}
+              onReorder={onReorder}
               loadingAssignId={loadingAssignId}
               loadingSlot={loadingSlot}
               loadingDanId={loadingDanId}

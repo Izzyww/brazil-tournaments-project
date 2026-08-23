@@ -2,6 +2,7 @@ import { useMemo, useState } from "react";
 import { ArrowRightToLine, Ban, Loader2 } from "lucide-react";
 import { resolveModdedAttrs, fmtSr, fmtLength } from "@/lib/poolConstants";
 import PlayableBanner from "@/components/pool/PlayableBanner";
+import ModBadge from "@/components/admin/pool/ModBadge";
 
 // Top-weighted skillset on a map (used to pick which slot to quick-assign to).
 function topSkill(m) {
@@ -22,6 +23,7 @@ function topSkill(m) {
 // quick-assigned to the next empty slot of its top-weighted skillset.
 export default function BeatmapSearch({ suggestions, config, slots, filledSlots, onAssign, loadingAssignId, danMode, onDanAdd, loadingDanId }) {
   const [filter, setFilter] = useState("all");
+  const [modFilter, setModFilter] = useState("all");
 
   const skillsetOptions = useMemo(() => {
     const used = new Set();
@@ -34,10 +36,22 @@ export default function BeatmapSearch({ suggestions, config, slots, filledSlots,
     ];
   }, [suggestions]);
 
+  const modOptions = useMemo(() => {
+    const used = new Set();
+    for (const m of suggestions) used.add(m.mod || "NM");
+    return [
+      { value: "all", label: "Todos os mods" },
+      ...[...used].map((m) => ({ value: m, label: m })),
+    ];
+  }, [suggestions]);
+
   const filtered = useMemo(() => {
-    if (filter === "all") return suggestions;
-    return suggestions.filter((m) => Number(m.weights?.[filter]) > 0);
-  }, [suggestions, filter]);
+    return suggestions.filter((m) => {
+      if (filter !== "all" && !(Number(m.weights?.[filter]) > 0)) return false;
+      if (modFilter !== "all" && (m.mod || "NM") !== modFilter) return false;
+      return true;
+    });
+  }, [suggestions, filter, modFilter]);
 
   const nextEmptySlot = (skillset) =>
     slots.find((sl) => sl.skillset === skillset && !filledSlots.includes(sl.label));
@@ -48,15 +62,26 @@ export default function BeatmapSearch({ suggestions, config, slots, filledSlots,
         <h3 className="font-heading text-sm font-bold tracking-tight">Beatmap Search</h3>
         <span className="text-[11px] text-muted-foreground">{filtered.length} sugestões</span>
       </div>
-      <select
-        value={filter}
-        onChange={(e) => setFilter(e.target.value)}
-        className="mb-2 w-full rounded-md border border-input bg-background px-2.5 py-1.5 text-xs"
-      >
-        {skillsetOptions.map((o) => (
-          <option key={o.value} value={o.value}>{o.label}</option>
-        ))}
-      </select>
+      <div className="mb-2 grid grid-cols-2 gap-2">
+        <select
+          value={filter}
+          onChange={(e) => setFilter(e.target.value)}
+          className="w-full rounded-md border border-input bg-background px-2.5 py-1.5 text-xs"
+        >
+          {skillsetOptions.map((o) => (
+            <option key={o.value} value={o.value}>{o.label}</option>
+          ))}
+        </select>
+        <select
+          value={modFilter}
+          onChange={(e) => setModFilter(e.target.value)}
+          className="w-full rounded-md border border-input bg-background px-2.5 py-1.5 text-xs font-mono"
+        >
+          {modOptions.map((o) => (
+            <option key={o.value} value={o.value}>{o.label}</option>
+          ))}
+        </select>
+      </div>
 
       <div className="min-h-0 flex-1 overflow-y-auto rounded-lg border border-border bg-background">
         {filtered.length === 0 ? (
@@ -89,7 +114,7 @@ export default function BeatmapSearch({ suggestions, config, slots, filledSlots,
                       </a>
                       <div className="truncate text-[10px] text-muted-foreground" title={m.version}>[{m.version}]</div>
                       <div className="mt-0.5 flex flex-wrap items-center gap-1 text-[10px] text-muted-foreground">
-                        <span className="font-mono">{m.mod || "NM"}</span>
+                        <ModBadge mod={m.mod} />
                         <span>·</span>
                         <span className="font-mono">{fmtSr(m.modded_sr ?? m.base_sr)}★</span>
                         <span>·</span>
