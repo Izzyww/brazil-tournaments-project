@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import {
   ArrowLeft, Loader2,
-  Inbox, Settings, LayoutList,
+  Inbox, Settings, LayoutList, RefreshCw,
 } from "lucide-react";
 import { base44 } from "@/api/base44Client";
 import { getPoolConfig, buildSlots, fetchBeatmap } from "@/lib/poolDefaults";
@@ -26,6 +26,7 @@ export default function PoolWorkspace({ pool, api, session, onBack, onPoolChange
   const [loadingDanId, setLoadingDanId] = useState(null);
   const [busy, setBusy] = useState(false);
   const [recalcId, setRecalcId] = useState(null);
+  const [recalcing, setRecalcing] = useState(false);
 
   const config = useMemo(() => getPoolConfig(pool), [pool]);
   const suggestorName = session?.username || "";
@@ -207,10 +208,9 @@ export default function PoolWorkspace({ pool, api, session, onBack, onPoolChange
     try {
       const existing = maps.find((m) => String(m.beatmap_id) === String(beatmapId));
       if (existing) {
-        await api("updatePoolMap", {
-          id: existing.id,
-          data: { slot: slot.label, skillset: slot.skillset },
-        });
+        const data = { slot: slot.label };
+        if (!existing.skillset) data.skillset = slot.skillset;
+        await api("updatePoolMap", { id: existing.id, data });
       } else {
         const bm = await fetchBeatmap(beatmapId, "NM", session?.access_token);
         await api("createPoolMap", {
@@ -259,7 +259,9 @@ export default function PoolWorkspace({ pool, api, session, onBack, onPoolChange
     try {
       const existing = maps.find((m) => String(m.beatmap_id) === String(id));
       if (existing) {
-        await api("updatePoolMap", { id: existing.id, data: { slot: slotLabel, skillset } });
+        const data = { slot: slotLabel };
+        if (!existing.skillset) data.skillset = skillset;
+        await api("updatePoolMap", { id: existing.id, data });
       } else {
         const bm = await fetchBeatmap(id, "NM", session?.access_token);
         await api("createPoolMap", {
@@ -289,10 +291,9 @@ export default function PoolWorkspace({ pool, api, session, onBack, onPoolChange
     if (!target) return;
     setLoadingAssignId(suggestion.id);
     try {
-      await api("updatePoolMap", {
-        id: suggestion.id,
-        data: { slot: target.label, skillset: target.skillset },
-      });
+      const data = { slot: target.label };
+      if (!suggestion.skillset) data.skillset = target.skillset;
+      await api("updatePoolMap", { id: suggestion.id, data });
       loadMaps();
     } catch (e) {
       alert(e?.response?.data?.error || "Falha ao atribuir.");
@@ -359,6 +360,21 @@ export default function PoolWorkspace({ pool, api, session, onBack, onPoolChange
     onPoolChanged();
   };
 
+  const recalcAll = async () => {
+    const items = maps.filter((m) => m.beatmap_id).map((m) => ({ beatmap_id: String(m.beatmap_id), mod: m.mod || "NM" }));
+    if (!items.length) return;
+    if (!window.confirm(`Recalcular SR e atributos dos ${items.length} mapa(s) do pool?`)) return;
+    setRecalcing(true);
+    try {
+      await api("resolveAttrs", { items, pool_id: pool.id });
+      loadMaps();
+    } catch (e) {
+      alert("Falha ao recalcular.");
+    } finally {
+      setRecalcing(false);
+    }
+  };
+
   const released = pool.status === "released";
 
   return (
@@ -386,6 +402,15 @@ export default function PoolWorkspace({ pool, api, session, onBack, onPoolChange
             </button>
           );
         })}
+        <button
+          type="button"
+          onClick={recalcAll}
+          disabled={recalcing || !maps.length}
+          title="Recalcular SR e atributos de todos os mapas (com os mods atuais)"
+          className="ml-auto inline-flex items-center gap-1.5 rounded-lg border border-border px-3 py-2 text-sm font-medium hover:bg-secondary disabled:opacity-50"
+        >
+          {recalcing ? <Loader2 className="h-4 w-4 animate-spin" /> : <RefreshCw className="h-4 w-4" />} Recalcular
+        </button>
       </div>
 
       {loadingMaps ? (

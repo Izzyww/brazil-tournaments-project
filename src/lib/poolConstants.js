@@ -129,3 +129,13 @@ export function resolveModdedAttrs(map) {
     isModded: true,
   };
 }
+
+// Granular skillset tags used to label maps (info-only, shown publicly on the
+// mappool page). Kept in English per the team's taxonomy.
+export const SKILLSET_TAGS = [
+  "Jump Aim", "Awkward Aim", "Speed Aim", "Snap Aim", "Linear Aim", "Mixed Aim",
+  "Speed", "Streams", "High BPM Finger Ctrl", "Stamina", "Bursts", "Deathstreams", "Hybrid Tapping",
+  "Snap Alt", "Aim Control", "Alt", "Flow Control", "Flow Aim", "Rhythm", "Flow Alt", "Low BPM Finger Ctrl",
+  "Slider Aim", "Control Tech", "Mech Tech", "Tech", "Swing", "Alt-Tech", "Chinese Tech", "Stream/Flow Tech", "Light Tech", "Cut Streams",
+  "Precision", "Gimmick", "Structural Reading", "Low AR Reading", "High Density Reading", "Antimod", "High AR Reading", "Big Circles", "Speedup/Slowdown", "Jank",
+];

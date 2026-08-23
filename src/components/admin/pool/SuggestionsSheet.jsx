@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
-import { Loader2, Plus, Trash2, Ban, SlidersHorizontal, Download, X, AlertTriangle } from "lucide-react";
+import { Loader2, Plus, Trash2, SlidersHorizontal, Download, X } from "lucide-react";
 import { Popover, PopoverTrigger, PopoverContent } from "@/components/ui/popover";
-import { MODS, resolveModdedAttrs, fmtSr, fmtAttr1, fmtBpm, fmtLength } from "@/lib/poolConstants";
+import { MODS, resolveModdedAttrs, fmtSr, fmtAttr1, fmtBpm, fmtLength, SKILLSET_TAGS } from "@/lib/poolConstants";
 import PlayableBanner from "@/components/pool/PlayableBanner";
 import CollectionImport from "@/components/admin/pool/CollectionImport";
 import { isOutOfSrRange, getSrRange } from "@/lib/poolDefaults";
@@ -167,6 +167,8 @@ export default function SuggestionsSheet({ pool, config, suggestions, onAdd, onA
               <th className="px-2 py-1.5">Cover</th>
               <th className="px-2 py-1.5">Map ID</th>
               <th className="min-w-[200px] px-2 py-1.5">Beatmap</th>
+              <th className="px-2 py-1.5">Skillset</th>
+              <th className="px-2 py-1.5">Secondary</th>
               <th className="px-2 py-1.5">Mod</th>
               {!pool.dan_mode && <th className="px-2 py-1.5">Values</th>}
               <th className="px-2 py-1.5 text-right">SR</th>
@@ -182,7 +184,7 @@ export default function SuggestionsSheet({ pool, config, suggestions, onAdd, onA
           <tbody>
             {suggestions.length === 0 && (
               <tr>
-                <td colSpan={pool.dan_mode ? 12 : 13} className="px-4 py-10 text-center text-muted-foreground">
+                <td colSpan={pool.dan_mode ? 14 : 15} className="px-4 py-10 text-center text-muted-foreground">
                   Nenhuma sugestão. Cole um beatmap ID acima para começar.
                 </td>
               </tr>
@@ -204,8 +206,32 @@ export default function SuggestionsSheet({ pool, config, suggestions, onAdd, onA
                     <div className="max-w-[240px] truncate font-medium" title={`${m.artist} - ${m.title}`}>{m.artist} — {m.title}</div>
                     <div className="flex items-center gap-1 text-[10px] text-muted-foreground">
                       <span className="truncate" title={m.version}>[{m.version}]</span>
-                      {m.disallowed && <Ban className="text-destructive" />}
+                      {(m.disallowed || out) && (
+                        <span className="inline-flex items-center rounded bg-destructive/15 px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-wide text-destructive">
+                          {m.disallowed ? "disallowed artist" : "outside sr range"}
+                        </span>
+                      )}
                     </div>
+                  </td>
+                  <td className="px-2 py-1.5">
+                    <select
+                      value={m.skillset || ""}
+                      onChange={(e) => onUpdate(m.id, { skillset: e.target.value })}
+                      className="w-32 rounded border border-input bg-background px-1.5 py-1 text-xs"
+                    >
+                      <option value="">—</option>
+                      {SKILLSET_TAGS.map((s) => <option key={s} value={s}>{s}</option>)}
+                    </select>
+                  </td>
+                  <td className="px-2 py-1.5">
+                    <select
+                      value={m.secondary_skillset || ""}
+                      onChange={(e) => onUpdate(m.id, { secondary_skillset: e.target.value })}
+                      className="w-32 rounded border border-input bg-background px-1.5 py-1 text-xs"
+                    >
+                      <option value="">—</option>
+                      {SKILLSET_TAGS.map((s) => <option key={s} value={s}>{s}</option>)}
+                    </select>
                   </td>
                   <td className="px-2 py-1.5">
                     {recalcId === m.id ? (
@@ -229,7 +255,6 @@ export default function SuggestionsSheet({ pool, config, suggestions, onAdd, onA
                     </td>
                   )}
                   <td className={"px-2 py-1.5 text-right font-mono " + (out ? "font-semibold text-amber-600 dark:text-amber-400" : "text-foreground")}>
-                    {out && <AlertTriangle className="mr-1 inline h-3 w-3 align-text-bottom text-amber-500" title={`SR fora da faixa (${srRange.min ?? "—"}–${srRange.max ?? "—"})`} />}
                     {fmtSr(m.modded_sr ?? m.base_sr)}
                   </td>
                   <td className="px-2 py-1.5 text-right font-mono text-foreground">{fmtBpm(modded?.bpm ?? base.bpm)}</td>

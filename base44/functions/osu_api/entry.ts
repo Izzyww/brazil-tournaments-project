@@ -216,10 +216,10 @@ export default async function (req) {
       const out = [];
       for (const it of items) {
         const modStr = String(it.mod || "NM");
-        const mods = modStr === "NM" ? [] : (modStr.length <= 2 ? [modStr] : (modStr.match(/.{2}/g) || []));
+        const mods = modToArray(modStr);
         const attrs = await getBeatmapAttrs(token, it.beatmap_id, mods);
         if (attrs && attrs.star_rating != null) {
-          out.push({ beatmap_id: String(it.beatmap_id), modded_sr: attrs.star_rating });
+          out.push({ beatmap_id: String(it.beatmap_id), mod: modStr, modded_sr: attrs.star_rating, attrs });
         }
         await new Promise((r) => setTimeout(r, 250));
       }
@@ -227,7 +227,12 @@ export default async function (req) {
         for (const o of out) {
           const rows = await svc.entities.PoolMap.filter({ mappool_id: body.pool_id, beatmap_id: o.beatmap_id });
           for (const row of (rows || [])) {
-            await svc.entities.PoolMap.update(row.id, { modded_sr: o.modded_sr });
+            const base = row.cached_attrs || {};
+            const modded = computeModdedAttrs({ ...base, base_sr: row.base_sr }, modToArray(o.mod));
+            modded.sr = o.modded_sr;
+            if (o.attrs?.approach_rate != null) modded.ar = o.attrs.approach_rate;
+            if (o.attrs?.overall_difficulty != null) modded.od = o.attrs.overall_difficulty;
+            await svc.entities.PoolMap.update(row.id, { modded_sr: o.modded_sr, modded_attrs: modded });
           }
         }
       }
