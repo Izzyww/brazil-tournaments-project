@@ -5,7 +5,7 @@
 // always treated as admin. The "user" lookup stays public.
 
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.40';
-import { getAppToken, getBeatmap, getBeatmapAttrs, getBeatmapsBatch, getMatch, getUser } from "../../shared/osuApi.ts";
+import { computeModdedAttrs, getBeatmapAttrs, getBeatmap, getBeatmapsBatch, getAppToken, getMatch, getUser, modToArray } from "../../shared/osuApi.ts";
 
 const ADMIN_OSU_IDS = ["15225729"];
 
@@ -94,25 +94,23 @@ export default async function (req) {
       const token = await getAppToken();
       const bms = await getBeatmapsBatch(token, ids);
 
+      const modStr = String(body.mod || "NM");
+      const modArr = modToArray(modStr);
       const f = body;
       const ok = (v, lo, hi) => v != null && (lo == null || v >= lo) && (hi == null || v <= hi);
-      const shaped = [];
-      for (const b of bms) {
-        const sr = b.difficulty_rating;
-        if (!ok(sr, f.sr_min, f.sr_max)) continue;
-        if (!ok(b.bpm, f.bpm_min, f.bpm_max)) continue;
-        if (!ok(b.ar, f.ar_min, f.ar_max)) continue;
-        if (!ok(b.cs, f.cs_min, f.cs_max)) continue;
+
+      // Shape base metadata for every resolved beatmap.
+      const base = bms.map((b) => {
         const set = b.beatmapset || {};
         const avail = set.availability || {};
-        shaped.push({
+        return {
           beatmap_id: String(b.id),
           beatmapset_id: String(set.id || ""),
           title: set.title || b.title || "",
           artist: set.artist || "",
           version: b.version || "",
           creator: set.creator || "",
-          base_sr: sr,
+          base_sr: b.difficulty_rating,
           bpm: b.bpm,
           length: b.total_length,
           cs: b.cs,
@@ -125,14 +123,85 @@ export default async function (req) {
           count_spinners: b.count_spinners,
           cover: set.covers || null,
           disallowed: avail.download_disabled === true || !!avail.more_information,
+        };
+      });
+
+      // Convert every map to the chosen mod first (BPM/AR/CS/OD/HP via the
+      // official formula), then filter on the modded values.
+      const converted = base.map((m) => ({ ...m, modded: computeModdedAttrs(m, modArr) }));
+      let survivors = converted.filter((m) => {
+        const a = m.modded;
+        if (!ok(a.bpm, f.bpm_min, f.bpm_max)) return false;
+        if (!ok(a.ar, f.ar_min, f.ar_max)) return false;
+        if (!ok(a.cs, f.cs_min, f.cs_max)) return false;
+        return true;
+      });
+
+      let truncated = false;
+      const SR_CAP = 300;
+      if (survivors.length > SR_CAP) { truncated = true; survivors = survivors.slice(0, SR_CAP); }
+
+      // Modded SR comes from the osu! attributes endpoint (no formula for it).
+      // NM maps just use base SR. Fetched in parallel with backoff.
+      if (modArr.length > 0) {
+        const srMap = new Map();
+        let i = 0;
+        const concurrency = 6;
+        const worker = async () => {
+          while (i < survivors.length) {
+            const idx = i++;
+            const s = survivors[idx];
+            const a = await getBeatmapAttrs(token, s.beatmap_id, modArr);
+            if (a && a.star_rating != null) srMap.set(s.beatmap_id, a.star_rating);
+          }
+        };
+        await Promise.all(Array.from({ length: concurrency }, worker));
+        survivors = survivors.filter((m) => {
+          const sr = srMap.get(m.beatmap_id);
+          if (sr == null) return false;
+          m.modded_sr = sr;
+          m.modded.sr = sr;
+          return ok(sr, f.sr_min, f.sr_max);
+        });
+      } else {
+        survivors = survivors.filter((m) => {
+          m.modded_sr = m.base_sr;
+          m.modded.sr = m.base_sr;
+          return ok(m.base_sr, f.sr_min, f.sr_max);
         });
       }
+
       const MAX = 200;
+      if (survivors.length > MAX) truncated = true;
+      const shaped = survivors.slice(0, MAX).map((m) => ({
+        beatmap_id: m.beatmap_id,
+        beatmapset_id: m.beatmapset_id,
+        title: m.title,
+        artist: m.artist,
+        version: m.version,
+        creator: m.creator,
+        base_sr: m.base_sr,
+        bpm: m.bpm,
+        length: m.length,
+        cs: m.cs,
+        ar: m.ar,
+        od: m.od,
+        hp: m.hp,
+        combo: m.combo,
+        count_circles: m.count_circles,
+        count_sliders: m.count_sliders,
+        count_spinners: m.count_spinners,
+        cover: m.cover,
+        disallowed: m.disallowed,
+        modded_sr: m.modded_sr,
+        modded_attrs: m.modded,
+      }));
+
       return Response.json({
-        collection: { id: colId, name: meta.name, count: ids.length, resolved: bms.length },
-        total_matched: shaped.length,
-        truncated: shaped.length > MAX,
-        maps: shaped.slice(0, MAX),
+        collection: { id: colId, name: meta.name, count: ids.length, resolved: bms.length, mod: modStr },
+        total_matched: survivors.length,
+        truncated,
+        maps: shaped,
       });
     }
 

@@ -62,10 +62,15 @@ export default function CollectionImport({ session, onImportMany, adding }) {
   const [mod, setMod] = useState("NM");
 
   const sorted = useMemo(() => {
+    const valOf = (m, key) => {
+      if (key === "base_sr") return m.modded_sr ?? m.base_sr;
+      if (m.modded_attrs && m.modded_attrs[key] != null) return m.modded_attrs[key];
+      return m[key];
+    };
     const arr = [...results];
     arr.sort((a, b) => {
-      const av = a[sortKey];
-      const bv = b[sortKey];
+      const av = valOf(a, sortKey);
+      const bv = valOf(b, sortKey);
       if (av == null && bv == null) return 0;
       if (av == null) return 1;
       if (bv == null) return -1;
@@ -89,6 +94,7 @@ export default function CollectionImport({ session, onImportMany, adding }) {
         action: "collection",
         collection: link,
         access_token: session?.access_token,
+        mod,
         sr_min: num(srMin), sr_max: num(srMax),
         bpm_min: num(bpmMin), bpm_max: num(bpmMax),
         ar_min: num(arMin), ar_max: num(arMax),
@@ -152,7 +158,7 @@ export default function CollectionImport({ session, onImportMany, adding }) {
           <Range label="AR" min={arMin} max={arMax} onMin={setArMin} onMax={setArMax} placeholder={["9", "9.8"]} />
           <Range label="CS" min={csMin} max={csMax} onMin={setCsMin} onMax={setCsMax} placeholder={["4", "4"]} />
         </div>
-        <div className="text-[10px] text-muted-foreground/70">Deixe min/máx em branco para não filtrar por esse atributo.</div>
+        <div className="text-[10px] text-muted-foreground/70">Deixe min/máx em branco para não filtrar por esse atributo. Os atributos são convertidos para o mod escolhido antes de filtrar.</div>
 
         <div className="flex items-center gap-2">
           <label className="text-[11px] text-muted-foreground">Mod ao importar</label>
@@ -200,11 +206,11 @@ export default function CollectionImport({ session, onImportMany, adding }) {
                       <div className="max-w-[280px] truncate font-medium" title={`${m.artist} - ${m.title}`}>{m.artist} — {m.title}</div>
                       <div className="truncate text-[10px] text-muted-foreground" title={m.version}>[{m.version}]</div>
                     </td>
-                    <td className="px-2 py-1.5 text-right font-mono">{fmtSr(m.base_sr)}</td>
-                    <td className="px-2 py-1.5 text-right font-mono">{fmtBpm(m.bpm)}</td>
-                    <td className="px-2 py-1.5 text-right font-mono">{fmtAttr1(m.ar)}</td>
-                    <td className="px-2 py-1.5 text-right font-mono">{fmtAttr1(m.cs)}</td>
-                    <td className="px-2 py-1.5 text-right font-mono">{fmtLength(m.length)}</td>
+                    <td className="px-2 py-1.5 text-right font-mono">{fmtSr(m.modded_sr ?? m.base_sr)}</td>
+                    <td className="px-2 py-1.5 text-right font-mono">{fmtBpm(m.modded_attrs?.bpm ?? m.bpm)}</td>
+                    <td className="px-2 py-1.5 text-right font-mono">{fmtAttr1(m.modded_attrs?.ar ?? m.ar)}</td>
+                    <td className="px-2 py-1.5 text-right font-mono">{fmtAttr1(m.modded_attrs?.cs ?? m.cs)}</td>
+                    <td className="px-2 py-1.5 text-right font-mono">{fmtLength(m.modded_attrs?.length ?? m.length)}</td>
                   </tr>
                 ))}
               </tbody>

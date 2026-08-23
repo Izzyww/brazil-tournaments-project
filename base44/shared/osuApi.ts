@@ -161,6 +161,48 @@ export async function getBeatmapAttrs(token, beatmapId, mods = []) {
   return null;
 }
 
+// Mod acronym helpers + mod-adjusted attribute math (osu! standard). Mirrors
+// the frontend poolConstants.computeModdedAttrs so the collection import can
+// convert maps to a chosen mod server-side before filtering.
+export function modToArray(mod) {
+  if (!mod || mod === "NM") return [];
+  if (mod.length <= 2) return [mod];
+  const out = [];
+  for (let i = 0; i < mod.length; i += 2) out.push(mod.slice(i, i + 2));
+  return out;
+}
+
+function clockRate(mods) {
+  let rate = 1;
+  if (mods.includes("DT") || mods.includes("NC")) rate *= 1.5;
+  if (mods.includes("HT") || mods.includes("DC")) rate *= 0.75;
+  return rate;
+}
+function applyHardEasy(val, mods) {
+  if (val == null) return val;
+  let v = val;
+  if (mods.includes("HR")) v = Math.min(10, v * 1.4);
+  if (mods.includes("EZ")) v = v * 0.5;
+  return v;
+}
+function arToPreempt(ar) { return ar <= 5 ? 1800 - 120 * ar : 1200 - 150 * (ar - 5); }
+function preemptToAr(ms) { return ms >= 1200 ? (1800 - ms) / 120 : 5 + (1200 - ms) / 150; }
+function odToWindow(od) { return 80 - 6 * od; }
+function windowToOd(ms) { return (80 - ms) / 6; }
+const round1Attr = (n) => (n == null || isNaN(n) ? null : Math.round(n * 10) / 10);
+
+export function computeModdedAttrs(base, mods) {
+  const modArr = Array.isArray(mods) ? mods : modToArray(mods);
+  const rate = clockRate(modArr);
+  const cs = round1Attr(applyHardEasy(base.cs, modArr));
+  const hp = round1Attr(applyHardEasy(base.hp, modArr));
+  const ar = round1Attr(preemptToAr(arToPreempt(applyHardEasy(base.ar, modArr)) / rate));
+  const od = round1Attr(windowToOd(odToWindow(applyHardEasy(base.od, modArr)) / rate));
+  const bpm = base.bpm ? Math.round(base.bpm * rate) : null;
+  const length = base.length ? Math.round(base.length / rate) : null;
+  return { cs, ar, od, hp, bpm, length, combo: base.combo ?? null, sr: base.base_sr ?? null };
+}
+
 // Batch-resolve beatmap metadata (SR, BPM, AR, CS, covers, …) for many ids.
 // osu!'s /beatmaps?ids[]=… endpoint accepts up to 50 ids per call and returns
 // the full beatmap objects (with beatmapset + availability embedded). Used by

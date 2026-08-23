@@ -126,6 +126,7 @@ export default function PoolWorkspace({ pool, api, session, onBack, onPoolChange
     setAdding(true);
     const failed = [];
     const modArr = modToArray(mod);
+    const needResolve = [];
     for (const it of unique) {
       try {
         const baseAttrs = {
@@ -133,27 +134,32 @@ export default function PoolWorkspace({ pool, api, session, onBack, onPoolChange
           cs: it.cs, ar: it.ar, od: it.od, hp: it.hp, combo: it.combo,
           count_circles: it.count_circles, count_sliders: it.count_sliders, count_spinners: it.count_spinners,
         };
-        const modded = computeModdedAttrs(baseAttrs, modArr, null);
+        // The collection search already converts to the chosen mod and returns
+        // modded_sr + modded_attrs; reuse them. Items without modded_sr (manual
+        // adds) fall back to the formula and get a real SR resolved in the bg.
+        const modded = it.modded_attrs || computeModdedAttrs(baseAttrs, modArr, it.modded_sr ?? null);
+        const modded_sr = it.modded_sr != null ? it.modded_sr : modded.sr;
         await api("createPoolMap", {
           data: {
             beatmap_id: it.beatmap_id, title: it.title, artist: it.artist, version: it.version,
-            base_sr: it.base_sr, modded_sr: modded.sr,
+            base_sr: it.base_sr, modded_sr,
             cached_attrs: baseAttrs, modded_attrs: modded,
             cover: it.cover, disallowed: !!it.disallowed,
             mappool_id: pool.id, slot: "", skillset: "", secondary_skillset: "",
             mod, notes: "", suggestor_name: suggestorName, suggestor_id: suggestorId, weights: {},
           },
         });
+        if (modded_sr == null) needResolve.push(it.beatmap_id);
       } catch (e) {
         failed.push(it.beatmap_id);
       }
     }
     setAdding(false);
     loadMaps();
-    // Resolve real modded SR in the background (per-map attributes endpoint with
-    // backoff). The records already show client-computed modded AR/CS/OD/BPM;
-    // modded_sr fills in shortly after via the PoolMap subscription.
-    api("resolveAttrs", { items: unique.map((it) => ({ beatmap_id: it.beatmap_id, mod })), pool_id: pool.id }).catch(() => {});
+    // Resolve real modded SR only for maps that came in without it.
+    if (needResolve.length) {
+      api("resolveAttrs", { items: needResolve.map((id) => ({ beatmap_id: id, mod })), pool_id: pool.id }).catch(() => {});
+    }
     if (failed.length) alert(`Falha ao adicionar: ${failed.join(", ")}`);
   };
 
