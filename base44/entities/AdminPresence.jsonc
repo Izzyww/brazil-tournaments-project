@@ -1,0 +1,53 @@
+{
+  "name": "AdminPresence",
+  "type": "object",
+  "properties": {
+    "osu_user_id": {
+      "type": "string",
+      "description": "osu! user id of the staff member currently in the admin console"
+    },
+    "username": {
+      "type": "string",
+      "description": "osu! username (cached)"
+    },
+    "avatar_url": {
+      "type": "string",
+      "format": "uri",
+      "description": "osu! avatar URL (cached)"
+    },
+    "activity": {
+      "type": "string",
+      "description": "What the staff member is currently viewing, e.g. the admin tab label"
+    },
+    "last_seen": {
+      "type": "string",
+      "format": "date-time",
+      "description": "ISO timestamp of the last heartbeat; records older than ~60s are considered offline"
+    }
+  },
+  "required": [
+    "osu_user_id"
+  ],
+  "rls": {
+    "read": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

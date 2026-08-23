@@ -738,6 +738,65 @@ export default async function (req) {
       return Response.json({ ok: true, row });
     }
 
+    // ---- Admin presence (who's online in the admin console) ----
+    // Any staff role may upsert/leave; the upsert returns the active list so
+    // each heartbeat doubles as a poll. Records whose last_seen is older than
+    // STALE_MS are filtered out (handles abrupt tab closes).
+    if (action === "presenceUpsert") {
+      const STALE_MS = 60000;
+      const now = new Date().toISOString();
+      const existing = await svc.entities.AdminPresence.filter({ osu_user_id: staff.osuId });
+      const payload: any = {
+        osu_user_id: staff.osuId,
+        username: staff.profile.username,
+        avatar_url: staff.profile.avatar_url,
+        activity: body.activity || "Admin",
+        last_seen: now,
+      };
+      let id;
+      if (existing && existing.length > 0) {
+        const r = await svc.entities.AdminPresence.update(existing[0].id, payload);
+        id = r.id;
+      } else {
+        const r = await svc.entities.AdminPresence.create(payload);
+        id = r.id;
+      }
+      const rows = await svc.entities.AdminPresence.list("-last_seen", 100);
+      const cutoff = Date.now() - STALE_MS;
+      const present = (rows || [])
+        .filter((r) => r.last_seen && new Date(r.last_seen).getTime() >= cutoff)
+        .map((r) => ({
+          osu_user_id: r.osu_user_id,
+          username: r.username,
+          avatar_url: r.avatar_url,
+          activity: r.activity,
+          last_seen: r.last_seen,
+        }));
+      return Response.json({ ok: true, id, present });
+    }
+    if (action === "presenceList") {
+      const STALE_MS = 60000;
+      const rows = await svc.entities.AdminPresence.list("-last_seen", 100);
+      const cutoff = Date.now() - STALE_MS;
+      const present = (rows || [])
+        .filter((r) => r.last_seen && new Date(r.last_seen).getTime() >= cutoff)
+        .map((r) => ({
+          osu_user_id: r.osu_user_id,
+          username: r.username,
+          avatar_url: r.avatar_url,
+          activity: r.activity,
+          last_seen: r.last_seen,
+        }));
+      return Response.json({ ok: true, present });
+    }
+    if (action === "presenceLeave") {
+      const existing = await svc.entities.AdminPresence.filter({ osu_user_id: staff.osuId });
+      if (existing && existing.length > 0) {
+        await svc.entities.AdminPresence.delete(existing[0].id);
+      }
+      return Response.json({ ok: true });
+    }
+
     return Response.json({ error: "Unknown action" }, { status: 400 });
   } catch (error) {
     return Response.json({ error: error.message }, { status: 500 });
