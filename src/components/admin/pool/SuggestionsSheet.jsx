@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Loader2, Plus, Trash2, Ban, SlidersHorizontal, Download, X, AlertTriangle } from "lucide-react";
 import { Popover, PopoverTrigger, PopoverContent } from "@/components/ui/popover";
-import { MODS, resolveModdedAttrs, fmtSr, fmtLength } from "@/lib/poolConstants";
+import { MODS, resolveModdedAttrs, fmtSr, fmtAttr1, fmtBpm, fmtLength } from "@/lib/poolConstants";
 import PlayableBanner from "@/components/pool/PlayableBanner";
 import CollectionImport from "@/components/admin/pool/CollectionImport";
 import { isOutOfSrRange, getSrRange } from "@/lib/poolDefaults";
@@ -232,12 +232,12 @@ export default function SuggestionsSheet({ pool, config, suggestions, onAdd, onA
                     {out && <AlertTriangle className="mr-1 inline h-3 w-3 align-text-bottom text-amber-500" title={`SR fora da faixa (${srRange.min ?? "—"}–${srRange.max ?? "—"})`} />}
                     {fmtSr(m.modded_sr ?? m.base_sr)}
                   </td>
-                  <td className="px-2 py-1.5 text-right font-mono text-foreground">{modded?.bpm ?? base.bpm ?? "–"}</td>
+                  <td className="px-2 py-1.5 text-right font-mono text-foreground">{fmtBpm(modded?.bpm ?? base.bpm)}</td>
                   <td className="px-2 py-1.5 text-right font-mono text-foreground">{modded?.length != null ? fmtLength(modded.length) : base.length != null ? fmtLength(base.length) : "–"}</td>
                   <td className="px-2 py-1.5 text-right font-mono text-muted-foreground">{base.combo ?? "–"}</td>
-                  <td className="px-2 py-1.5 text-right font-mono text-foreground">{modded?.cs ?? base.cs ?? "–"}</td>
-                  <td className="px-2 py-1.5 text-right font-mono text-foreground">{modded?.ar ?? base.ar ?? "–"}</td>
-                  <td className="px-2 py-1.5 text-right font-mono text-foreground">{modded?.od ?? base.od ?? "–"}</td>
+                  <td className="px-2 py-1.5 text-right font-mono text-foreground">{fmtAttr1(modded?.cs ?? base.cs)}</td>
+                  <td className="px-2 py-1.5 text-right font-mono text-foreground">{fmtAttr1(modded?.ar ?? base.ar)}</td>
+                  <td className="px-2 py-1.5 text-right font-mono text-foreground">{fmtAttr1(modded?.od ?? base.od)}</td>
                   <td className="px-2 py-1.5 text-center">
                     <button onClick={() => onRemove(m)} className="rounded-md p-1 text-muted-foreground hover:bg-destructive/10 hover:text-destructive" title="Remover sugestão">
                       <Trash2 className="h-3.5 w-3.5" />

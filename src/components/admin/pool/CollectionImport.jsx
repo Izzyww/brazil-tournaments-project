@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import { Loader2, Download, ChevronUp, ChevronDown, Search, X } from "lucide-react";
 import { base44 } from "@/api/base44Client";
-import { MODS, fmtLength } from "@/lib/poolConstants";
+import { MODS, fmtSr, fmtAttr1, fmtBpm, fmtLength } from "@/lib/poolConstants";
 
 const num = (v) => {
   if (v === "" || v == null) return null;
@@ -200,10 +200,10 @@ export default function CollectionImport({ session, onImportMany, adding }) {
                       <div className="max-w-[280px] truncate font-medium" title={`${m.artist} - ${m.title}`}>{m.artist} — {m.title}</div>
                       <div className="truncate text-[10px] text-muted-foreground" title={m.version}>[{m.version}]</div>
                     </td>
-                    <td className="px-2 py-1.5 text-right font-mono">{Number(m.base_sr).toFixed(2)}</td>
-                    <td className="px-2 py-1.5 text-right font-mono">{m.bpm ?? "–"}</td>
-                    <td className="px-2 py-1.5 text-right font-mono">{m.ar ?? "–"}</td>
-                    <td className="px-2 py-1.5 text-right font-mono">{m.cs ?? "–"}</td>
+                    <td className="px-2 py-1.5 text-right font-mono">{fmtSr(m.base_sr)}</td>
+                    <td className="px-2 py-1.5 text-right font-mono">{fmtBpm(m.bpm)}</td>
+                    <td className="px-2 py-1.5 text-right font-mono">{fmtAttr1(m.ar)}</td>
+                    <td className="px-2 py-1.5 text-right font-mono">{fmtAttr1(m.cs)}</td>
                     <td className="px-2 py-1.5 text-right font-mono">{fmtLength(m.length)}</td>
                   </tr>
                 ))}

@@ -150,6 +150,10 @@ export default function PoolWorkspace({ pool, api, session, onBack, onPoolChange
     }
     setAdding(false);
     loadMaps();
+    // Resolve real modded SR in the background (per-map attributes endpoint with
+    // backoff). The records already show client-computed modded AR/CS/OD/BPM;
+    // modded_sr fills in shortly after via the PoolMap subscription.
+    api("resolveAttrs", { items: unique.map((it) => ({ beatmap_id: it.beatmap_id, mod })), pool_id: pool.id }).catch(() => {});
     if (failed.length) alert(`Falha ao adicionar: ${failed.join(", ")}`);
   };
 

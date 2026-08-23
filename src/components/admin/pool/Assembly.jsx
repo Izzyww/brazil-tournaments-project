@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { DragDropContext, Droppable, Draggable } from "@hello-pangea/dnd";
 import { Loader2, X, Ban, Star, GripVertical } from "lucide-react";
-import { MODS, resolveModdedAttrs, fmtSr, fmtLength } from "@/lib/poolConstants";
+import { MODS, resolveModdedAttrs, fmtSr, fmtAttr1, fmtBpm, fmtLength } from "@/lib/poolConstants";
 import PlayableBanner from "@/components/pool/PlayableBanner";
 import RequirementCell from "./RequirementCell";
 
@@ -146,13 +146,13 @@ export default function Assembly({ slots, assembly, danMode, onSlotLoad, onClear
                           {fmtSr(map.modded_sr ?? map.base_sr)}<Star className="h-2.5 w-2.5 text-amber-400" />
                         </span>
                       </td>
-                      <td className="px-2 py-1.5 text-right font-mono text-foreground">{modded?.bpm ?? base.bpm ?? "–"}</td>
+                      <td className="px-2 py-1.5 text-right font-mono text-foreground">{fmtBpm(modded?.bpm ?? base.bpm)}</td>
                       <td className="px-2 py-1.5 text-right font-mono text-foreground">
                         {modded?.length != null ? fmtLength(modded.length) : base.length != null ? fmtLength(base.length) : "–"}
                       </td>
-                      <td className="px-2 py-1.5 text-right font-mono text-foreground">{modded?.cs ?? base.cs ?? "–"}</td>
-                      <td className="px-2 py-1.5 text-right font-mono text-foreground">{modded?.ar ?? base.ar ?? "–"}</td>
-                      <td className="px-2 py-1.5 text-right font-mono text-foreground">{modded?.od ?? base.od ?? "–"}</td>
+                      <td className="px-2 py-1.5 text-right font-mono text-foreground">{fmtAttr1(modded?.cs ?? base.cs)}</td>
+                      <td className="px-2 py-1.5 text-right font-mono text-foreground">{fmtAttr1(modded?.ar ?? base.ar)}</td>
+                      <td className="px-2 py-1.5 text-right font-mono text-foreground">{fmtAttr1(modded?.od ?? base.od)}</td>
                       <td className="px-2 py-1.5 text-center">
                         <RequirementCell map={map} globalReq={globalReq} onSave={(d) => onUpdateMap(map.id, d)} />
                       </td>
@@ -264,13 +264,13 @@ export default function Assembly({ slots, assembly, danMode, onSlotLoad, onClear
                           {fmtSr(map.modded_sr ?? map.base_sr)}<Star className="h-2.5 w-2.5 text-amber-400" />
                         </span>
                       </td>
-                      <td className="px-2 py-1.5 text-right font-mono text-foreground">{modded?.bpm ?? base.bpm ?? "–"}</td>
+                      <td className="px-2 py-1.5 text-right font-mono text-foreground">{fmtBpm(modded?.bpm ?? base.bpm)}</td>
                       <td className="px-2 py-1.5 text-right font-mono text-foreground">
                         {modded?.length != null ? fmtLength(modded.length) : base.length != null ? fmtLength(base.length) : "–"}
                       </td>
-                      <td className="px-2 py-1.5 text-right font-mono text-foreground">{modded?.cs ?? base.cs ?? "–"}</td>
-                      <td className="px-2 py-1.5 text-right font-mono text-foreground">{modded?.ar ?? base.ar ?? "–"}</td>
-                      <td className="px-2 py-1.5 text-right font-mono text-foreground">{modded?.od ?? base.od ?? "–"}</td>
+                      <td className="px-2 py-1.5 text-right font-mono text-foreground">{fmtAttr1(modded?.cs ?? base.cs)}</td>
+                      <td className="px-2 py-1.5 text-right font-mono text-foreground">{fmtAttr1(modded?.ar ?? base.ar)}</td>
+                      <td className="px-2 py-1.5 text-right font-mono text-foreground">{fmtAttr1(modded?.od ?? base.od)}</td>
                       {danMode && (
                         <td className="px-2 py-1.5 text-center">
                           <RequirementCell map={map} globalReq={globalReq} onSave={(d) => onUpdateMap(map.id, d)} />

@@ -64,9 +64,13 @@ export function buildSlots(config) {
 
 // Fetch a beatmap from the osu! API (via the osu_api backend function) and shape
 // it into a PoolMap-ready payload with mod-adjusted attributes.
+const _beatmapCache = new Map();
+
 export async function fetchBeatmap(beatmapId, mod, accessToken) {
   const id = String(beatmapId).replace(/\D/g, "");
   if (!id) throw new Error("ID inválido.");
+  const cacheKey = `${id}:${mod || "NM"}`;
+  if (_beatmapCache.has(cacheKey)) return _beatmapCache.get(cacheKey);
   const res = await base44.functions.invoke("osu_api", {
     action: "beatmap",
     beatmap_id: id,
@@ -80,7 +84,7 @@ export async function fetchBeatmap(beatmapId, mod, accessToken) {
     modToArray(mod || "NM"),
     bm.modded_sr
   );
-  return {
+  const out = {
     beatmap_id: String(bm.beatmap_id),
     title: bm.title,
     artist: bm.artist,
@@ -92,6 +96,8 @@ export async function fetchBeatmap(beatmapId, mod, accessToken) {
     cover: bm.cover,
     disallowed: !!bm.disallowed,
   };
+  _beatmapCache.set(cacheKey, out);
+  return out;
 }
 
 // Pool SR range (config.sr_min / sr_max). When set, suggestions whose SR falls

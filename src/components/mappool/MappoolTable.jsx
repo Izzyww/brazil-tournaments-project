@@ -1,4 +1,4 @@
-import { fmtSr, fmtLength, resolveModdedAttrs } from "@/lib/poolConstants";
+import { fmtSr, fmtAttr1, fmtBpm, fmtLength, resolveModdedAttrs } from "@/lib/poolConstants";
 import PlayableBanner from "@/components/pool/PlayableBanner";
 
 const MOD_TONES = {
@@ -48,11 +48,11 @@ function MapRow({ m }) {
         <div className="line-clamp-1 text-xs text-muted-foreground">[{m.version || "—"}]</div>
       </td>
       <td className="px-2 py-2.5 text-center font-mono text-xs">{fmtSr(sr)}</td>
-      <td className="px-2 py-2.5 text-center font-mono text-xs">{attrs.bpm ?? "–"}</td>
+      <td className="px-2 py-2.5 text-center font-mono text-xs">{fmtBpm(attrs.bpm)}</td>
       <td className="px-2 py-2.5 text-center font-mono text-xs">{fmtLength(attrs.length)}</td>
-      <td className="px-2 py-2.5 text-center font-mono text-xs">{attrs.cs ?? "–"}</td>
-      <td className="px-2 py-2.5 text-center font-mono text-xs">{attrs.ar ?? "–"}</td>
-      <td className="px-2 py-2.5 text-center font-mono text-xs">{attrs.od ?? "–"}</td>
+      <td className="px-2 py-2.5 text-center font-mono text-xs">{fmtAttr1(attrs.cs)}</td>
+      <td className="px-2 py-2.5 text-center font-mono text-xs">{fmtAttr1(attrs.ar)}</td>
+      <td className="px-2 py-2.5 text-center font-mono text-xs">{fmtAttr1(attrs.od)}</td>
     </tr>
   );
 }

@@ -5,7 +5,7 @@
 // always treated as admin. The "user" lookup stays public.
 
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.40';
-import { getAppToken, getBeatmap, getBeatmapsBatch, getMatch, getUser } from "../../shared/osuApi.ts";
+import { getAppToken, getBeatmap, getBeatmapAttrs, getBeatmapsBatch, getMatch, getUser } from "../../shared/osuApi.ts";
 
 const ADMIN_OSU_IDS = ["15225729"];
 
@@ -134,6 +134,35 @@ export default async function (req) {
         truncated: shaped.length > MAX,
         maps: shaped.slice(0, MAX),
       });
+    }
+
+    // ---- Resolve real modded SR for a batch of (beatmap_id, mod) ----
+    // Used after bulk imports: the collection import only carries base metadata,
+    // so modded_sr starts at base. This hits the attributes endpoint per map
+    // (with backoff) and updates the matching PoolMap records in place. The
+    // client fires it fire-and-forget; the PoolMap subscription refreshes the UI.
+    if (body.action === "resolveAttrs") {
+      const items = Array.isArray(body.items) ? body.items : [];
+      const token = await getAppToken();
+      const out = [];
+      for (const it of items) {
+        const modStr = String(it.mod || "NM");
+        const mods = modStr === "NM" ? [] : (modStr.length <= 2 ? [modStr] : (modStr.match(/.{2}/g) || []));
+        const attrs = await getBeatmapAttrs(token, it.beatmap_id, mods);
+        if (attrs && attrs.star_rating != null) {
+          out.push({ beatmap_id: String(it.beatmap_id), modded_sr: attrs.star_rating });
+        }
+        await new Promise((r) => setTimeout(r, 250));
+      }
+      if (body.pool_id) {
+        for (const o of out) {
+          const rows = await svc.entities.PoolMap.filter({ mappool_id: body.pool_id, beatmap_id: o.beatmap_id });
+          for (const row of (rows || [])) {
+            await svc.entities.PoolMap.update(row.id, { modded_sr: o.modded_sr });
+          }
+        }
+      }
+      return Response.json({ ok: true, resolved: out.length });
     }
 
     return Response.json({ error: "Unknown action (use 'user', 'beatmap', 'match' or 'collection')" }, { status: 400 });

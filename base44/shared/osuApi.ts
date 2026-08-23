@@ -42,27 +42,42 @@ function authHeaders(token) {
 // the post-pp-rework values and the new HD-affects-SR behavior.
 export async function getBeatmap(token, beatmapId, mods = []) {
   const id = String(beatmapId).replace(/\D/g, "");
-  const bmRes = await fetch(`${API}/beatmaps/${id}`, { headers: authHeaders(token) });
-  if (!bmRes.ok) {
-    const t = await bmRes.text().catch(() => "");
-    throw new Error(`beatmap ${id} fetch failed (${bmRes.status}): ${t}`);
+  const body = { ruleset: "osu", mods: mods.map((acronym) => ({ acronym })) };
+
+  // Parallel: beatmap metadata (GET) + modded attributes (POST) — the POST
+  // only needs the id, so it runs alongside the GET and halves the latency.
+  // Both retry 429 with backoff (the shared backend IP gets throttled).
+  const fetchRetry = async (url, opts) => {
+    let attempt = 0;
+    while (attempt < 4) {
+      const r = await fetch(url, { ...opts, headers: authHeaders(token) });
+      if (r.status === 429) {
+        await new Promise((rr) => setTimeout(rr, 800 * (attempt + 1)));
+        attempt++;
+        continue;
+      }
+      return r;
+    }
+    return null;
+  };
+
+  const [bmRes, attrRes] = await Promise.all([
+    fetchRetry(`${API}/beatmaps/${id}`, {}),
+    fetchRetry(`${API}/beatmaps/${id}/attributes`, { method: "POST", body: JSON.stringify(body) }),
+  ]);
+  if (!bmRes || !bmRes.ok) {
+    const t = bmRes ? await bmRes.text().catch(() => "") : "no response";
+    throw new Error(`beatmap ${id} fetch failed: ${t}`);
   }
   const beatmap = await bmRes.json();
-
-  const body = { ruleset: "osu", mods: mods.map((acronym) => ({ acronym })) };
   let attributes = null;
-  try {
-    const attrRes = await fetch(`${API}/beatmaps/${id}/attributes`, {
-      method: "POST",
-      headers: authHeaders(token),
-      body: JSON.stringify(body),
-    });
-    if (attrRes.ok) {
+  if (attrRes && attrRes.ok) {
+    try {
       const attrJson = await attrRes.json();
       attributes = attrJson.attributes || null;
+    } catch (_) {
+      // attributes are best-effort; base beatmap still usable
     }
-  } catch (_) {
-    // attributes are best-effort; base beatmap still usable
   }
 
   const set = beatmap.beatmapset || {};
@@ -115,6 +130,35 @@ export async function getBeatmap(token, beatmapId, mods = []) {
     set_url: set.id ? `https://osu.ppy.sh/beatmapsets/${set.id}` : null,
     cover: set.covers || null,
   };
+}
+
+// Fetch only the mod-adjusted attributes (star_rating + AR/OD) for one beatmap
+// with a given mod set. Retries 429 with backoff. Used by the bulk resolveAttrs
+// action to fill in real modded SR for imported maps without a full beatmap GET.
+export async function getBeatmapAttrs(token, beatmapId, mods = []) {
+  const id = String(beatmapId).replace(/\D/g, "");
+  const body = { ruleset: "osu", mods: mods.map((acronym) => ({ acronym })) };
+  let attempt = 0;
+  while (attempt < 4) {
+    try {
+      const r = await fetch(`${API}/beatmaps/${id}/attributes`, {
+        method: "POST",
+        headers: authHeaders(token),
+        body: JSON.stringify(body),
+      });
+      if (r.status === 429) {
+        await new Promise((rr) => setTimeout(rr, 900 * (attempt + 1)));
+        attempt++;
+        continue;
+      }
+      if (!r.ok) return null;
+      const j = await r.json();
+      return j.attributes || null;
+    } catch (_) {
+      return null;
+    }
+  }
+  return null;
 }
 
 // Batch-resolve beatmap metadata (SR, BPM, AR, CS, covers, …) for many ids.

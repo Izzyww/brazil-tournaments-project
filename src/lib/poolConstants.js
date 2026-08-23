@@ -42,7 +42,19 @@ export function fmtLength(sec) {
 
 export function fmtSr(n) {
   if (n == null || isNaN(n)) return "–";
-  return Number(n).toFixed(2);
+  return Number(n).toFixed(2).replace(".", ",");
+}
+
+// One-decimal attribute (AR/CS/OD/HP), Brazilian comma — e.g. 9,3.
+export function fmtAttr1(n) {
+  if (n == null || isNaN(n)) return "–";
+  return Number(n).toFixed(1).replace(".", ",");
+}
+
+// Whole-number BPM, no decimals.
+export function fmtBpm(n) {
+  if (n == null || isNaN(n)) return "–";
+  return String(Math.round(Number(n)));
 }
 
 // --- Mod-adjusted attribute math (osu! standard) ---
