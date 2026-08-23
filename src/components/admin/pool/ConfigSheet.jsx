@@ -70,6 +70,9 @@ export default function ConfigSheet({ pool, config, onSave, onToggleRelease, onT
     });
   const gr = draft.global_requirement || { requirement_type: "none", min_score: 0, min_acc: 0 };
 
+  const setSrRange = (field, value) =>
+    setDraft((d) => ({ ...d, [field]: value === "" ? null : value }));
+
   const handleSave = async () => {
     await onSave(draft);
     setSaved(true);
@@ -159,6 +162,34 @@ export default function ConfigSheet({ pool, config, onSave, onToggleRelease, onT
                 className="w-full rounded-md border border-input bg-background px-2 py-1.5 text-xs tabular-nums"
               />
             )}
+          </div>
+        </div>
+      )}
+
+      {pool.dan_mode && (
+        <div className="rounded-xl border border-border bg-card/40 p-4">
+          <h3 className="mb-1 font-heading text-sm font-bold tracking-tight">Faixa de SR</h3>
+          <p className="mb-3 text-[11px] text-muted-foreground">Mapas importados fora dessa faixa vão para o final da lista de sugestões e recebem um aviso. Deixe em branco para não limitar.</p>
+          <div className="flex items-center gap-2">
+            <input
+              type="number"
+              step="0.1"
+              min="0"
+              value={draft.sr_min ?? ""}
+              onChange={(e) => setSrRange("sr_min", e.target.value)}
+              placeholder="SR mín"
+              className="w-28 rounded-md border border-input bg-background px-2 py-1.5 text-xs tabular-nums"
+            />
+            <span className="text-muted-foreground">—</span>
+            <input
+              type="number"
+              step="0.1"
+              min="0"
+              value={draft.sr_max ?? ""}
+              onChange={(e) => setSrRange("sr_max", e.target.value)}
+              placeholder="SR máx"
+              className="w-28 rounded-md border border-input bg-background px-2 py-1.5 text-xs tabular-nums"
+            />
           </div>
         </div>
       )}

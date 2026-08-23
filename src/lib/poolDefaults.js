@@ -26,6 +26,8 @@ export function defaultConfig() {
     staff: [],
     playtesters: [],
     global_requirement: null,
+    sr_min: null,
+    sr_max: null,
   };
 }
 
@@ -40,6 +42,8 @@ export function getPoolConfig(pool) {
       staff: Array.isArray(c.staff) ? c.staff : [],
       playtesters: Array.isArray(c.playtesters) ? c.playtesters : [],
       global_requirement: c.global_requirement || null,
+      sr_min: c.sr_min ?? null,
+      sr_max: c.sr_max ?? null,
     };
   }
   return defaultConfig();
@@ -88,4 +92,28 @@ export async function fetchBeatmap(beatmapId, mod, accessToken) {
     cover: bm.cover,
     disallowed: !!bm.disallowed,
   };
+}
+
+// Pool SR range (config.sr_min / sr_max). When set, suggestions whose SR falls
+// outside are pushed to the bottom of the list and flagged. null/"" = open end.
+export function getSrRange(config) {
+  const c = config || {};
+  const lo = c.sr_min;
+  const hi = c.sr_max;
+  const has = (lo != null && lo !== "") || (hi != null && hi !== "");
+  if (!has) return null;
+  return {
+    min: lo === "" || lo == null ? null : Number(lo),
+    max: hi === "" || hi == null ? null : Number(hi),
+  };
+}
+
+export function isOutOfSrRange(map, config) {
+  const r = getSrRange(config);
+  if (!r) return false;
+  const sr = map?.modded_sr ?? map?.base_sr;
+  if (sr == null) return false;
+  if (r.min != null && Number(sr) < r.min) return true;
+  if (r.max != null && Number(sr) > r.max) return true;
+  return false;
 }

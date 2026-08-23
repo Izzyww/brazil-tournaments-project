@@ -1,9 +1,10 @@
 import { useEffect, useState } from "react";
-import { Loader2, Plus, Trash2, Ban, SlidersHorizontal, Download, X } from "lucide-react";
+import { Loader2, Plus, Trash2, Ban, SlidersHorizontal, Download, X, AlertTriangle } from "lucide-react";
 import { Popover, PopoverTrigger, PopoverContent } from "@/components/ui/popover";
 import { MODS, resolveModdedAttrs, fmtSr, fmtLength } from "@/lib/poolConstants";
 import PlayableBanner from "@/components/pool/PlayableBanner";
 import CollectionImport from "@/components/admin/pool/CollectionImport";
+import { isOutOfSrRange, getSrRange } from "@/lib/poolDefaults";
 
 // A per-skillset weight editor for one map. Opens a portaled popover (not
 // clipped by the table's overflow) with a numeric input per config skillset.
@@ -90,6 +91,11 @@ export default function SuggestionsSheet({ pool, config, suggestions, onAdd, onA
   const [mod, setMod] = useState("NM");
   const [showImport, setShowImport] = useState(false);
 
+  const srRange = getSrRange(config);
+  const sorted = srRange
+    ? [...suggestions].sort((a, b) => (isOutOfSrRange(a, config) ? 1 : 0) - (isOutOfSrRange(b, config) ? 1 : 0))
+    : suggestions;
+
   const submit = () => {
     const ids = [...new Set(beatmapId.split(/[\s,;]+/).map((s) => s.replace(/\D/g, "")).filter(Boolean))];
     if (!ids.length) return;
@@ -149,7 +155,9 @@ export default function SuggestionsSheet({ pool, config, suggestions, onAdd, onA
             </button>
           </div>
         </div>
-        <div className="mt-2 text-xs text-muted-foreground">{suggestions.length} sugestões</div>
+        <div className="mt-2 text-xs text-muted-foreground">
+          {suggestions.length} sugestões{srRange ? ` · ${sorted.filter((m) => isOutOfSrRange(m, config)).length} fora da faixa` : ""}
+        </div>
       </div>
 
       <div className="overflow-x-auto rounded-xl border border-border bg-background">
@@ -179,10 +187,11 @@ export default function SuggestionsSheet({ pool, config, suggestions, onAdd, onA
                 </td>
               </tr>
             )}
-            {suggestions.map((m) => {
+            {sorted.map((m) => {
               const { modded, base } = resolveModdedAttrs(m);
+              const out = srRange && isOutOfSrRange(m, config);
               return (
-                <tr key={m.id} className={"border-t border-border/50 hover:bg-secondary/20 " + (m.disallowed ? "bg-destructive/5" : "")}>
+                <tr key={m.id} className={"border-t border-border/50 hover:bg-secondary/20 " + (m.disallowed ? "bg-destructive/5 " : "") + (out ? "bg-amber-500/5" : "")}>
                   <td className="px-2 py-1.5">
                     <PlayableBanner map={m} className="h-10 w-16 rounded" />
                   </td>
@@ -219,7 +228,10 @@ export default function SuggestionsSheet({ pool, config, suggestions, onAdd, onA
                       <ValuesCell map={m} config={config} onSave={(w) => onUpdate(m.id, { weights: w })} />
                     </td>
                   )}
-                  <td className="px-2 py-1.5 text-right font-mono text-foreground">{fmtSr(m.modded_sr ?? m.base_sr)}</td>
+                  <td className={"px-2 py-1.5 text-right font-mono " + (out ? "font-semibold text-amber-600 dark:text-amber-400" : "text-foreground")}>
+                    {out && <AlertTriangle className="mr-1 inline h-3 w-3 align-text-bottom text-amber-500" title={`SR fora da faixa (${srRange.min ?? "—"}–${srRange.max ?? "—"})`} />}
+                    {fmtSr(m.modded_sr ?? m.base_sr)}
+                  </td>
                   <td className="px-2 py-1.5 text-right font-mono text-foreground">{modded?.bpm ?? base.bpm ?? "–"}</td>
                   <td className="px-2 py-1.5 text-right font-mono text-foreground">{modded?.length != null ? fmtLength(modded.length) : base.length != null ? fmtLength(base.length) : "–"}</td>
                   <td className="px-2 py-1.5 text-right font-mono text-muted-foreground">{base.combo ?? "–"}</td>
