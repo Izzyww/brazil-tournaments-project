@@ -27,6 +27,7 @@ import AudioBar from '@/components/pool/AudioBar';
 // Add page imports here
 import Player from '@/pages/Player';
 import DansMath from '@/pages/DansMath';
+import TryoutsMath from '@/pages/TryoutsMath';
 
 const AuthenticatedApp = () => {
   const { isLoadingAuth, isLoadingPublicSettings, authError, navigateToLogin } = useAuth();
@@ -99,6 +100,7 @@ const AuthenticatedApp = () => {
       <Route path="/dans" element={<Dans />} />
       <Route path="/player/:osuUserId" element={<Player />} />
       <Route path="/dans-math" element={<DansMath />} />
+      <Route path="/tryouts-math" element={<TryoutsMath />} />
       <Route path="/admin" element={<Admin />} />
       <Route path="/admin/tryouts/:year" element={<TryoutWorkspace />} />
       <Route path="/docs" element={<Docs />} />

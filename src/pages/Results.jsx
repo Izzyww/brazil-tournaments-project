@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 import OverallGrid from "@/components/results/OverallGrid";
@@ -11,7 +12,7 @@ import TryoutRegistrants from "@/components/results/TryoutRegistrants";
 import CustomResults from "@/components/results/CustomResults";
 import MultiPoolResults from "@/components/results/MultiPoolResults";
 import { base44 } from "@/api/base44Client";
-import { Lock } from "lucide-react";
+import { Lock, BookOpen } from "lucide-react";
 
 const TABS = [
   { id: "overall", label: "Classificação Geral" },
@@ -96,7 +97,15 @@ export default function Results() {
     <div className="min-h-screen bg-background text-foreground">
       <Navbar />
       <main className="mx-auto max-w-5xl px-4 pb-20 pt-24 sm:px-6">
-        <h1 className="font-heading text-4xl font-extrabold tracking-tight sm:text-5xl">Tryouts</h1>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h1 className="font-heading text-4xl font-extrabold tracking-tight sm:text-5xl">Tryouts</h1>
+          <Link
+            to="/tryouts-math"
+            className="inline-flex items-center gap-1.5 rounded-full border border-border px-4 py-1.5 text-sm font-medium text-muted-foreground transition-colors hover:border-primary/40 hover:text-foreground"
+          >
+            <BookOpen className="h-4 w-4" /> Como funciona?
+          </Link>
+        </div>
         <p className="mt-2 max-w-2xl text-muted-foreground">
           Inscritos e arquivos das tryouts da seleção brasileira. Selecione um ano para ver os inscritos, a classificação, o desempenho por mapa e os jogadores.
         </p>

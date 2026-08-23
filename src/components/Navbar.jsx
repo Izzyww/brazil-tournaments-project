@@ -22,6 +22,7 @@ const navGroups = [
       { label: "Resultados", to: "/results" },
       { label: "Mappool", to: "/mappool" },
       { label: "Agendar", to: "/schedule" },
+      { label: "Como funciona?", to: "/tryouts-math" },
     ],
   },
   {
