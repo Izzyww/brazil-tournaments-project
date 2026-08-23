@@ -23,7 +23,9 @@ export default function PresenceStrip({ present, loading }) {
               <span className="absolute bottom-0 right-0 h-2.5 w-2.5 rounded-full bg-emerald-500 ring-2 ring-card" />
             </div>
             <div className="pointer-events-none absolute right-0 top-full z-50 mt-1.5 hidden w-max max-w-[240px] rounded-md border border-border bg-popover px-2.5 py-1.5 text-left shadow-md group-hover:block">
-              <div className="text-xs font-semibold text-popover-foreground">{p.username || "—"}</div>
+              <div className="text-xs font-semibold text-popover-foreground">
+                {p.username || "—"}{p.isMe ? " (você)" : ""}
+              </div>
               {p.activity && (
                 <div className="text-[10px] text-muted-foreground">em {p.activity}</div>
               )}

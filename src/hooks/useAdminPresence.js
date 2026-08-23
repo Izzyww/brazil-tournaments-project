@@ -26,7 +26,10 @@ export default function useAdminPresence(api, session, activity) {
         const res = await apiRef.current("presenceUpsert", { activity: activityRef.current });
         if (stopped) return;
         if (Array.isArray(res?.present)) {
-          setPresent(res.present.filter((p) => String(p.osu_user_id) !== String(session.osu_user_id)));
+          setPresent(res.present.map((p) => ({
+            ...p,
+            isMe: String(p.osu_user_id) === String(session.osu_user_id),
+          })));
         }
         setLoading(false);
       } catch {
