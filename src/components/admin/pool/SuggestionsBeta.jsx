@@ -29,7 +29,7 @@ function DiffRow({ m, pool, config, onUpdate, onRemove, recalcId }) {
   const { modded, base } = resolveModdedAttrs(m);
   const out = isOutOfSrRange(m, config);
   return (
-    <div className="border-t border-border/50 px-3 py-2">
+    <div className="py-2.5 first:pt-0">
       <div className="flex items-center gap-2">
         <Badge tone="bpm">{fmtBpm(modded?.bpm ?? base.bpm)} bpm</Badge>
         <Badge tone="sr"><Star className="h-2.5 w-2.5 fill-current" /> {fmtSr(m.modded_sr ?? m.base_sr)}</Badge>
@@ -153,25 +153,27 @@ export default function SuggestionsBeta({ pool, config, suggestions, onAdd, onAd
             const duration = modded?.length != null ? fmtLength(modded.length) : base.length != null ? fmtLength(base.length) : "";
             return (
               <div key={setIdOf(first)} className="flex flex-col overflow-hidden rounded-xl border border-border bg-card">
-                <div className="relative h-20 overflow-hidden">
-                  {cover && <Image src={cover} alt="" className="absolute inset-0 h-full w-full scale-110 object-cover blur-[6px]" fittingType="fill" />}
-                  <div className="absolute inset-0 bg-gradient-to-t from-card via-card/85 to-card/40" />
+                <div className="relative h-28 overflow-hidden">
+                  {cover && <Image src={cover} alt="" className="absolute inset-0 h-full w-full object-cover" fittingType="fill" />}
+                  <div className={"absolute inset-0 " + (cover ? "bg-gradient-to-t from-black/75 via-black/20 to-black/5" : "")} />
                   <div className="absolute right-2 top-2">
-                    <PlayableBanner map={first} className="h-8 w-8 rounded-full" />
+                    <PlayableBanner map={first} className="h-9 w-9" variant="play" />
                   </div>
-                  <div className="relative flex h-full items-end p-3 pr-12">
+                  <div className="relative flex h-full items-end p-3 pr-14">
                     <div className="min-w-0">
-                      <div className="truncate font-heading text-sm font-bold" title={first.title}>{first.title}</div>
-                      <div className="flex items-center gap-1.5 text-[11px] text-muted-foreground">
+                      <div className={"truncate font-heading text-sm font-bold " + (cover ? "text-white" : "text-foreground")} title={first.title}>{first.title}</div>
+                      <div className={"flex items-center gap-1.5 text-[11px] " + (cover ? "text-white/80" : "text-muted-foreground")}>
                         <span className="truncate">{first.artist}</span>
                         {duration && <><span>·</span><span className="font-mono">{duration}</span></>}
                       </div>
                     </div>
                   </div>
                 </div>
-                {diffs.map((m) => (
-                  <DiffRow key={m.id} m={m} pool={pool} config={config} onUpdate={onUpdate} onRemove={onRemove} recalcId={recalcId} />
-                ))}
+                <div className="divide-y divide-border/50 p-3 pt-3">
+                  {diffs.map((m) => (
+                    <DiffRow key={m.id} m={m} pool={pool} config={config} onUpdate={onUpdate} onRemove={onRemove} recalcId={recalcId} />
+                  ))}
+                </div>
               </div>
             );
           })}

@@ -71,7 +71,7 @@ function beatmapsetFromCover(cover) {
   return m ? m[1] : null;
 }
 
-export default function PlayableBanner({ map, className = "h-9 w-16 rounded" }) {
+export default function PlayableBanner({ map, className = "h-9 w-16 rounded", variant = "banner" }) {
   const cover = map.cover?.card || map.cover?.list || map.cover?.cover;
   const setId = beatmapsetFromCover(cover) || map.beatmapset_id;
   const previewUrl = setId ? `https://b.ppy.sh/preview/${setId}.mp3` : null;
@@ -109,6 +109,22 @@ export default function PlayableBanner({ map, className = "h-9 w-16 rounded" }) 
   };
 
   const showOverlay = active || playing;
+
+  if (variant === "play") {
+    return (
+      <button
+        type="button"
+        onClick={toggle}
+        title={previewUrl ? "Tocar preview do áudio" : "Preview indisponível"}
+        className={
+          "inline-flex shrink-0 items-center justify-center rounded-full bg-black/45 text-white ring-1 ring-white/20 backdrop-blur-sm transition-colors hover:bg-black/60 " +
+          className
+        }
+      >
+        {playing ? <Volume2 className="h-4 w-4" /> : <Play className="h-4 w-4 translate-x-px" />}
+      </button>
+    );
+  }
 
   return (
     <button
