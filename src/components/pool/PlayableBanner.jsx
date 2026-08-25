@@ -117,7 +117,7 @@ export default function PlayableBanner({ map, className = "h-9 w-16 rounded", va
         onClick={toggle}
         title={previewUrl ? "Tocar preview do áudio" : "Preview indisponível"}
         className={
-          "inline-flex shrink-0 items-center justify-center rounded-full bg-black/45 text-white ring-1 ring-white/20 backdrop-blur-sm transition-colors hover:bg-black/60 " +
+          "inline-flex shrink-0 items-center justify-center rounded-md bg-black/45 text-white ring-1 ring-white/20 backdrop-blur-sm transition-colors hover:bg-black/60 " +
           className
         }
       >

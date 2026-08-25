@@ -1,6 +1,6 @@
 // Colored mod chip used across the mappool admin. Each mod maps to a literal
 // Tailwind color class string (kept literal so the purge keeps them).
-const MOD_COLORS = {
+export const MOD_COLORS = {
   NM: "bg-muted text-muted-foreground border-border",
   HD: "bg-blue-500/15 text-blue-600 dark:text-blue-400 border-blue-500/25",
   HR: "bg-red-500/15 text-red-600 dark:text-red-400 border-red-500/25",

@@ -6,6 +6,7 @@ import PlayableBanner from "@/components/pool/PlayableBanner";
 import CollectionImport from "@/components/admin/pool/CollectionImport";
 import SkillsetCell from "@/components/admin/pool/SkillsetCell";
 import ValuesCell from "@/components/admin/pool/ValuesCell";
+import ModPicker from "@/components/admin/pool/ModPicker";
 import { isOutOfSrRange, getSrRange } from "@/lib/poolDefaults";
 
 const setIdOf = (m) => {
@@ -33,14 +34,7 @@ function DiffRow({ m, pool, config, onUpdate, onRemove, recalcId }) {
       <div className="flex items-center gap-2">
         <Badge tone="bpm">{fmtBpm(modded?.bpm ?? base.bpm)} bpm</Badge>
         <Badge tone="sr"><Star className="h-2.5 w-2.5 fill-current" /> {fmtSr(m.modded_sr ?? m.base_sr)}</Badge>
-        <span className="min-w-0 flex-1 truncate text-xs font-medium" title={m.version}>[{m.version}]</span>
-        <a
-          href={`osu://b/${m.beatmap_id}`}
-          title="osu!direct — abrir a dificuldade no osu!"
-          className="inline-flex items-center gap-1 rounded-md border border-border px-1.5 py-0.5 text-[10px] font-medium hover:bg-secondary"
-        >
-          osu!
-        </a>
+        <span className="min-w-0 flex-1 truncate text-xs font-semibold text-chart-3" title={m.version}>[{m.version}]</span>
         <button onClick={() => onRemove(m)} title="Remover" className="rounded-md p-1 text-muted-foreground hover:bg-destructive/10 hover:text-destructive">
           <Trash2 className="h-3 w-3" />
         </button>
@@ -49,17 +43,17 @@ function DiffRow({ m, pool, config, onUpdate, onRemove, recalcId }) {
         {recalcId === m.id ? (
           <Loader2 className="h-3.5 w-3.5 animate-spin text-primary" />
         ) : (
-          <select
-            value={m.mod || "NM"}
-            onChange={(e) => onUpdate(m.id, { mod: e.target.value })}
-            title="Mudar o mod recalcula o SR"
-            className="w-16 rounded border border-input bg-background px-1.5 py-1 text-xs"
-          >
-            {MODS.map((mo) => <option key={mo} value={mo}>{mo}</option>)}
-          </select>
+          <ModPicker mod={m.mod || "NM"} onChange={(mo) => onUpdate(m.id, { mod: mo })} />
         )}
         <SkillsetCell map={m} onUpdate={onUpdate} />
         {!pool.dan_mode && <ValuesCell map={m} config={config} onSave={(w) => onUpdate(m.id, { weights: w })} />}
+        <a
+          href={`osu://b/${m.beatmap_id}`}
+          title="osu!direct — abrir a dificuldade no osu!"
+          className="inline-flex items-center gap-1 rounded-md border border-border px-1.5 py-0.5 text-[10px] font-medium hover:bg-secondary"
+        >
+          osu!direct
+        </a>
         {(m.disallowed || out) && (
           <span className="rounded bg-destructive/15 px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-wide text-destructive">
             {m.disallowed ? "disallowed" : "outside sr"}
@@ -153,23 +147,23 @@ export default function SuggestionsBeta({ pool, config, suggestions, onAdd, onAd
             const duration = modded?.length != null ? fmtLength(modded.length) : base.length != null ? fmtLength(base.length) : "";
             return (
               <div key={setIdOf(first)} className="flex flex-col overflow-hidden rounded-xl border border-border bg-card">
-                <div className="relative h-28 overflow-hidden">
-                  {cover && <Image src={cover} alt="" className="absolute inset-0 h-full w-full object-cover" fittingType="fill" />}
-                  <div className={"absolute inset-0 " + (cover ? "bg-gradient-to-t from-black/75 via-black/20 to-black/5" : "")} />
-                  <div className="absolute right-2 top-2">
-                    <PlayableBanner map={first} className="h-9 w-9" variant="play" />
+                <div className="relative h-20 overflow-hidden">
+                  {cover && <Image src={cover} alt="" className="pointer-events-none absolute inset-0 h-full w-full object-cover" fittingType="fill" />}
+                  <div className={"pointer-events-none absolute inset-0 " + (cover ? "bg-gradient-to-t from-black/75 via-black/20 to-black/5" : "")} />
+                  <div className="absolute right-2 top-2 z-20">
+                    <PlayableBanner map={first} className="h-8 w-8" variant="play" />
                   </div>
-                  <div className="relative flex h-full items-end p-3 pr-14">
+                  <div className="relative z-10 flex h-full items-end p-2.5 pr-12">
                     <div className="min-w-0">
-                      <div className={"truncate font-heading text-sm font-bold " + (cover ? "text-white" : "text-foreground")} title={first.title}>{first.title}</div>
-                      <div className={"flex items-center gap-1.5 text-[11px] " + (cover ? "text-white/80" : "text-muted-foreground")}>
+                      <div className={"truncate font-heading text-xs font-bold " + (cover ? "text-white" : "text-foreground")} title={first.title}>{first.title}</div>
+                      <div className={"flex items-center gap-1.5 text-[10px] " + (cover ? "text-white/80" : "text-muted-foreground")}>
                         <span className="truncate">{first.artist}</span>
                         {duration && <><span>·</span><span className="font-mono">{duration}</span></>}
                       </div>
                     </div>
                   </div>
                 </div>
-                <div className="divide-y divide-border/50 p-3 pt-3">
+                <div className="divide-y divide-border/50 p-2.5 pt-2.5">
                   {diffs.map((m) => (
                     <DiffRow key={m.id} m={m} pool={pool} config={config} onUpdate={onUpdate} onRemove={onRemove} recalcId={recalcId} />
                   ))}
