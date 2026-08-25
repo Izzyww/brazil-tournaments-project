@@ -3,35 +3,36 @@ import { Tag } from "lucide-react";
 import { Popover, PopoverTrigger, PopoverContent } from "@/components/ui/popover";
 import { SKILLSET_TAGS } from "@/lib/poolConstants";
 
-// Popover menu (styled like the skillset-multipliers editor) for picking a
-// map's primary and secondary skillset tags. Info-only; surfaced publicly on
-// the mappool page. Kept in English per the team's taxonomy.
-function Row({ active, label, onClick }) {
+// Horizontal skillset picker: Primário and Secundário sit side-by-side, each
+// with its own scroll list, so the popover stays short instead of one tall
+// stacked column. Info-only; surfaced publicly on the mappool page.
+function TagList({ value, onPick }) {
   return (
-    <button
-      type="button"
-      onClick={onClick}
-      className={
-        "flex w-full items-center justify-between rounded px-2 py-1 text-left text-xs transition-colors " +
-        (active ? "bg-primary text-primary-foreground" : "hover:bg-secondary")
-      }
-    >
-      <span className="truncate">{label}</span>
-    </button>
-  );
-}
-
-function Section({ title, value, onPick }) {
-  return (
-    <>
-      <div className="mb-1 text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">{title}</div>
-      <div className="mb-2 max-h-44 space-y-0.5 overflow-y-auto">
-        <Row active={!value} label="—" onClick={() => onPick("")} />
-        {SKILLSET_TAGS.map((s) => (
-          <Row key={s} active={value === s} label={s} onClick={() => onPick(s)} />
-        ))}
-      </div>
-    </>
+    <div className="max-h-56 space-y-0.5 overflow-y-auto pr-1">
+      <button
+        type="button"
+        onClick={() => onPick("")}
+        className={
+          "flex w-full items-center rounded px-2 py-1 text-left text-xs transition-colors " +
+          (!value ? "bg-primary text-primary-foreground" : "hover:bg-secondary")
+        }
+      >
+        —
+      </button>
+      {SKILLSET_TAGS.map((s) => (
+        <button
+          key={s}
+          type="button"
+          onClick={() => onPick(s)}
+          className={
+            "flex w-full items-center rounded px-2 py-1 text-left text-xs transition-colors " +
+            (value === s ? "bg-primary text-primary-foreground" : "hover:bg-secondary")
+          }
+        >
+          {s}
+        </button>
+      ))}
+    </div>
   );
 }
 
@@ -55,9 +56,18 @@ export default function SkillsetCell({ map, onUpdate }) {
           <span className="truncate">{label}</span>
         </button>
       </PopoverTrigger>
-      <PopoverContent align="start" className="w-60 p-2">
-        <Section title="Primário" value={primary} onPick={(v) => onUpdate(map.id, { skillset: v })} />
-        <Section title="Secundário" value={secondary} onPick={(v) => onUpdate(map.id, { secondary_skillset: v })} />
+      <PopoverContent align="start" className="w-[320px] p-2">
+        <div className="flex gap-2">
+          <div className="flex-1">
+            <div className="mb-1 text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">Primário</div>
+            <TagList value={primary} onPick={(v) => onUpdate(map.id, { skillset: v })} />
+          </div>
+          <div className="w-px self-stretch bg-border" />
+          <div className="flex-1">
+            <div className="mb-1 text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">Secundário</div>
+            <TagList value={secondary} onPick={(v) => onUpdate(map.id, { secondary_skillset: v })} />
+          </div>
+        </div>
       </PopoverContent>
     </Popover>
   );

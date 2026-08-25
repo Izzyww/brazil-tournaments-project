@@ -167,6 +167,7 @@ export default function SuggestionsSheet({ pool, config, suggestions, onAdd, onA
             <tr>
               <th className="px-2 py-1.5">Cover</th>
               <th className="px-2 py-1.5">Map ID</th>
+              <th className="px-2 py-1.5 text-center">osu!</th>
               <th className="min-w-[200px] px-2 py-1.5">Beatmap</th>
               <th className="px-2 py-1.5">Skillset</th>
               <th className="px-2 py-1.5">Mod</th>
@@ -184,7 +185,7 @@ export default function SuggestionsSheet({ pool, config, suggestions, onAdd, onA
           <tbody>
             {suggestions.length === 0 && (
               <tr>
-                <td colSpan={pool.dan_mode ? 13 : 14} className="px-4 py-10 text-center text-muted-foreground">
+                <td colSpan={pool.dan_mode ? 14 : 15} className="px-4 py-10 text-center text-muted-foreground">
                   Nenhuma sugestão. Cole um beatmap ID acima para começar.
                 </td>
               </tr>
@@ -200,6 +201,15 @@ export default function SuggestionsSheet({ pool, config, suggestions, onAdd, onA
                   <td className="px-2 py-1.5">
                     <a href={`https://osu.ppy.sh/beatmaps/${m.beatmap_id}`} target="_blank" rel="noreferrer" className="font-mono text-primary hover:underline">
                       {m.beatmap_id}
+                    </a>
+                  </td>
+                  <td className="px-2 py-1.5 text-center">
+                    <a
+                      href={`osu://b/${m.beatmap_id}`}
+                      title="osu!direct — abrir a dificuldade no osu!"
+                      className="inline-flex items-center gap-1 rounded-md border border-border px-2 py-1 text-[11px] font-medium hover:bg-secondary"
+                    >
+                      <Download className="h-3 w-3" /> osu!
                     </a>
                   </td>
                   <td className="px-2 py-1.5">
