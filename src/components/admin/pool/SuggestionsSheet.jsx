@@ -21,9 +21,7 @@ export default function SuggestionsSheet({ pool, config, suggestions, onAdd, onA
   const [confirm, setConfirm] = useState(null);
 
   const srRange = getSrRange(config);
-  const sorted = srRange
-    ? [...suggestions].sort((a, b) => (isOutOfSrRange(a, config) ? 1 : 0) - (isOutOfSrRange(b, config) ? 1 : 0))
-    : suggestions;
+  const sorted = [...suggestions].sort((a, b) => new Date(b.created_date || 0) - new Date(a.created_date || 0));
 
   const unfit = sorted.filter((m) => isOutOfSrRange(m, config) || m.disallowed);
   const runUnfit = () => { onBulkRemove?.(unfit); setConfirm(null); };
