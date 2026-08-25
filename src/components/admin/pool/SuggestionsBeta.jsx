@@ -139,7 +139,7 @@ export default function SuggestionsBeta({ pool, config, suggestions, onAdd, onAd
           Nenhuma sugestão. Cole um beatmap ID acima para começar.
         </div>
       ) : (
-        <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
+        <div className="mx-auto grid grid-cols-1 gap-3 lg:grid-cols-2 max-w-[1120px]">
           {groups.map((diffs) => {
             const first = diffs[0];
             const cover = first.cover?.cover || first.cover?.card || first.cover?.list;
@@ -150,16 +150,14 @@ export default function SuggestionsBeta({ pool, config, suggestions, onAdd, onAd
                 <div className="relative h-20 overflow-hidden">
                   {cover && <Image src={cover} alt="" className="pointer-events-none absolute inset-0 h-full w-full object-cover" fittingType="fill" />}
                   <div className={"pointer-events-none absolute inset-0 " + (cover ? "bg-gradient-to-t from-black/75 via-black/20 to-black/5" : "")} />
-                  <div className="absolute right-2 top-2 z-20">
+                  <div className="absolute right-2 top-2 z-20 flex flex-col items-end gap-1">
                     <PlayableBanner map={first} className="h-8 w-8" variant="play" />
+                    {duration && <span className="rounded bg-black/45 px-1 py-0.5 font-mono text-[9px] leading-none text-white">{duration}</span>}
                   </div>
                   <div className="relative z-10 flex h-full items-end p-2.5 pr-12">
                     <div className="min-w-0">
                       <div className={"truncate font-heading text-xs font-bold " + (cover ? "text-white" : "text-foreground")} title={first.title}>{first.title}</div>
-                      <div className={"flex items-center gap-1.5 text-[10px] " + (cover ? "text-white/80" : "text-muted-foreground")}>
-                        <span className="truncate">{first.artist}</span>
-                        {duration && <><span>·</span><span className="font-mono">{duration}</span></>}
-                      </div>
+                      <div className={"truncate text-[10px] " + (cover ? "text-white/80" : "text-muted-foreground")} title={first.artist}>{first.artist}</div>
                     </div>
                   </div>
                 </div>
