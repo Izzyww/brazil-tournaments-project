@@ -66,12 +66,13 @@ export default function ConfigSheet({ pool, config, onSave, onToggleRelease, onT
   const setGlobalReq = (field, value) =>
     setDraft((d) => {
       const cur = d.global_requirement || { requirement_type: "none", min_score: 0, min_acc: 0 };
-      return { ...d, global_requirement: { ...cur, [field]: value } };
+      const v = field === "requirement_type" ? value : value === "" ? null : Number(value);
+      return { ...d, global_requirement: { ...cur, [field]: v } };
     });
   const gr = draft.global_requirement || { requirement_type: "none", min_score: 0, min_acc: 0 };
 
   const setSrRange = (field, value) =>
-    setDraft((d) => ({ ...d, [field]: value === "" ? null : value }));
+    setDraft((d) => ({ ...d, [field]: value === "" ? null : Number(value) }));
 
   const handleSave = async () => {
     await onSave(draft);

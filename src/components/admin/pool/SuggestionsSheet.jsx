@@ -1,9 +1,10 @@
 import { useEffect, useState } from "react";
 import { Loader2, Plus, Trash2, SlidersHorizontal, Download, X } from "lucide-react";
 import { Popover, PopoverTrigger, PopoverContent } from "@/components/ui/popover";
-import { MODS, resolveModdedAttrs, fmtSr, fmtAttr1, fmtBpm, fmtLength, SKILLSET_TAGS } from "@/lib/poolConstants";
+import { MODS, resolveModdedAttrs, fmtSr, fmtAttr1, fmtBpm, fmtLength } from "@/lib/poolConstants";
 import PlayableBanner from "@/components/pool/PlayableBanner";
 import CollectionImport from "@/components/admin/pool/CollectionImport";
+import SkillsetCell from "@/components/admin/pool/SkillsetCell";
 import { isOutOfSrRange, getSrRange } from "@/lib/poolDefaults";
 
 // A per-skillset weight editor for one map. Opens a portaled popover (not
@@ -168,7 +169,6 @@ export default function SuggestionsSheet({ pool, config, suggestions, onAdd, onA
               <th className="px-2 py-1.5">Map ID</th>
               <th className="min-w-[200px] px-2 py-1.5">Beatmap</th>
               <th className="px-2 py-1.5">Skillset</th>
-              <th className="px-2 py-1.5">Secondary</th>
               <th className="px-2 py-1.5">Mod</th>
               {!pool.dan_mode && <th className="px-2 py-1.5">Values</th>}
               <th className="px-2 py-1.5 text-right">SR</th>
@@ -184,7 +184,7 @@ export default function SuggestionsSheet({ pool, config, suggestions, onAdd, onA
           <tbody>
             {suggestions.length === 0 && (
               <tr>
-                <td colSpan={pool.dan_mode ? 14 : 15} className="px-4 py-10 text-center text-muted-foreground">
+                <td colSpan={pool.dan_mode ? 13 : 14} className="px-4 py-10 text-center text-muted-foreground">
                   Nenhuma sugestão. Cole um beatmap ID acima para começar.
                 </td>
               </tr>
@@ -214,24 +214,7 @@ export default function SuggestionsSheet({ pool, config, suggestions, onAdd, onA
                     </div>
                   </td>
                   <td className="px-2 py-1.5">
-                    <select
-                      value={m.skillset || ""}
-                      onChange={(e) => onUpdate(m.id, { skillset: e.target.value })}
-                      className="w-32 rounded border border-input bg-background px-1.5 py-1 text-xs"
-                    >
-                      <option value="">—</option>
-                      {SKILLSET_TAGS.map((s) => <option key={s} value={s}>{s}</option>)}
-                    </select>
-                  </td>
-                  <td className="px-2 py-1.5">
-                    <select
-                      value={m.secondary_skillset || ""}
-                      onChange={(e) => onUpdate(m.id, { secondary_skillset: e.target.value })}
-                      className="w-32 rounded border border-input bg-background px-1.5 py-1 text-xs"
-                    >
-                      <option value="">—</option>
-                      {SKILLSET_TAGS.map((s) => <option key={s} value={s}>{s}</option>)}
-                    </select>
+                    <SkillsetCell map={m} onUpdate={onUpdate} />
                   </td>
                   <td className="px-2 py-1.5">
                     {recalcId === m.id ? (

@@ -40,7 +40,7 @@
     },
     "config": {
       "type": "object",
-      "description": "Per-pool mappool config: skillset definitions, slot counts per skillset, enabled mods, staff and playtesters.",
+      "description": "Per-pool mappool config: skillset definitions, slot counts per skillset, enabled mods, staff, playtesters, SR range and (Dan) global completion requirement.",
       "properties": {
         "skillsets": {
           "type": "array",
@@ -79,6 +79,35 @@
           "type": "array",
           "items": {
             "type": "string"
+          }
+        },
+        "sr_min": {
+          "type": "number",
+          "description": "Optional pool SR range minimum; suggestions below this are flagged and sorted last. null = no lower bound."
+        },
+        "sr_max": {
+          "type": "number",
+          "description": "Optional pool SR range maximum; suggestions above this are flagged and sorted last. null = no upper bound."
+        },
+        "global_requirement": {
+          "type": "object",
+          "description": "Pool-level Dan completion gate applied to maps without their own requirement override.",
+          "properties": {
+            "requirement_type": {
+              "type": "string",
+              "enum": [
+                "none",
+                "fc",
+                "min_score",
+                "min_score_acc"
+              ]
+            },
+            "min_score": {
+              "type": "integer"
+            },
+            "min_acc": {
+              "type": "number"
+            }
           }
         }
       }

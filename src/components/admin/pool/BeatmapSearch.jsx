@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { ArrowRightToLine, Ban, Loader2 } from "lucide-react";
+import { ArrowRightToLine, Ban, Download, Loader2 } from "lucide-react";
 import { resolveModdedAttrs, fmtSr, fmtLength } from "@/lib/poolConstants";
 import PlayableBanner from "@/components/pool/PlayableBanner";
 import ModBadge from "@/components/admin/pool/ModBadge";
@@ -97,6 +97,7 @@ export default function BeatmapSearch({ suggestions, config, slots, filledSlots,
                 const len = modded?.length ?? base.length;
                 const target = nextEmptySlot(topSkill(m));
                 const chips = Object.entries(m.weights || {}).filter(([, v]) => Number(v) > 0).slice(0, 3);
+                const setId = (m.cover?.card || m.cover?.cover || m.cover?.list || "").match(/beatmaps\/(\d+)\//)?.[1];
                 return (
                   <tr key={m.id} className="border-b border-border/50 hover:bg-secondary/30">
                     <td className="px-2 py-1.5 align-middle">
@@ -130,6 +131,18 @@ export default function BeatmapSearch({ suggestions, config, slots, filledSlots,
                           ))}
                         </div>
                       )}
+                    </td>
+                    <td className="px-1 py-1.5 align-middle text-right">
+                      {setId ? (
+                        <a
+                          href={`osu://dl/${setId}`}
+                          title="osu!direct — abrir no osu! (baixa com supporter)"
+                          onClick={(e) => e.stopPropagation()}
+                          className="inline-flex items-center gap-1 rounded-md border border-border px-2 py-1 text-[11px] font-medium hover:bg-secondary"
+                        >
+                          <Download className="h-3 w-3" /> osu!
+                        </a>
+                      ) : null}
                     </td>
                     <td className="px-1 py-1.5 align-middle text-right">
                       {danMode ? (
