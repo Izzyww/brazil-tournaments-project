@@ -50,7 +50,7 @@ export default function SkillsetCell({ map, onUpdate }) {
         <button
           type="button"
           title="Definir skillsets"
-          className="inline-flex max-w-[150px] items-center gap-1 rounded-md border border-border px-2 py-1 text-[11px] font-medium hover:bg-secondary"
+          className="inline-flex h-7 max-w-[150px] items-center gap-1 rounded-md border border-border px-2.5 text-[11px] font-medium hover:bg-secondary"
         >
           <Tag className="h-3 w-3 shrink-0" />
           <span className="truncate">{label}</span>

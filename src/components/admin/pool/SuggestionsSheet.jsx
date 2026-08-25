@@ -1,6 +1,10 @@
 import { useState } from "react";
-import { Loader2, Plus, Trash2, Download, X } from "lucide-react";
+import { Loader2, Plus, Trash2, Download, X, AlertTriangle } from "lucide-react";
 import { MODS, resolveModdedAttrs, fmtSr, fmtAttr1, fmtBpm, fmtLength } from "@/lib/poolConstants";
+import {
+  AlertDialog, AlertDialogContent, AlertDialogHeader, AlertDialogFooter,
+  AlertDialogTitle, AlertDialogDescription, AlertDialogAction, AlertDialogCancel,
+} from "@/components/ui/alert-dialog";
 import PlayableBanner from "@/components/pool/PlayableBanner";
 import CollectionImport from "@/components/admin/pool/CollectionImport";
 import SkillsetCell from "@/components/admin/pool/SkillsetCell";
@@ -10,15 +14,20 @@ import { isOutOfSrRange, getSrRange } from "@/lib/poolDefaults";
 
 // The Suggestions tab: add maps by id, tag a mod, and set per-skillset weight
 // values via the Values popover. Stats are read-only from fetched attributes.
-export default function SuggestionsSheet({ pool, config, suggestions, onAdd, onAddMany, onImportMany, onUpdate, onRemove, adding, recalcId, session }) {
+export default function SuggestionsSheet({ pool, config, suggestions, onAdd, onAddMany, onImportMany, onUpdate, onRemove, onBulkRemove, adding, recalcId, session }) {
   const [beatmapId, setBeatmapId] = useState("");
   const [mod, setMod] = useState("NM");
   const [showImport, setShowImport] = useState(false);
+  const [confirm, setConfirm] = useState(null);
 
   const srRange = getSrRange(config);
   const sorted = srRange
     ? [...suggestions].sort((a, b) => (isOutOfSrRange(a, config) ? 1 : 0) - (isOutOfSrRange(b, config) ? 1 : 0))
     : suggestions;
+
+  const unfit = sorted.filter((m) => isOutOfSrRange(m, config) || m.disallowed);
+  const runUnfit = () => { onBulkRemove?.(unfit); setConfirm(null); };
+  const runAll = () => { onBulkRemove?.(sorted); setConfirm(null); };
 
   const submit = () => {
     const ids = [...new Set(beatmapId.split(/[\s,;]+/).map((s) => s.replace(/\D/g, "")).filter(Boolean))];
@@ -30,13 +39,19 @@ export default function SuggestionsSheet({ pool, config, suggestions, onAdd, onA
 
   return (
     <div className="space-y-3">
-      <div className="flex items-center gap-2">
+      <div className="flex flex-wrap items-center gap-2">
         <button
           onClick={() => setShowImport((s) => !s)}
           className="inline-flex items-center gap-1.5 rounded-md border border-border px-3 py-1.5 text-xs font-medium hover:bg-secondary"
         >
           {showImport ? <X className="h-3.5 w-3.5" /> : <Download className="h-3.5 w-3.5" />}
           {showImport ? "Fechar importação" : "Importar de coleção"}
+        </button>
+        <button onClick={() => setConfirm("unfit")} disabled={!unfit.length} className="inline-flex items-center gap-1.5 rounded-md border border-border px-3 py-1.5 text-xs font-medium hover:bg-secondary disabled:opacity-50">
+          <AlertTriangle className="h-3.5 w-3.5" /> Excluir inadequados ({unfit.length})
+        </button>
+        <button onClick={() => setConfirm("all")} disabled={!sorted.length} className="inline-flex items-center gap-1.5 rounded-md border border-destructive/40 px-3 py-1.5 text-xs font-medium text-destructive hover:bg-destructive/10 disabled:opacity-50">
+          <Trash2 className="h-3.5 w-3.5" /> Excluir todos ({sorted.length})
         </button>
       </div>
 
@@ -190,6 +205,40 @@ export default function SuggestionsSheet({ pool, config, suggestions, onAdd, onA
           </tbody>
         </table>
       </div>
+
+      <AlertDialog open={confirm === "unfit"} onOpenChange={(o) => !o && setConfirm(null)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Excluir mapas inadequados?</AlertDialogTitle>
+            <AlertDialogDescription>
+              {unfit.length} mapa(s) fora da faixa de SR ou com artista não autorizado serão removidos. Esta ação não pode ser desfeita.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancelar</AlertDialogCancel>
+            <AlertDialogAction onClick={runUnfit} className="bg-destructive text-destructive-foreground hover:bg-destructive/90">
+              Excluir {unfit.length}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+
+      <AlertDialog open={confirm === "all"} onOpenChange={(o) => !o && setConfirm(null)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Excluir todos os mapas?</AlertDialogTitle>
+            <AlertDialogDescription>
+              Todos os {sorted.length} mapa(s) sugeridos serão removidos. Esta ação não pode ser desfeita.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancelar</AlertDialogCancel>
+            <AlertDialogAction onClick={runAll} className="bg-destructive text-destructive-foreground hover:bg-destructive/90">
+              Excluir todos
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }

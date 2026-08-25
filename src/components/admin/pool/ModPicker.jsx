@@ -16,7 +16,7 @@ export default function ModPicker({ mod, onChange, disabled }) {
           disabled={disabled}
           title="Mudar o mod recalcula o SR"
           className={
-            "inline-flex items-center gap-1 rounded border px-2 py-1 font-mono text-[10px] font-bold leading-none transition-colors disabled:opacity-50 " +
+            "inline-flex h-7 items-center gap-1 rounded border px-2.5 font-mono text-[10px] font-bold leading-none transition-colors disabled:opacity-50 " +
             color
           }
         >

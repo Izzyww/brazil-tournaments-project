@@ -1,6 +1,10 @@
 import { useMemo, useState } from "react";
-import { Loader2, Plus, Trash2, Download, X, Star } from "lucide-react";
+import { Loader2, Plus, Trash2, Download, X, Star, AlertTriangle } from "lucide-react";
 import { Image } from "@/components/ui/image";
+import {
+  AlertDialog, AlertDialogContent, AlertDialogHeader, AlertDialogFooter,
+  AlertDialogTitle, AlertDialogDescription, AlertDialogAction, AlertDialogCancel,
+} from "@/components/ui/alert-dialog";
 import { MODS, resolveModdedAttrs, fmtSr, fmtBpm, fmtLength } from "@/lib/poolConstants";
 import PlayableBanner from "@/components/pool/PlayableBanner";
 import CollectionImport from "@/components/admin/pool/CollectionImport";
@@ -30,18 +34,18 @@ function DiffRow({ m, pool, config, onUpdate, onRemove, recalcId }) {
   const { modded, base } = resolveModdedAttrs(m);
   const out = isOutOfSrRange(m, config);
   return (
-    <div className="py-2.5 first:pt-0">
+    <div className="rounded-md bg-muted/50 p-2 dark:bg-background">
       <div className="flex items-center gap-2">
         <Badge tone="bpm">{fmtBpm(modded?.bpm ?? base.bpm)} bpm</Badge>
         <Badge tone="sr"><Star className="h-2.5 w-2.5 fill-current" /> {fmtSr(m.modded_sr ?? m.base_sr)}</Badge>
-        <span className="min-w-0 flex-1 truncate text-xs font-semibold text-chart-3" title={m.version}>[{m.version}]</span>
+        <span className="min-w-0 flex-1 truncate text-xs font-semibold text-foreground" title={m.version}>[{m.version}]</span>
         <button onClick={() => onRemove(m)} title="Remover" className="rounded-md p-1 text-muted-foreground hover:bg-destructive/10 hover:text-destructive">
           <Trash2 className="h-3 w-3" />
         </button>
       </div>
-      <div className="mt-1.5 flex flex-wrap items-center gap-2">
+      <div className="mt-2 flex flex-wrap items-center gap-2">
         {recalcId === m.id ? (
-          <Loader2 className="h-3.5 w-3.5 animate-spin text-primary" />
+          <Loader2 className="h-7 w-7 animate-spin text-primary" />
         ) : (
           <ModPicker mod={m.mod || "NM"} onChange={(mo) => onUpdate(m.id, { mod: mo })} />
         )}
@@ -50,12 +54,12 @@ function DiffRow({ m, pool, config, onUpdate, onRemove, recalcId }) {
         <a
           href={`osu://b/${m.beatmap_id}`}
           title="osu!direct — abrir a dificuldade no osu!"
-          className="inline-flex items-center gap-1 rounded-md border border-border px-1.5 py-0.5 text-[10px] font-medium hover:bg-secondary"
+          className="inline-flex h-7 min-w-[5.5rem] items-center justify-center gap-1 rounded-md border border-border px-3 text-[10px] font-medium hover:bg-secondary"
         >
           osu!direct
         </a>
         {(m.disallowed || out) && (
-          <span className="rounded bg-destructive/15 px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-wide text-destructive">
+          <span className="inline-flex h-7 items-center rounded bg-destructive/15 px-1.5 text-[9px] font-semibold uppercase tracking-wide text-destructive">
             {m.disallowed ? "disallowed" : "outside sr"}
           </span>
         )}
@@ -67,15 +71,20 @@ function DiffRow({ m, pool, config, onUpdate, onRemove, recalcId }) {
 // Beta Suggestions view — same features as SuggestionsSheet, but rendered as a
 // two-column beatmapset card grid (header with blurred cover + diff rows with
 // BPM/SR badges) to test a more visual, less table-heavy layout.
-export default function SuggestionsBeta({ pool, config, suggestions, onAdd, onAddMany, onImportMany, onUpdate, onRemove, adding, recalcId, session }) {
+export default function SuggestionsBeta({ pool, config, suggestions, onAdd, onAddMany, onImportMany, onUpdate, onRemove, onBulkRemove, adding, recalcId, session }) {
   const [beatmapId, setBeatmapId] = useState("");
   const [mod, setMod] = useState("NM");
   const [showImport, setShowImport] = useState(false);
+  const [confirm, setConfirm] = useState(null);
   const srRange = getSrRange(config);
 
   const sorted = srRange
     ? [...suggestions].sort((a, b) => (isOutOfSrRange(a, config) ? 1 : 0) - (isOutOfSrRange(b, config) ? 1 : 0))
     : suggestions;
+
+  const unfit = sorted.filter((m) => isOutOfSrRange(m, config) || m.disallowed);
+  const runUnfit = () => { onBulkRemove?.(unfit); setConfirm(null); };
+  const runAll = () => { onBulkRemove?.(sorted); setConfirm(null); };
 
   const groups = useMemo(() => {
     const map = new Map();
@@ -97,10 +106,16 @@ export default function SuggestionsBeta({ pool, config, suggestions, onAdd, onAd
 
   return (
     <div className="space-y-3">
-      <div className="flex items-center gap-2">
+      <div className="flex flex-wrap items-center gap-2">
         <button onClick={() => setShowImport((s) => !s)} className="inline-flex items-center gap-1.5 rounded-md border border-border px-3 py-1.5 text-xs font-medium hover:bg-secondary">
           {showImport ? <X className="h-3.5 w-3.5" /> : <Download className="h-3.5 w-3.5" />}
           {showImport ? "Fechar importação" : "Importar de coleção"}
+        </button>
+        <button onClick={() => setConfirm("unfit")} disabled={!unfit.length} className="inline-flex items-center gap-1.5 rounded-md border border-border px-3 py-1.5 text-xs font-medium hover:bg-secondary disabled:opacity-50">
+          <AlertTriangle className="h-3.5 w-3.5" /> Excluir inadequados ({unfit.length})
+        </button>
+        <button onClick={() => setConfirm("all")} disabled={!sorted.length} className="inline-flex items-center gap-1.5 rounded-md border border-destructive/40 px-3 py-1.5 text-xs font-medium text-destructive hover:bg-destructive/10 disabled:opacity-50">
+          <Trash2 className="h-3.5 w-3.5" /> Excluir todos ({sorted.length})
         </button>
       </div>
 
@@ -161,7 +176,7 @@ export default function SuggestionsBeta({ pool, config, suggestions, onAdd, onAd
                     </div>
                   </div>
                 </div>
-                <div className="divide-y divide-border/50 p-2.5 pt-2.5">
+                <div className="space-y-1.5 p-2.5">
                   {diffs.map((m) => (
                     <DiffRow key={m.id} m={m} pool={pool} config={config} onUpdate={onUpdate} onRemove={onRemove} recalcId={recalcId} />
                   ))}
@@ -171,6 +186,40 @@ export default function SuggestionsBeta({ pool, config, suggestions, onAdd, onAd
           })}
         </div>
       )}
+
+      <AlertDialog open={confirm === "unfit"} onOpenChange={(o) => !o && setConfirm(null)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Excluir mapas inadequados?</AlertDialogTitle>
+            <AlertDialogDescription>
+              {unfit.length} mapa(s) fora da faixa de SR ou com artista não autorizado serão removidos. Esta ação não pode ser desfeita.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancelar</AlertDialogCancel>
+            <AlertDialogAction onClick={runUnfit} className="bg-destructive text-destructive-foreground hover:bg-destructive/90">
+              Excluir {unfit.length}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+
+      <AlertDialog open={confirm === "all"} onOpenChange={(o) => !o && setConfirm(null)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Excluir todos os mapas?</AlertDialogTitle>
+            <AlertDialogDescription>
+              Todos os {sorted.length} mapa(s) sugeridos serão removidos. Esta ação não pode ser desfeita.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancelar</AlertDialogCancel>
+            <AlertDialogAction onClick={runAll} className="bg-destructive text-destructive-foreground hover:bg-destructive/90">
+              Excluir todos
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }

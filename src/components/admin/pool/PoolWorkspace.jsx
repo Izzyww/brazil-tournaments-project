@@ -229,6 +229,19 @@ export default function PoolWorkspace({ pool, api, session, onBack, onPoolChange
     removeRowById(m.id);
   };
 
+  // Bulk delete a set of suggestion maps without per-map confirmation — the
+  // confirmation happens once, in the AlertDialog of the Sugestões toolbar.
+  const bulkRemoveMaps = async (maps) => {
+    if (!maps || !maps.length) return;
+    const ids = maps.map((m) => m.id);
+    try {
+      await base44.entities.PoolMap.deleteMany({ id: { $in: ids } });
+      setMaps((prev) => prev.filter((m) => !ids.includes(m.id)));
+    } catch (e) {
+      alert("Falha ao excluir em massa.");
+    }
+  };
+
   const onSlotLoad = async (beatmapId, slotLabel) => {
     const slot = slots.find((s) => s.label === slotLabel);
     if (!slot) return;
@@ -486,6 +499,7 @@ export default function PoolWorkspace({ pool, api, session, onBack, onPoolChange
                   onImportMany={importMany}
                   onUpdate={updateMap}
                   onRemove={removeMap}
+                  onBulkRemove={bulkRemoveMaps}
                   adding={adding}
                   recalcId={recalcId}
                   session={session}
@@ -500,6 +514,7 @@ export default function PoolWorkspace({ pool, api, session, onBack, onPoolChange
                   onImportMany={importMany}
                   onUpdate={updateMap}
                   onRemove={removeMap}
+                  onBulkRemove={bulkRemoveMaps}
                   adding={adding}
                   recalcId={recalcId}
                   session={session}
