@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { ArrowRightToLine, Ban, Download, Loader2 } from "lucide-react";
+import { ArrowRightToLine, Ban, Download, Loader2, Search } from "lucide-react";
 import { resolveModdedAttrs, fmtSr, fmtLength } from "@/lib/poolConstants";
 import PlayableBanner from "@/components/pool/PlayableBanner";
 import ModBadge from "@/components/admin/pool/ModBadge";
@@ -24,6 +24,7 @@ function topSkill(m) {
 export default function BeatmapSearch({ suggestions, config, slots, filledSlots, onAssign, loadingAssignId, danMode, onDanAdd, loadingDanId }) {
   const [filter, setFilter] = useState("all");
   const [modFilter, setModFilter] = useState("all");
+  const [query, setQuery] = useState("");
 
   const skillsetOptions = useMemo(() => {
     const used = new Set();
@@ -46,12 +47,17 @@ export default function BeatmapSearch({ suggestions, config, slots, filledSlots,
   }, [suggestions]);
 
   const filtered = useMemo(() => {
+    const q = query.trim().toLowerCase();
     return suggestions.filter((m) => {
       if (filter !== "all" && !(Number(m.weights?.[filter]) > 0)) return false;
       if (modFilter !== "all" && (m.mod || "NM") !== modFilter) return false;
+      if (q) {
+        const hay = `${m.artist} ${m.title} ${m.version} ${m.beatmap_id}`.toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
       return true;
     });
-  }, [suggestions, filter, modFilter]);
+  }, [suggestions, filter, modFilter, query]);
 
   const nextEmptySlot = (skillset) =>
     slots.find((sl) => sl.skillset === skillset && !filledSlots.includes(sl.label));
@@ -61,6 +67,17 @@ export default function BeatmapSearch({ suggestions, config, slots, filledSlots,
       <div className="mb-2 flex items-center justify-between gap-2">
         <h3 className="font-heading text-sm font-bold tracking-tight">Beatmap Search</h3>
         <span className="text-[11px] text-muted-foreground">{filtered.length} sugestões</span>
+      </div>
+      <div className="mb-2">
+        <div className="relative">
+          <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
+          <input
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder="Buscar por nome do beatmap…"
+            className="w-full rounded-md border border-input bg-background py-1.5 pl-8 pr-2.5 text-xs"
+          />
+        </div>
       </div>
       <div className="mb-2 grid grid-cols-2 gap-2">
         <select
