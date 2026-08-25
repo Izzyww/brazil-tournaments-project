@@ -7,6 +7,7 @@ import { base44 } from "@/api/base44Client";
 import { getPoolConfig, buildSlots, fetchBeatmap } from "@/lib/poolDefaults";
 import { computeModdedAttrs, modToArray } from "@/lib/poolConstants";
 import SuggestionsSheet from "./SuggestionsSheet";
+import SuggestionsBeta from "./SuggestionsBeta";
 import ConfigSheet from "./ConfigSheet";
 import MasterPool from "./MasterPool";
 
@@ -18,6 +19,7 @@ const TABS = [
 
 export default function PoolWorkspace({ pool, api, session, onBack, onPoolChanged }) {
   const [tab, setTab] = useState("suggestions");
+  const [betaView, setBetaView] = useState(false);
   const [maps, setMaps] = useState([]);
   const [loadingMaps, setLoadingMaps] = useState(true);
   const [adding, setAdding] = useState(false);
@@ -450,19 +452,60 @@ export default function PoolWorkspace({ pool, api, session, onBack, onPoolChange
       ) : (
         <>
           {tab === "suggestions" && (
-            <SuggestionsSheet
-              pool={pool}
-              config={config}
-              suggestions={suggestions}
-              onAdd={addSuggestion}
-              onAddMany={addSuggestions}
-              onImportMany={importMany}
-              onUpdate={updateMap}
-              onRemove={removeMap}
-              adding={adding}
-              recalcId={recalcId}
-              session={session}
-            />
+            <div className="space-y-3">
+              <div className="flex items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => setBetaView(false)}
+                  className={
+                    "inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors " +
+                    (!betaView ? "bg-primary text-primary-foreground" : "border border-border text-muted-foreground hover:bg-secondary")
+                  }
+                >
+                  Padrão
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setBetaView(true)}
+                  className={
+                    "inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors " +
+                    (betaView ? "bg-primary text-primary-foreground" : "border border-border text-muted-foreground hover:bg-secondary")
+                  }
+                >
+                  Beta
+                  <span className="rounded bg-amber-500/20 px-1 py-0.5 text-[9px] font-bold uppercase tracking-wide text-amber-500 dark:text-amber-300">beta</span>
+                </button>
+              </div>
+              {!betaView ? (
+                <SuggestionsSheet
+                  pool={pool}
+                  config={config}
+                  suggestions={suggestions}
+                  onAdd={addSuggestion}
+                  onAddMany={addSuggestions}
+                  onImportMany={importMany}
+                  onUpdate={updateMap}
+                  onRemove={removeMap}
+                  adding={adding}
+                  recalcId={recalcId}
+                  session={session}
+                />
+              ) : (
+                <SuggestionsBeta
+                  pool={pool}
+                  config={config}
+                  suggestions={suggestions}
+                  onAdd={addSuggestion}
+                  onAddMany={addSuggestions}
+                  onImportMany={importMany}
+                  onUpdate={updateMap}
+                  onRemove={removeMap}
+                  adding={adding}
+                  recalcId={recalcId}
+                  session={session}
+                />
+              )}
+            </div>
           )}
           {tab === "config" && (
             <ConfigSheet

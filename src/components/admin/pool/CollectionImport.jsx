@@ -39,10 +39,10 @@ const COLUMNS = [
   { key: "length", label: "Len" },
 ];
 
-export default function CollectionImport({ session, onImportMany, adding }) {
+export default function CollectionImport({ session, onImportMany, adding, srRange }) {
   const [link, setLink] = useState("");
-  const [srMin, setSrMin] = useState("6.75");
-  const [srMax, setSrMax] = useState("7.05");
+  const [srMin, setSrMin] = useState(srRange?.min != null ? String(srRange.min) : "6.00");
+  const [srMax, setSrMax] = useState(srRange?.max != null ? String(srRange.max) : "7.00");
   const [bpmMin, setBpmMin] = useState("");
   const [bpmMax, setBpmMax] = useState("");
   const [arMin, setArMin] = useState("");
@@ -153,7 +153,7 @@ export default function CollectionImport({ session, onImportMany, adding }) {
         </div>
 
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-          <Range label="Star Rating" min={srMin} max={srMax} onMin={setSrMin} onMax={setSrMax} placeholder={["6.75", "7.05"]} />
+          <Range label="Star Rating" min={srMin} max={srMax} onMin={setSrMin} onMax={setSrMax} placeholder={["6.00", "7.00"]} />
           <Range label="BPM" min={bpmMin} max={bpmMax} onMin={setBpmMin} onMax={setBpmMax} placeholder={["150", "310"]} />
           <Range label="AR" min={arMin} max={arMax} onMin={setArMin} onMax={setArMax} placeholder={["9", "9.8"]} />
           <Range label="CS" min={csMin} max={csMax} onMin={setCsMin} onMax={setCsMax} placeholder={["4", "4"]} />
