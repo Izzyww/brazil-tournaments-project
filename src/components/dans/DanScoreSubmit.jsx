@@ -1,11 +1,24 @@
 import { useEffect, useState } from "react";
-import { Loader2, Save, Check } from "lucide-react";
+import { Loader2, Save, Check, AlertCircle } from "lucide-react";
 import { base44 } from "@/api/base44Client";
 import { useOsuAuth } from "@/lib/osuAuth";
 import { formatScore, formatAcc, parseScore, parseAcc } from "@/lib/danFormat";
+import { meetsRequirement } from "@/lib/danRanking";
 
-// Per-map score submission for the signed-in user. One DanScore per
-// (user, pool_map) — upserted on save. `myScores` is indexed by pool_map_id.
+const SCORE_CAP = 1400000;
+
+function reqLabel(m) {
+  const t = m.requirement_type;
+  if (!t || t === "none") return null;
+  if (t === "fc") return "FC";
+  if (t === "min_score") return `≥ ${formatScore(m.min_score || 0)}`;
+  if (t === "min_score_acc") return `≥ ${formatScore(m.min_score || 0)} · ${m.min_acc ?? 0}% acc`;
+  return null;
+}
+
+// Per-map score submission for the signed-in user. A score is only accepted
+// when it meets the map's completion requirement; the stored value is capped
+// at SCORE_CAP (1.4M). One DanScore per (user, pool_map) — upserted on save.
 export default function DanScoreSubmit({ dan, pool, maps, myScores, onSaved }) {
   const { session } = useOsuAuth();
   const [drafts, setDrafts] = useState({});
@@ -13,7 +26,6 @@ export default function DanScoreSubmit({ dan, pool, maps, myScores, onSaved }) {
   const [savingId, setSavingId] = useState(null);
   const [savedId, setSavedId] = useState(null);
 
-  // Sync drafts from existing submissions whenever myScores changes.
   useEffect(() => {
     const d = {};
     for (const m of maps) {
@@ -35,6 +47,14 @@ export default function DanScoreSubmit({ dan, pool, maps, myScores, onSaved }) {
   const save = async (map) => {
     const d = drafts[map.id];
     if (!d) return;
+    const rawScore = Number(d.score) || 0;
+    if (rawScore <= 0) return;
+    const draftRec = {
+      score: rawScore,
+      accuracy: d.accuracy === "" ? null : Number(d.accuracy),
+      fc: !!d.fc,
+    };
+    if (!meetsRequirement(draftRec, map)) return;
     setSavingId(map.id);
     setSavedId(null);
     try {
@@ -47,7 +67,7 @@ export default function DanScoreSubmit({ dan, pool, maps, myScores, onSaved }) {
         osu_user_id: String(session.osu_user_id),
         username: session.username,
         avatar_url: session.avatar_url,
-        score: Number(d.score) || 0,
+        score: Math.min(rawScore, SCORE_CAP),
         accuracy: d.accuracy === "" ? null : Number(d.accuracy),
         fc: !!d.fc,
       };
@@ -68,13 +88,24 @@ export default function DanScoreSubmit({ dan, pool, maps, myScores, onSaved }) {
     <div className="rounded-xl border border-border bg-card/40">
       <div className="border-b border-border px-4 py-3">
         <h3 className="font-heading text-base font-bold tracking-tight">Minhas scores</h3>
-        <p className="text-xs text-muted-foreground">Insira seu score, acc e marque FC se aplicável. Salve por mapa. Você só entra no ranking ao preencher todos os mapas.</p>
+        <p className="text-xs text-muted-foreground">
+          Insira seu score, acc e marque FC se aplicável. Mínimo de 10 mapas para entrar no ranking; complete os 20 para concluir o Dan. Scores acima de 1.400.000 são limitados a 1.400.000.
+        </p>
       </div>
       <div className="divide-y divide-border/60">
         {maps.map((m) => {
           const d = drafts[m.id] || { score: "", accuracy: "", fc: false };
           const saving = savingId === m.id;
           const saved = savedId === m.id;
+          const rawScore = Number(d.score) || 0;
+          const hasScore = rawScore > 0;
+          const draftRec = {
+            score: rawScore,
+            accuracy: d.accuracy === "" ? null : Number(d.accuracy),
+            fc: !!d.fc,
+          };
+          const meets = hasScore && meetsRequirement(draftRec, m);
+          const label = reqLabel(m);
           return (
             <div key={m.id} className="flex flex-wrap items-center gap-3 px-4 py-2.5">
               <span className="inline-block min-w-[44px] rounded bg-secondary px-1.5 py-0.5 text-center font-mono text-[10px] font-bold text-secondary-foreground">
@@ -82,7 +113,19 @@ export default function DanScoreSubmit({ dan, pool, maps, myScores, onSaved }) {
               </span>
               <div className="min-w-0 flex-1">
                 <div className="line-clamp-1 text-sm font-medium">{[m.artist, m.title].filter(Boolean).join(" - ")}</div>
-                <div className="line-clamp-1 text-xs text-muted-foreground">[{m.version || "—"}]</div>
+                <div className="flex items-center gap-2 text-xs text-muted-foreground">
+                  <span className="line-clamp-1">[{m.version || "—"}]</span>
+                  {label && (
+                    <span className="inline-flex shrink-0 items-center rounded bg-secondary px-1.5 py-0.5 font-mono text-[10px] font-semibold text-secondary-foreground">
+                      req {label}
+                    </span>
+                  )}
+                  {hasScore && !meets && (
+                    <span className="inline-flex shrink-0 items-center gap-1 text-[10px] font-semibold text-destructive">
+                      <AlertCircle className="h-3 w-3" /> abaixo do requisito
+                    </span>
+                  )}
+                </div>
               </div>
               <div className="flex items-center gap-2">
                 <input
@@ -125,7 +168,8 @@ export default function DanScoreSubmit({ dan, pool, maps, myScores, onSaved }) {
                 <button
                   type="button"
                   onClick={() => save(m)}
-                  disabled={saving}
+                  disabled={saving || !meets}
+                  title={!hasScore ? "Insira um score" : !meets ? "Score abaixo do requisito" : ""}
                   className="inline-flex items-center gap-1 rounded-md bg-primary px-3 py-1.5 text-xs font-semibold text-primary-foreground disabled:opacity-60"
                 >
                   {saving ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : saved ? <Check className="h-3.5 w-3.5" /> : <Save className="h-3.5 w-3.5" />}

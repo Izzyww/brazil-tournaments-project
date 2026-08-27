@@ -66,6 +66,10 @@ export function useDanRank(osuUserId) {
         const byPlayer = new Map();
         for (const pp of perPool) {
           for (const row of pp.rows) {
+            // Cross-Dan breadth only counts fully-cleared skillset-pools
+            // (all maps + requirements). 10-map-only players appear on the
+            // per-pool board but do not feed the global Dan rank.
+            if (!row.done) continue;
             const key = String(row.osu_user_id);
             if (!byPlayer.has(key)) {
               byPlayer.set(key, {

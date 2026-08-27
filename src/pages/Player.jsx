@@ -4,10 +4,11 @@ import { Loader2, AlertCircle } from "lucide-react";
 import { base44 } from "@/api/base44Client";
 import { useOsuAuth } from "@/lib/osuAuth";
 import { useDanProgress } from "@/hooks/useDanProgress";
+import { useDanRank } from "@/hooks/useDanRank";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 import PlayerBanner from "@/components/player/PlayerBanner";
-import PlayerRankStats from "@/components/player/PlayerRankStats";
+import PlayerDanHero from "@/components/player/PlayerDanHero";
 import PlayerBio from "@/components/player/PlayerBio";
 import PlayerBottomStats from "@/components/player/PlayerBottomStats";
 import PlayerDanProgress from "@/components/player/PlayerDanProgress";
@@ -26,6 +27,7 @@ export default function Player() {
   const [hasProfile, setHasProfile] = useState(false);
   const [savingStyle, setSavingStyle] = useState(false);
   const { progress, badges, loading: loadingDans } = useDanProgress(user?.id);
+  const danRank = useDanRank(user?.id);
 
   const editable = !!session?.osu_user_id && String(session.osu_user_id) === String(osuUserId);
   const fallbackName = /^\d+$/.test(osuUserId || "") ? "Jogador" : decodeURIComponent(osuUserId || "");
@@ -119,7 +121,7 @@ export default function Player() {
         ) : tab === "info" ? (
           <div className="mt-4 space-y-4">
             <div className="grid gap-4 lg:grid-cols-2">
-              <PlayerRankStats user={user} />
+              <PlayerDanHero user={user} danRank={danRank} />
               <PlayerBio
                 user={user}
                 playstyle={playstyle}
@@ -133,7 +135,7 @@ export default function Player() {
           </div>
         ) : (
           <div className="mt-4 space-y-6">
-            <PlayerDanRank osuUserId={user?.id} />
+            <PlayerDanRank osuUserId={user?.id} danRank={danRank} />
             <div>
               <h2 className="font-heading text-lg font-bold tracking-tight">Progresso nos Dans</h2>
               <p className="text-sm text-muted-foreground">Dans completados e score por skillset.</p>

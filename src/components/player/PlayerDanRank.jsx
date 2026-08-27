@@ -2,14 +2,13 @@ import { useState } from "react";
 import { Loader2, Trophy } from "lucide-react";
 import { Image } from "@/components/ui/image";
 import { Link } from "react-router-dom";
-import { useDanRank } from "@/hooks/useDanRank";
 import { formatAcc } from "@/lib/danFormat";
 
 // Profile Dans-tab header: the player's global cross-Dan rank (exponential
 // breadth + quality), plus a dropdown to browse each skillset-pool's
 // acc-weighted leaderboard. "—" until the player has completed a Dan.
-export default function PlayerDanRank({ osuUserId }) {
-  const { rank, total, score, breadth, pools, mods, loading } = useDanRank(osuUserId);
+export default function PlayerDanRank({ osuUserId, danRank }) {
+  const { rank, total, score, breadth, pools, mods, loading } = danRank;
   const [sel, setSel] = useState(null);
   const [view, setView] = useState("skillset");
   const [modSel, setModSel] = useState(null);

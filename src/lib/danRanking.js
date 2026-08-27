@@ -10,6 +10,7 @@ const Z_SPAN = Z_MAX - Z_MIN;
 const ACC_EXP = 4;        // accuracy multiplier: (acc/100)^4
 const BREADTH_BASE = 1.4; // breadth multiplier per completed skillset
 const QUALITY_EXP = 2;    // quality compression per skillset
+export const MIN_MAPS = 10; // minimum maps played to appear on a pool leaderboard
 
 function clamp(v, lo, hi) {
   return v < lo ? lo : v > hi ? hi : v;
@@ -69,9 +70,9 @@ function bestPerPlayerMap(scores) {
   return m;
 }
 
-// Per-pool leaderboard. Only players who submitted EVERY map appear (the
-// "all maps filled" gate). Ranked by acc-adjusted total points.
-// Returns { rows: [...], mapStats: [...] }.
+// Per-pool leaderboard. Players who submitted at least MIN_MAPS maps appear
+// (10-map floor); points are summed over played maps ("calculated as normal").
+// Completing the Dan still requires every map (row.done). Returns { rows, mapStats }.
 export function computePoolRanking(maps, scores) {
   if (!maps.length) return { rows: [], mapStats: [] };
   const best = bestPerPlayerMap(scores);
@@ -104,13 +105,16 @@ export function computePoolRanking(maps, scores) {
   const maxPoints = maps.length;
   const rows = [];
   for (const u of byUser.values()) {
-    // All-maps gate.
-    if (maps.some((m) => !u.recs.has(String(m.id)))) continue;
+    // 10-map floor: appear on the leaderboard once you've submitted at least
+    // MIN_MAPS maps. Points are summed only over played maps.
+    const played = maps.filter((m) => u.recs.has(String(m.id))).length;
+    if (played < MIN_MAPS) continue;
     let points = 0;
     let accSum = 0;
     let completed = 0;
     for (const m of maps) {
       const rec = u.recs.get(String(m.id));
+      if (!rec) continue;
       const st = statById.get(String(m.id));
       const imp = baseImpact(Number(rec.score) || 0, st.mean, st.stdev);
       const acc = rec.accuracy == null ? 100 : Number(rec.accuracy);
@@ -124,10 +128,12 @@ export function computePoolRanking(maps, scores) {
       avatar_url: u.avatar_url,
       points,
       maxPoints,
+      played,
       completed,
       totalMaps: maps.length,
-      avgAcc: maps.length ? accSum / maps.length : 0,
-      done: completed === maps.length,
+      avgAcc: played ? accSum / played : 0,
+      // Completing the Dan requires every map played AND every requirement met.
+      done: played === maps.length && completed === maps.length,
     });
   }
   rows.sort((a, b) => b.points - a.points || b.completed - a.completed);

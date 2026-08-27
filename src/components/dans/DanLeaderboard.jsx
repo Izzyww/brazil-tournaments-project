@@ -18,7 +18,7 @@ export default function DanLeaderboard({ maps, scores }) {
         </div>
         <h3 className="font-heading text-lg font-bold">Sem submissões ainda</h3>
         <p className="mx-auto mt-1 max-w-md text-sm text-muted-foreground">
-          Ninguém completou todos os mapas ainda. Preencha todos os mapas para entrar no ranking.
+          Ninguém atingiu o mínimo de 10 mapas ainda.
         </p>
       </div>
     );
@@ -28,7 +28,7 @@ export default function DanLeaderboard({ maps, scores }) {
     <div className="rounded-xl border border-border bg-card/40">
       <div className="border-b border-border px-4 py-3">
         <h3 className="font-heading text-base font-bold tracking-tight">Leaderboard</h3>
-        <p className="text-xs text-muted-foreground">{rows.length} jogador(es) · ordenado por pontos (acc ajustada) · só conta quem preencheu todos os mapas</p>
+        <p className="text-xs text-muted-foreground">{rows.length} jogador(es) · ordenado por pontos (acc ajustada) · mínimo de 10 mapas para aparecer</p>
       </div>
       <div className="overflow-x-auto">
         <table className="w-full min-w-[600px] border-collapse text-left">
@@ -68,7 +68,7 @@ export default function DanLeaderboard({ maps, scores }) {
                   {formatAcc(r.avgAcc)}
                 </td>
                 <td className="px-3 py-2.5 text-center font-mono text-xs">
-                  {r.completed}/{r.totalMaps}
+                  {r.played}/{r.totalMaps}
                 </td>
                 <td className="px-3 py-2.5 text-center">
                   {r.done ? (
