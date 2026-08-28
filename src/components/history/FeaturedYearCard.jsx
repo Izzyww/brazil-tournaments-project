@@ -29,7 +29,7 @@ export default function FeaturedYearCard({ edition, players }) {
 
       <div className="relative z-10 flex flex-col gap-6 p-6 sm:p-10 md:flex-row md:items-center md:justify-between">
         <div className="min-w-0">
-          <div className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">Edição em destaque</div>
+          <div className="text-xs font-semibold uppercase tracking-widest text-primary">Melhor ano do Brasil na OWC</div>
           <div className="mt-2 font-heading text-6xl font-extrabold leading-none tracking-tight drop-shadow-[0_2px_10px_rgba(0,0,0,0.5)] sm:text-7xl">
             {edition.label}
           </div>

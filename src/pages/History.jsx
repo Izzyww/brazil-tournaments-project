@@ -4,7 +4,7 @@ import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 import FeaturedYearCard from "@/components/history/FeaturedYearCard";
 import MomentsGrid from "@/components/history/MomentsGrid";
-import HistoryTimeline from "@/components/history/HistoryTimeline";
+import HistoryExplorer from "@/components/history/HistoryExplorer";
 import OwcAppearances from "@/components/history/OwcAppearances";
 import { EDITIONS, STANDINGS, getEdition, FEATURED_EDITION_ID } from "@/lib/owcEditions";
 
@@ -89,9 +89,9 @@ export default function History() {
 
         <section className="mt-16">
           <h2 className="font-body text-2xl font-extrabold tracking-tight sm:text-3xl">Linha do Tempo</h2>
-          <p className="mt-2 text-muted-foreground">Clique em um ano para ver o elenco, o standing e os vídeos de cada rodada.</p>
+          <p className="mt-2 text-muted-foreground">Selecione um ano ao lado para ver o elenco e o standing. Clique em "Ver ano" para a página completa.</p>
           <div className="mt-6">
-            <HistoryTimeline editions={editions} playersByEdition={byEdition} standings={mergedStandings} />
+            <HistoryExplorer editions={editions} playersByEdition={byEdition} standings={mergedStandings} initialId={featured.id} />
           </div>
         </section>
 

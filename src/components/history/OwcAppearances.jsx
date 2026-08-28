@@ -1,9 +1,17 @@
+import { useState } from "react";
+import { ChevronDown } from "lucide-react";
 import { buildAppearanceList, profileUrlFor } from "@/lib/owcEditions";
 import { Image } from "@/components/ui/image";
 
+const PREVIEW = 12;
+
 export default function OwcAppearances({ players }) {
   const list = buildAppearanceList(players);
+  const [open, setOpen] = useState(false);
   if (list.length === 0) return null;
+
+  const shown = open ? list : list.slice(0, PREVIEW);
+  const hidden = list.length - shown.length;
 
   return (
     <section className="mt-16">
@@ -15,7 +23,7 @@ export default function OwcAppearances({ players }) {
       </p>
 
       <div className="mt-6 grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
-        {list.map((g, i) => {
+        {shown.map((g, i) => {
           const url = profileUrlFor(g.name);
           return (
             <a
@@ -50,6 +58,16 @@ export default function OwcAppearances({ players }) {
           );
         })}
       </div>
+
+      {list.length > PREVIEW && (
+        <button
+          onClick={() => setOpen((v) => !v)}
+          className="mt-4 inline-flex items-center gap-1.5 text-sm font-medium text-primary transition-colors hover:underline"
+        >
+          {open ? "Mostrar menos" : `Mostrar todos os ${list.length}`}
+          <ChevronDown className={"h-4 w-4 transition-transform " + (open ? "rotate-180" : "")} />
+        </button>
+      )}
     </section>
   );
 }
