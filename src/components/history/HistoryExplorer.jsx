@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Link } from "react-router-dom";
 import { Image } from "@/components/ui/image";
 import { Trophy, ArrowRight } from "lucide-react";
-import { STANDINGS } from "@/lib/owcEditions";
+import { STANDINGS, STANDING_RANK } from "@/lib/owcEditions";
 
 // Two-pane history browser: compact edition rail (left / top on mobile) +
 // selected-year preview panel (right / below). Replaces the endless timeline
@@ -18,6 +18,8 @@ export default function HistoryExplorer({ editions, playersByEdition, standings,
   const selected = editions.find((e) => e.id === selectedId) || editions[0];
   const roster = playersByEdition[selected.id] || [];
   const standing = map[selected.id];
+  const rank = STANDING_RANK[selected.id];
+  const totalRanked = Object.keys(STANDING_RANK).length;
 
   const RailButton = ({ ed }) => {
     const s = map[ed.id];
@@ -32,7 +34,7 @@ export default function HistoryExplorer({ editions, playersByEdition, standings,
       >
         <div className="h-10 w-14 shrink-0 overflow-hidden rounded-lg border border-border bg-secondary">
           {ed.banner ? (
-            <Image src={ed.banner} alt="" fittingType="fill" className="h-full w-full opacity-70" />
+            <Image src={ed.banner} alt="" fittingType="fill" className="h-full w-full object-cover opacity-70" />
           ) : (
             <div className="h-full w-full bg-gradient-to-br from-primary/20 to-transparent" />
           )}
@@ -82,10 +84,10 @@ export default function HistoryExplorer({ editions, playersByEdition, standings,
 
       {/* Panel */}
       <div className="min-w-0">
-        <div className="relative overflow-hidden rounded-2xl border border-border bg-card/60 backdrop-blur-md">
-          <div className="relative h-44 sm:h-56">
+        <div className="flex h-full flex-col overflow-hidden rounded-2xl border border-border bg-card/60 backdrop-blur-md">
+          <div className="relative h-44 shrink-0 sm:h-56">
             {selected.banner ? (
-              <Image src={selected.banner} alt="" fittingType="fill" className="h-full w-full opacity-60" />
+              <Image src={selected.banner} alt="" fittingType="fill" className="h-full w-full object-cover opacity-60" />
             ) : (
               <div className="h-full w-full bg-gradient-to-br from-primary/20 via-accent/10 to-transparent" />
             )}
@@ -103,32 +105,61 @@ export default function HistoryExplorer({ editions, playersByEdition, standings,
               )}
             </div>
           </div>
-          <div className="flex flex-col gap-4 p-5 sm:flex-row sm:items-center sm:justify-between">
-            <div className="min-w-0">
+          <div className="flex flex-1 flex-col gap-5 p-5">
+            {standing && (
+              <div className="grid grid-cols-3 gap-3">
+                <div className="rounded-xl border border-border bg-secondary/40 px-3 py-2.5">
+                  <div className="text-[10px] font-semibold uppercase tracking-widest text-muted-foreground">Resultado</div>
+                  <div className="mt-0.5 font-heading text-sm font-bold text-primary">{standing.standing}</div>
+                </div>
+                <div className="rounded-xl border border-border bg-secondary/40 px-3 py-2.5">
+                  <div className="text-[10px] font-semibold uppercase tracking-widest text-muted-foreground">Fase</div>
+                  <div className="mt-0.5 truncate text-sm font-semibold">{standing.stage}</div>
+                </div>
+                <div className="rounded-xl border border-border bg-secondary/40 px-3 py-2.5">
+                  <div className="text-[10px] font-semibold uppercase tracking-widest text-muted-foreground">Elenco</div>
+                  <div className="mt-0.5 font-heading text-sm font-bold">{roster.length}</div>
+                </div>
+              </div>
+            )}
+
+            <div className="min-w-0 flex-1">
               <div className="text-[10px] font-semibold uppercase tracking-widest text-muted-foreground">Elenco</div>
               {roster.length > 0 ? (
-                <div className="mt-2 flex flex-wrap gap-1.5">
-                  {roster.slice(0, 10).map((p) => (
-                    <span key={p.id || p.username} className="rounded-full border border-border bg-secondary px-2.5 py-0.5 text-xs">
+                <div className="mt-2 flex flex-wrap gap-2">
+                  {roster.map((p) => (
+                    <span key={p.id || p.username} className="inline-flex items-center gap-1.5 rounded-full border border-border bg-secondary py-0.5 pl-0.5 pr-2.5 text-xs">
+                      {p.avatar_url ? (
+                        <Image src={p.avatar_url} alt="" fittingType="fill" className="h-5 w-5 rounded-full object-cover" />
+                      ) : (
+                        <span className="flex h-5 w-5 items-center justify-center rounded-full bg-muted font-heading text-[10px] font-bold text-muted-foreground">
+                          {p.username ? p.username.charAt(0).toUpperCase() : "?"}
+                        </span>
+                      )}
                       {p.username}
                     </span>
                   ))}
-                  {roster.length > 10 && (
-                    <span className="rounded-full border border-border px-2.5 py-0.5 text-xs text-muted-foreground">
-                      +{roster.length - 10}
-                    </span>
-                  )}
                 </div>
               ) : (
                 <p className="mt-1 text-sm text-muted-foreground">Sem elenco cadastrado.</p>
               )}
             </div>
-            <Link
-              to={`/history/${selected.id}`}
-              className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-border bg-secondary px-4 py-2 text-sm font-medium transition-colors hover:border-primary/50 hover:text-primary"
-            >
-              Ver ano <ArrowRight className="h-4 w-4" />
-            </Link>
+
+            <div className="flex items-center justify-between gap-3 border-t border-border pt-4">
+              {rank ? (
+                <div className="text-xs text-muted-foreground">
+                  Posição histórica <span className="font-heading font-bold text-primary">#{rank}</span> de {totalRanked}
+                </div>
+              ) : (
+                <span />
+              )}
+              <Link
+                to={`/history/${selected.id}`}
+                className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-border bg-secondary px-4 py-2 text-sm font-medium transition-colors hover:border-primary/50 hover:text-primary"
+              >
+                Ver ano <ArrowRight className="h-4 w-4" />
+              </Link>
+            </div>
           </div>
         </div>
       </div>
