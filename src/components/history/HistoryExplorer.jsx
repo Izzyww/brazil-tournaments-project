@@ -126,18 +126,29 @@ export default function HistoryExplorer({ editions, playersByEdition, standings,
             <div className="min-w-0 flex-1">
               <div className="text-[10px] font-semibold uppercase tracking-widest text-muted-foreground">Elenco</div>
               {roster.length > 0 ? (
-                <div className="mt-2 flex flex-wrap gap-2">
+                <div className="mt-3 grid grid-cols-2 gap-2.5 sm:grid-cols-3 xl:grid-cols-4">
                   {roster.map((p) => (
-                    <span key={p.id || p.username} className="inline-flex items-center gap-1.5 rounded-full border border-border bg-secondary py-0.5 pl-0.5 pr-2.5 text-xs">
+                    <a
+                      key={p.id || p.username}
+                      href={`https://osu.ppy.sh/users/${encodeURIComponent(p.username)}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="group flex items-center gap-2.5 rounded-xl border border-border bg-secondary/40 px-2.5 py-2 transition-colors hover:border-primary/50 hover:bg-card"
+                    >
                       {p.avatar_url ? (
-                        <Image src={p.avatar_url} alt="" fittingType="fill" className="h-5 w-5 rounded-full object-cover" />
+                        <Image src={p.avatar_url} alt={p.username} fittingType="fill" className="h-9 w-9 shrink-0 rounded-full object-cover" />
                       ) : (
-                        <span className="flex h-5 w-5 items-center justify-center rounded-full bg-muted font-heading text-[10px] font-bold text-muted-foreground">
+                        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-muted font-heading text-sm font-bold text-muted-foreground">
                           {p.username ? p.username.charAt(0).toUpperCase() : "?"}
                         </span>
                       )}
-                      {p.username}
-                    </span>
+                      <span className="min-w-0 flex-1">
+                        <span className="block truncate text-sm font-semibold leading-tight">{p.username}</span>
+                        {p.reserve && (
+                          <span className="text-[10px] font-medium uppercase tracking-wide text-muted-foreground">Reserva</span>
+                        )}
+                      </span>
+                    </a>
                   ))}
                 </div>
               ) : (
