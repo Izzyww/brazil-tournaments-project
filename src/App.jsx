@@ -26,6 +26,7 @@ import TryoutWorkspace from '@/pages/TryoutWorkspace';
 import AudioBar from '@/components/pool/AudioBar';
 // Add page imports here
 import Player from '@/pages/Player';
+import Tryouts from '@/pages/Tryouts';
 import DansMath from '@/pages/DansMath';
 import TryoutsMath from '@/pages/TryoutsMath';
 
@@ -93,6 +94,7 @@ const AuthenticatedApp = () => {
       <Route path="/history" element={<History />} />
       <Route path="/history/:editionId" element={<YearDetail />} />
       <Route path="/news" element={<News />} />
+      <Route path="/tryouts" element={<Tryouts />} />
       <Route path="/results" element={<Results />} />
       <Route path="/schedule" element={<Schedule />} />
       <Route path="/schedule/:scheduleId" element={<Schedule />} />

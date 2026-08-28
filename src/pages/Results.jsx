@@ -8,7 +8,6 @@ import PlayersList from "@/components/results/PlayersList";
 import SkillsetRankings from "@/components/results/SkillsetRankings";
 import SkillsetResults from "@/components/results/SkillsetResults";
 import ScoreLeaderboard from "@/components/results/ScoreLeaderboard";
-import TryoutRegistrants from "@/components/results/TryoutRegistrants";
 import CustomResults from "@/components/results/CustomResults";
 import MultiPoolResults from "@/components/results/MultiPoolResults";
 import { base44 } from "@/api/base44Client";
@@ -21,49 +20,11 @@ const TABS = [
   { id: "players", label: "Jogadores" },
 ];
 
-function YearCard({ year, selected, onSelect }) {
-  const disabled = !year.available && !year.open && year.id !== "2025";
-  return (
-    <button
-      type="button"
-      disabled={disabled}
-      onClick={() => onSelect(year.id)}
-      className={`relative flex h-40 flex-col justify-between overflow-hidden rounded-2xl border p-4 text-left transition-all sm:p-5 ${
-        disabled
-          ? "cursor-not-allowed border-border bg-secondary/40 opacity-60"
-          : selected
-          ? "border-primary bg-primary/10"
-          : "border-border bg-card/60 hover:border-primary/40 hover:bg-card"
-      }`}
-    >
-      <div className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">Tryouts OWC</div>
-      <div className={`font-heading text-4xl font-extrabold leading-none sm:text-5xl ${disabled ? "text-muted-foreground" : "text-foreground"}`}>
-        {year.label}
-      </div>
-      {disabled ? (
-        <div className="inline-flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
-          <Lock className="h-3.5 w-3.5" /> Não disponível
-        </div>
-      ) : (
-        <div className="text-xs font-medium text-primary">
-            {selected
-              ? "Selecionado"
-              : year.open
-              ? "Ver inscritos →"
-              : year.available
-              ? year.kind === "skillset" || year.kind === "skillset-static" || year.kind === "qualifiers_multi"
-                ? "Ver resultados →"
-                : "Ver classificação →"
-              : "Não disponível"}
-          </div>
-      )}
-    </button>
-  );
-}
-
+// Archive of past tryout editions. The live season lives at /tryouts; only
+// closed/available husks (plus the legacy 2025 static edition) appear here.
 export default function Results() {
   const [husks, setHusks] = useState([]);
-  const [selected, setSelected] = useState("2025");
+  const [selected, setSelected] = useState(null);
   const [tab, setTab] = useState("overall");
 
   useEffect(() => {
@@ -73,32 +34,44 @@ export default function Results() {
       .catch(() => setHusks([]));
   }, []);
 
-  useEffect(() => {
-    if (!husks.length) return;
-    const openHusk = husks.find((h) => h.open);
-    if (openHusk) setSelected(String(openHusk.year));
-  }, [husks]);
-
   const years = [
     { id: "2025", label: "2025", kind: "skillset-static", available: true },
-    ...husks.map((h) => ({
-      id: String(h.year),
-      label: String(h.year),
-      kind: h.kind,
-      available: !!h.available,
-      open: !!h.open,
-      husk: h,
-    })),
+    ...husks
+      .filter((h) => !h.open)
+      .map((h) => ({
+        id: String(h.year),
+        label: String(h.year),
+        kind: h.kind,
+        available: !!h.available,
+        husk: h,
+      })),
   ].sort((a, b) => Number(b.id) - Number(a.id));
 
+  useEffect(() => {
+    if (selected || !years.length) return;
+    const firstAvail = years.find((y) => y.available) || years[0];
+    setSelected(firstAvail.id);
+  }, [years, selected]);
+
   const active = years.find((y) => y.id === selected) || years[0];
+
+  const statusOf = (y) => {
+    if (!y.available) return "Em breve";
+    if (y.kind === "skillset" || y.kind === "skillset-static" || y.kind === "qualifiers_multi") return "Resultados";
+    return "Classificação";
+  };
 
   return (
     <div className="min-h-screen bg-background text-foreground">
       <Navbar />
       <main className="mx-auto max-w-5xl px-4 pb-20 pt-24 sm:px-6">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <h1 className="font-heading text-4xl font-extrabold tracking-tight sm:text-5xl">Tryouts</h1>
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <h1 className="font-heading text-4xl font-extrabold tracking-tight sm:text-5xl">Resultados</h1>
+            <p className="mt-2 max-w-2xl text-muted-foreground">
+              Arquivo das edições anteriores das tryouts. Selecione um ano para ver a classificação, o desempenho por mapa e os jogadores.
+            </p>
+          </div>
           <Link
             to="/tryouts-math"
             className="inline-flex items-center gap-1.5 rounded-full border border-border px-4 py-1.5 text-sm font-medium text-muted-foreground transition-colors hover:border-primary/40 hover:text-foreground"
@@ -106,14 +79,32 @@ export default function Results() {
             <BookOpen className="h-4 w-4" /> Como funciona?
           </Link>
         </div>
-        <p className="mt-2 max-w-2xl text-muted-foreground">
-          Inscritos e arquivos das tryouts da seleção brasileira. Selecione um ano para ver os inscritos, a classificação, o desempenho por mapa e os jogadores.
-        </p>
 
-        <div className="mt-8 grid grid-cols-2 gap-4 sm:max-w-md">
-          {years.map((y) => (
-            <YearCard key={y.id} year={y} selected={selected === y.id} onSelect={setSelected} />
-          ))}
+        {/* Year timeline rail — a chooser, not content cards. */}
+        <div className="mt-8 flex gap-2 overflow-x-auto pb-2">
+          {years.map((y) => {
+            const isSel = selected === y.id;
+            return (
+              <button
+                key={y.id}
+                type="button"
+                disabled={!y.available}
+                onClick={() => setSelected(y.id)}
+                className={`flex min-w-[104px] shrink-0 flex-col items-center gap-1 rounded-xl border px-5 py-3 transition-all ${
+                  !y.available
+                    ? "cursor-not-allowed border-border bg-secondary/30 opacity-50"
+                    : isSel
+                    ? "border-primary bg-primary/10"
+                    : "border-border bg-card/60 hover:border-primary/40 hover:bg-card"
+                }`}
+              >
+                <span className={`font-heading text-2xl font-extrabold leading-none ${isSel ? "text-primary" : "text-foreground"}`}>
+                  {y.label}
+                </span>
+                <span className="text-[10px] font-medium uppercase tracking-wide text-muted-foreground">{statusOf(y)}</span>
+              </button>
+            );
+          })}
         </div>
 
         <section className="mt-10">
@@ -142,20 +133,11 @@ export default function Results() {
             </>
           )}
 
-          {active?.husk && active.open && (
-            <>
-              <h2 className="mb-4 font-heading text-xl font-extrabold tracking-tight">
-                Inscritos — Tryouts {active.label}
-              </h2>
-              <TryoutRegistrants />
-            </>
-          )}
-
-          {active?.husk && !active.open && active.available && active.kind === "skillset" && (
+          {active?.husk && active.available && active.kind === "skillset" && (
             <SkillsetResults data={active.husk.data} />
           )}
 
-          {active?.husk && !active.open && active.available && active.kind === "score" && (
+          {active?.husk && active.available && active.kind === "score" && (
             <>
               <h2 className="mb-4 font-heading text-xl font-extrabold tracking-tight">
                 Classificação — Tryouts {active.label}
@@ -164,11 +146,11 @@ export default function Results() {
             </>
           )}
 
-          {active?.husk && !active.open && active.available && active.kind === "custom" && (
+          {active?.husk && active.available && active.kind === "custom" && (
             <CustomResults data={active.husk.data} />
           )}
 
-          {active?.husk && !active.open && active.available && active.kind === "qualifiers_multi" && (
+          {active?.husk && active.available && active.kind === "qualifiers_multi" && (
             <>
               <h2 className="mb-4 font-heading text-xl font-extrabold tracking-tight">
                 Classificação — Tryouts {active.label}
@@ -177,7 +159,7 @@ export default function Results() {
             </>
           )}
 
-          {active?.husk && !active.open && !active.available && (
+          {active?.husk && !active.available && (
             <div className="flex flex-col items-center gap-2 rounded-2xl border border-dashed border-border p-12 text-center text-muted-foreground">
               <Lock className="h-6 w-6 opacity-50" />
               <p className="text-sm">Resultados de {active.label} ainda não disponíveis.</p>

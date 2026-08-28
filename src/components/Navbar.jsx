@@ -19,6 +19,7 @@ const navGroups = [
   {
     label: "Tryouts",
     children: [
+      { label: "Temporada atual", to: "/tryouts", live: true },
       { label: "Resultados", to: "/results" },
       { label: "Mappool", to: "/mappool" },
       { label: "Agendar", to: "/schedule" },
@@ -69,10 +70,11 @@ export default function Navbar() {
                       <ChevronDown className="h-3.5 w-3.5" />
                     </button>
                   </DropdownMenuTrigger>
-                  <DropdownMenuContent align="center" className="min-w-0 w-32 text-center">
+                  <DropdownMenuContent align="center" className="min-w-0 w-44 text-center">
                     {g.children.map((c) => (
                       <DropdownMenuItem key={c.to} asChild>
-                        <Link to={c.to} className="cursor-pointer justify-center text-sm font-medium">
+                        <Link to={c.to} className={`cursor-pointer justify-center text-sm font-medium ${c.live ? "font-semibold text-primary" : ""}`}>
+                          {c.live && <span className="mr-1.5 inline-block h-1.5 w-1.5 animate-pulse rounded-full bg-primary" />}
                           {c.label}
                         </Link>
                       </DropdownMenuItem>
@@ -204,8 +206,9 @@ export default function Navbar() {
                         key={c.to}
                         to={c.to}
                         onClick={() => setOpen(false)}
-                        className="rounded-md px-6 py-2.5 text-sm font-medium text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground"
+                        className={`flex items-center gap-2 rounded-md px-6 py-2.5 text-sm font-medium transition-colors hover:bg-secondary hover:text-foreground ${c.live ? "font-semibold text-primary" : "text-muted-foreground"}`}
                       >
+                        {c.live && <span className="inline-block h-1.5 w-1.5 animate-pulse rounded-full bg-primary" />}
                         {c.label}
                       </Link>
                     )
