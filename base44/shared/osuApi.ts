@@ -4,8 +4,24 @@
 
 import { secrets } from "base44:runtime";
 
-const TOKEN_URL = "https://osu.ppy.sh/oauth/token";
-const API = "https://osu.ppy.sh/api/v2";
+// When OSU_PROXY_URL is set (a deployed Cloudflare Worker reverse-proxying
+// osu.ppy.sh), all token + API calls route through it to dodge the shared
+// backend IP that osu! throttles. OSU_PROXY_TOKEN is sent as x-proxy-token so
+// the worker can reject strangers using it as an open proxy.
+const _read = (name, fallback = "") => {
+  try { return (secrets.get(name) || fallback).trim().replace(/\/+$/, ""); } catch { return fallback; }
+};
+const PROXY_URL = _read("OSU_PROXY_URL");
+const PROXY_TOKEN = _read("OSU_PROXY_TOKEN");
+const OSU_ORIGIN = "https://osu.ppy.sh";
+const TOKEN_URL = PROXY_URL ? `${PROXY_URL}/oauth/token` : `${OSU_ORIGIN}/oauth/token`;
+const API = PROXY_URL ? `${PROXY_URL}/api/v2` : `${OSU_ORIGIN}/api/v2`;
+
+// Merge the worker's bearer gate into outbound headers (no-op without a proxy).
+function withProxy(headers) {
+  if (!PROXY_URL || !PROXY_TOKEN) return headers;
+  return { ...headers, "x-proxy-token": PROXY_TOKEN };
+}
 
 export async function getAppToken() {
   const clientId = secrets.get("OSU_CLIENT_ID");
@@ -18,7 +34,7 @@ export async function getAppToken() {
   while (attempt < 4) {
     res = await fetch(TOKEN_URL, {
       method: "POST",
-      headers: { "Content-Type": "application/json", Accept: "application/json" },
+      headers: withProxy({ "Content-Type": "application/json", Accept: "application/json" }),
       body: JSON.stringify({
         client_id: parseInt(clientId, 10),
         client_secret: clientSecret,
@@ -39,11 +55,11 @@ export async function getAppToken() {
 }
 
 function authHeaders(token) {
-  return {
+  return withProxy({
     Authorization: "Bearer " + token,
     Accept: "application/json",
     "Content-Type": "application/json",
-  };
+  });
 }
 
 // Fetch a beatmap (base object) + its mod-adjusted attributes from osu! API v2.
