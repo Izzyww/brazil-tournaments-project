@@ -81,11 +81,19 @@ export default async function (req) {
       }
       const token = await tokenRes.json();
 
-      const meRes = await fetch("https://osu.ppy.sh/api/v2/me", {
-        headers: { Authorization: "Bearer " + token.access_token, Accept: "application/json" },
-      });
-      if (!meRes.ok) {
-        return Response.json({ error: "Failed to fetch osu! profile" }, { status: 502 });
+      let meRes = null;
+      for (let attempt = 0; attempt < 4; attempt++) {
+        meRes = await fetch("https://osu.ppy.sh/api/v2/me", {
+          headers: { Authorization: "Bearer " + token.access_token, Accept: "application/json" },
+        });
+        if (meRes.status !== 429) break;
+        await new Promise((r) => setTimeout(r, 800 * (attempt + 1)));
+      }
+      if (!meRes || !meRes.ok) {
+        const reason = meRes && meRes.status === 429
+          ? "O osu! está limitando tentativas (429). Aguarde uns minutos e tente novamente."
+          : "Failed to fetch osu! profile";
+        return Response.json({ error: reason, status: meRes && meRes.status }, { status: 502 });
       }
       const p = await meRes.json();
       const stats = p.statistics || {};
@@ -158,10 +166,15 @@ export default async function (req) {
 
       // Verify the caller's osu! session matches the profile being edited —
       // only the owner can set their own playstyle.
-      const meRes = await fetch("https://osu.ppy.sh/api/v2/me", {
-        headers: { Authorization: "Bearer " + access_token, Accept: "application/json" },
-      });
-      if (!meRes.ok) return Response.json({ error: "Sessão osu! inválida" }, { status: 401 });
+      let meRes = null;
+      for (let attempt = 0; attempt < 4; attempt++) {
+        meRes = await fetch("https://osu.ppy.sh/api/v2/me", {
+          headers: { Authorization: "Bearer " + access_token, Accept: "application/json" },
+        });
+        if (meRes.status !== 429) break;
+        await new Promise((r) => setTimeout(r, 800 * (attempt + 1)));
+      }
+      if (!meRes || !meRes.ok) return Response.json({ error: "Sessão osu! inválida" }, { status: 401 });
       const p = await meRes.json();
       if (String(p.id) !== String(osu_user_id))
         return Response.json({ error: "Sessão não corresponde a este jogador" }, { status: 403 });
