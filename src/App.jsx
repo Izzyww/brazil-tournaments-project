@@ -24,6 +24,8 @@ import Dans from '@/pages/Dans';
 import Docs from '@/pages/Docs';
 import TryoutWorkspace from '@/pages/TryoutWorkspace';
 import AudioBar from '@/components/pool/AudioBar';
+import { OsuHealthProvider } from '@/lib/osuHealth';
+import OsuHealthBanner from '@/components/OsuHealthBanner';
 // Add page imports here
 import Player from '@/pages/Player';
 import Tryouts from '@/pages/Tryouts';
@@ -87,6 +89,7 @@ const AuthenticatedApp = () => {
   // Render the main app
   return (
     <>
+    <OsuHealthBanner />
     <Routes>
       <Route path="/" element={<Home />} />
       <Route path="/signup" element={<Signup />} />
@@ -123,7 +126,9 @@ function App() {
           <ScrollToTop />
           <OsuAuthProvider>
             <SiteSettingsProvider>
-              <AuthenticatedApp />
+              <OsuHealthProvider>
+                <AuthenticatedApp />
+              </OsuHealthProvider>
             </SiteSettingsProvider>
           </OsuAuthProvider>
         </Router>

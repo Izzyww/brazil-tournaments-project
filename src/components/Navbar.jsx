@@ -6,6 +6,7 @@ import HoverLink from "@/components/HoverLink";
 import DiscordIcon from "@/components/DiscordIcon";
 import { useOsuAuth } from "@/lib/osuAuth";
 import { useSiteSettings } from "@/lib/siteSettings";
+import { useOsuHealth } from "@/lib/osuHealth";
 import { Image } from "@/components/ui/image";
 import {
   DropdownMenu,
@@ -41,6 +42,8 @@ const navGroups = [
 export default function Navbar() {
   const { session, beginOsu, logout } = useOsuAuth();
   const { tryoutsClosed, maintenance } = useSiteSettings();
+  const { healthy } = useOsuHealth();
+  const apiDown = healthy === false;
   const [open, setOpen] = useState(false);
 
   const login = () =>
@@ -112,17 +115,26 @@ export default function Navbar() {
           </a>
           {session ? (
             <div className="hidden items-center gap-2 lg:flex">
-              <Link to={`/player/${session.osu_user_id}`} className="flex items-center gap-2 rounded-md hover:opacity-80">
-                {session.avatar_url && (
-                  <Image
-                    src={session.avatar_url}
-                    alt={session.username}
-                    className="h-8 w-8 rounded-full"
-                    fittingType="fill"
-                  />
-                )}
-                <span className="text-sm font-medium">{session.username}</span>
-              </Link>
+              {apiDown ? (
+                <span className="flex items-center gap-2 rounded-md opacity-50" title="Indisponível — a API do osu! está instável">
+                  {session.avatar_url && (
+                    <Image src={session.avatar_url} alt={session.username} className="h-8 w-8 rounded-full grayscale" fittingType="fill" />
+                  )}
+                  <span className="text-sm font-medium">{session.username}</span>
+                </span>
+              ) : (
+                <Link to={`/player/${session.osu_user_id}`} className="flex items-center gap-2 rounded-md hover:opacity-80">
+                  {session.avatar_url && (
+                    <Image
+                      src={session.avatar_url}
+                      alt={session.username}
+                      className="h-8 w-8 rounded-full"
+                      fittingType="fill"
+                    />
+                  )}
+                  <span className="text-sm font-medium">{session.username}</span>
+                </Link>
+              )}
               {(session.isAdmin || session.isStaff) && (
                 <Link
                   to="/admin"
@@ -147,7 +159,7 @@ export default function Navbar() {
               <LogIn className="h-4 w-4" /> Entrar
             </button>
           )}
-          {maintenance || tryoutsClosed || session?.alreadyRegistered ? null : (
+          {maintenance || tryoutsClosed || apiDown || session?.alreadyRegistered ? null : (
             <PopButton to="/signup" variant="default" size="sm" className="hidden lg:inline-flex">
               Registrar
             </PopButton>
@@ -166,23 +178,34 @@ export default function Navbar() {
         <div className="border-t border-border bg-background lg:hidden">
           <nav className="flex flex-col px-4 py-3">
             {session && (
-              <Link
-                to={`/player/${session.osu_user_id}`}
-                onClick={() => setOpen(false)}
-                className="mb-2 flex items-center gap-3 rounded-lg bg-secondary/50 px-3 py-2.5 hover:bg-secondary"
-              >
-                {session.avatar_url && (
-                  <Image
-                    src={session.avatar_url}
-                    alt={session.username}
-                    className="h-9 w-9 rounded-full"
-                    fittingType="fill"
-                  />
-                )}
-                <div className="min-w-0">
-                  <div className="truncate text-sm font-semibold">{session.username}</div>
-                </div>
-              </Link>
+              apiDown ? (
+                <span className="mb-2 flex items-center gap-3 rounded-lg bg-secondary/50 px-3 py-2.5 opacity-50" title="Indisponível — a API do osu! está instável">
+                  {session.avatar_url && (
+                    <Image src={session.avatar_url} alt={session.username} className="h-9 w-9 rounded-full grayscale" fittingType="fill" />
+                  )}
+                  <div className="min-w-0">
+                    <div className="truncate text-sm font-semibold">{session.username}</div>
+                  </div>
+                </span>
+              ) : (
+                <Link
+                  to={`/player/${session.osu_user_id}`}
+                  onClick={() => setOpen(false)}
+                  className="mb-2 flex items-center gap-3 rounded-lg bg-secondary/50 px-3 py-2.5 hover:bg-secondary"
+                >
+                  {session.avatar_url && (
+                    <Image
+                      src={session.avatar_url}
+                      alt={session.username}
+                      className="h-9 w-9 rounded-full"
+                      fittingType="fill"
+                    />
+                  )}
+                  <div className="min-w-0">
+                    <div className="truncate text-sm font-semibold">{session.username}</div>
+                  </div>
+                </Link>
+              )
             )}
             {navGroups.map((g) =>
               g.children ? (
@@ -269,7 +292,7 @@ export default function Navbar() {
                 <LogIn className="h-4 w-4" /> Entrar com osu!
               </button>
             )}
-            {maintenance || tryoutsClosed || session?.alreadyRegistered ? null : (
+            {maintenance || tryoutsClosed || apiDown || session?.alreadyRegistered ? null : (
               <PopButton to="/signup" onClick={() => setOpen(false)} className="mt-3 w-full">
                 Registrar para as Tryouts
               </PopButton>
