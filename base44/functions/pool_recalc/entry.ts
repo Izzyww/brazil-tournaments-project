@@ -46,7 +46,7 @@ export default async function (req) {
       if (!maps || !maps.length)
         return Response.json({ error: "No maps found for mappool" }, { status: 400 });
 
-      const token = await getAppTokenSafe();
+      const token = await getAppTokenSafe(svc);
       const match = await getMatch(token, body.match_id);
 
       const byBeatmap = {};
@@ -129,7 +129,7 @@ export default async function (req) {
   }
 }
 
-async function getAppTokenSafe() {
+async function getAppTokenSafe(svc) {
   const { getAppToken } = await import("../../shared/osuApi.ts");
-  return getAppToken();
+  return getAppToken(svc);
 }

@@ -11,7 +11,11 @@ import { secrets } from "base44:runtime";
 const _read = (name, fallback = "") => {
   try { return (secrets.get(name) || fallback).trim().replace(/\/+$/, ""); } catch { return fallback; }
 };
-const PROXY_URL = _read("OSU_PROXY_URL");
+// Normalize: the ILW8 proxy base is the bare worker URL (e.g.
+// https://osu-api-proxy.<sub>.workers.dev). If someone pasted it with
+// /api/v2 or /api/v2/ already on the end, strip that — we append the path
+// ourselves below, and a doubled /api/v2/api/v2 returns 403/404 from osu!.
+const PROXY_URL = _read("OSU_PROXY_URL").replace(/\/api\/v2\/?$/, "");
 const PROXY_TOKEN = _read("OSU_PROXY_TOKEN");
 const OSU_ORIGIN = "https://osu.ppy.sh";
 const TOKEN_URL = PROXY_URL ? `${PROXY_URL}/oauth/token` : `${OSU_ORIGIN}/oauth/token`;
@@ -26,12 +30,38 @@ function withProxy(headers) {
   return { ...headers, "X-Proxy-Secret": PROXY_TOKEN };
 }
 
-export async function getAppToken() {
+// osu! app token, cached in the OsuTokenCache entity. Tokens last ~1h, so
+// caching one (instead of fetching per call) is what actually keeps us off
+// osu!'s /oauth/token 429 throttle — every prior invocation fetched a fresh
+// token, and that burst is what got the shared backend IP (and the proxy
+// egress) rate-limited. `svc` is the service-role base44 client; pass it from
+// each backend function so the cache is shared across invocations. Without
+// `svc` we fall back to a per-call fetch (old behaviour, no caching).
+export async function getAppToken(svc) {
   const clientId = secrets.get("OSU_CLIENT_ID");
   const clientSecret = secrets.get("OSU_CLIENT_SECRET");
   if (!clientId || !clientSecret) {
     throw new Error("osu! credentials missing (OSU_CLIENT_ID / OSU_CLIENT_SECRET).");
   }
+
+  const MARGIN_MS = 120000; // refresh 2min before real expiry
+  const readCache = async () => {
+    if (!svc) return null;
+    try {
+      const rows = await svc.entities.OsuTokenCache.list("-created_date", 1);
+      const c = rows && rows[0];
+      if (c && c.access_token && c.expires_at) {
+        return { id: c.id, access_token: c.access_token, expires_at: new Date(c.expires_at).getTime() };
+      }
+    } catch (_) {}
+    return null;
+  };
+
+  const cached = await readCache();
+  if (cached && cached.expires_at - Date.now() > MARGIN_MS) {
+    return cached.access_token;
+  }
+
   let attempt = 0;
   let res = null;
   while (attempt < 4) {
@@ -52,9 +82,30 @@ export async function getAppToken() {
     }
     break;
   }
-  if (!res || !res.ok) throw new Error("osu! token fetch failed: " + (res ? res.status : "no response"));
+
+  if (!res || !res.ok) {
+    // Stale-while-error: if the fresh fetch failed (transient 429/5xx) but we
+    // still hold a token — even past expiry — return it. osu! usually honours
+    // a token for a short grace window, which beats taking the whole site down.
+    if (cached && cached.access_token) return cached.access_token;
+    throw new Error("osu! token fetch failed: " + (res ? res.status : "no response"));
+  }
   const data = await res.json();
-  return data.access_token;
+  const token = data.access_token;
+  const expiresIn = Number(data.expires_in) || 3600;
+  const expiresAt = new Date(Date.now() + (expiresIn - 120) * 1000).toISOString();
+  const fetchedAt = new Date().toISOString();
+
+  if (svc) {
+    try {
+      if (cached && cached.id) {
+        await svc.entities.OsuTokenCache.update(cached.id, { access_token: token, expires_at: expiresAt, fetched_at: fetchedAt });
+      } else {
+        await svc.entities.OsuTokenCache.create({ access_token: token, expires_at: expiresAt, fetched_at: fetchedAt });
+      }
+    } catch (_) {}
+  }
+  return token;
 }
 
 function authHeaders(token) {

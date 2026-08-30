@@ -1,0 +1,46 @@
+{
+  "name": "OsuTokenCache",
+  "type": "object",
+  "properties": {
+    "access_token": {
+      "type": "string",
+      "description": "Cached osu! app access token (client_credentials, public scope)."
+    },
+    "expires_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "ISO time when the token expires (refresh ~2min before this)."
+    },
+    "fetched_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "ISO time the token was last fetched."
+    }
+  },
+  "required": [
+    "access_token",
+    "expires_at"
+  ],
+  "rls": {
+    "read": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

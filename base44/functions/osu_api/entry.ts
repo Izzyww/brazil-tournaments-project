@@ -37,16 +37,16 @@ export default async function (req) {
   try {
     const body = await req.json().catch(() => ({}));
 
+    const base44 = createClientFromRequest(req);
+    const svc = base44.asServiceRole;
+
     // Public: osu! profile lookup by id (used by the player profile page).
     if (body.action === "user") {
       if (!body.osu_user_id) return Response.json({ error: "osu_user_id required" }, { status: 400 });
-      const token = await getAppToken();
+      const token = await getAppToken(svc);
       const data = await getUser(token, body.osu_user_id);
       return Response.json(data);
     }
-
-    const base44 = createClientFromRequest(req);
-    const svc = base44.asServiceRole;
     const staff = await verifyStaff(body.access_token, svc);
     if (!staff) return Response.json({ error: "Unauthorized — not staff or session expired." }, { status: 401 });
     // beatmap + match are pooling tools — admin or pooler role required.
@@ -57,7 +57,7 @@ export default async function (req) {
     if (body.action === "beatmap") {
       if (!body.beatmap_id)
         return Response.json({ error: "beatmap_id required" }, { status: 400 });
-      const token = await getAppToken();
+      const token = await getAppToken(svc);
       const mods = Array.isArray(body.mods) ? body.mods : [];
       const data = await getBeatmap(token, body.beatmap_id, mods);
       return Response.json(data);
@@ -66,7 +66,7 @@ export default async function (req) {
     if (body.action === "match") {
       if (!body.match_id)
         return Response.json({ error: "match_id required" }, { status: 400 });
-      const token = await getAppToken();
+      const token = await getAppToken(svc);
       const data = await getMatch(token, body.match_id);
       return Response.json(data);
     }
@@ -91,7 +91,7 @@ export default async function (req) {
       if (!ids.length) return Response.json({ error: "Coleção vazia." }, { status: 400 });
       if (ids.length > 2000) return Response.json({ error: "Coleção muito grande (máx 2000 mapas)." }, { status: 400 });
 
-      const token = await getAppToken();
+      const token = await getAppToken(svc);
       const bms = await getBeatmapsBatch(token, ids);
 
       const modStr = String(body.mod || "NM");
@@ -212,7 +212,7 @@ export default async function (req) {
     // client fires it fire-and-forget; the PoolMap subscription refreshes the UI.
     if (body.action === "resolveAttrs") {
       const items = Array.isArray(body.items) ? body.items : [];
-      const token = await getAppToken();
+      const token = await getAppToken(svc);
       const out = [];
       for (const it of items) {
         const modStr = String(it.mod || "NM");

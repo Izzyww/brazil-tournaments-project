@@ -1,5 +1,5 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.40';
-import { getAppToken } from "../../shared/osuApi.ts";
+import { getAppToken, getUser } from "../../shared/osuApi.ts";
 
 // Staff access is role-based: the caller's osu! user id (verified via the live
 // /me endpoint) is looked up in the AdminUser table, which stores roles
@@ -48,26 +48,22 @@ async function verifyOsu(accessToken) {
 // token — so it works regardless of the caller's OAuth scope (which only has
 // "identify" and therefore cannot read other users). The lookup key is
 // auto-detected: numeric → id, otherwise username.
-async function fetchOsuUser(id) {
+async function fetchOsuUser(id, svc) {
   let token;
-  try { token = await getAppToken(); } catch (_) { return null; }
-  const raw = String(id).trim();
-  const key = /^\d+$/.test(raw) ? "id" : "username";
-  const qs = `?key=${encodeURIComponent(key)}`;
-  const res = await fetch(`https://osu.ppy.sh/api/v2/users/${encodeURIComponent(raw)}${qs}`, {
-    headers: { Authorization: "Bearer " + token, Accept: "application/json" },
-  });
-  if (!res.ok) return null;
-  const p = await res.json();
-  const stats = p.statistics || {};
-  return {
-    osu_user_id: String(p.id),
-    username: p.username,
-    avatar_url: p.avatar_url,
-    global_rank: stats.global_rank ?? null,
-    country_rank: stats.country_rank ?? null,
-    country_code: p.country && p.country.code ? p.country.code : null,
-  };
+  try { token = await getAppToken(svc); } catch (_) { return null; }
+  // Route through the shared osuApi helper so it uses the cached token + the
+  // proxy (direct osu.ppy.sh hits get 429'd on the shared backend IP).
+  try {
+    const p = await getUser(token, id);
+    return {
+      osu_user_id: p.id,
+      username: p.username,
+      avatar_url: p.avatar_url,
+      global_rank: p.statistics?.global_rank ?? null,
+      country_rank: p.statistics?.country_rank ?? null,
+      country_code: p.country_code || null,
+    };
+  } catch (_) { return null; }
 }
 
 export default async function (req) {
@@ -254,7 +250,7 @@ export default async function (req) {
       if (!body.osu_id || !body.year) {
         return Response.json({ error: "osu_id and year required" }, { status: 400 });
       }
-      const prof = await fetchOsuUser(body.osu_id);
+      const prof = await fetchOsuUser(body.osu_id, svc);
       if (!prof) {
         return Response.json({ error: "Não foi possível buscar esse perfil no osu!." }, { status: 502 });
       }
@@ -607,7 +603,7 @@ export default async function (req) {
     if (action === "addStaff") {
       if (!body.osu_id) return Response.json({ error: "osu_id required" }, { status: 400 });
       const raw = String(body.osu_id).trim();
-      const prof = await fetchOsuUser(raw);
+      const prof = await fetchOsuUser(raw, svc);
       if (!prof) return Response.json({ error: "Não foi possível buscar esse perfil no osu!." }, { status: 502 });
       const roles = (Array.isArray(body.roles) ? body.roles : []).filter((r) => VALID_ROLES.includes(r));
       const data = { osu_user_id: prof.osu_user_id, username: prof.username, avatar_url: prof.avatar_url, roles };
@@ -700,7 +696,7 @@ export default async function (req) {
         const profile = {};
         for (const name of names) {
           try {
-            const p = await fetchOsuUser(name);
+            const p = await fetchOsuUser(name, svc);
             if (p) profile[name] = { osu_id: p.osu_user_id, avatar_url: p.avatar_url };
           } catch (_) {}
         }
