@@ -17,10 +17,13 @@ const OSU_ORIGIN = "https://osu.ppy.sh";
 const TOKEN_URL = PROXY_URL ? `${PROXY_URL}/oauth/token` : `${OSU_ORIGIN}/oauth/token`;
 const API = PROXY_URL ? `${PROXY_URL}/api/v2` : `${OSU_ORIGIN}/api/v2`;
 
-// Merge the worker's bearer gate into outbound headers (no-op without a proxy).
+// Merge the proxy's shared-secret gate into outbound headers (no-op when the
+// proxy is open / no secret configured). The ILW8 osu-api-proxy reads the
+// secret from the X-Proxy-Secret header (or ?proxy_secret= query), so we send
+// it that way only when OSU_PROXY_TOKEN is set.
 function withProxy(headers) {
   if (!PROXY_URL || !PROXY_TOKEN) return headers;
-  return { ...headers, "x-proxy-token": PROXY_TOKEN };
+  return { ...headers, "X-Proxy-Secret": PROXY_TOKEN };
 }
 
 export async function getAppToken() {
