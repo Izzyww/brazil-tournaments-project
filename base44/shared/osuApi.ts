@@ -13,17 +13,27 @@ export async function getAppToken() {
   if (!clientId || !clientSecret) {
     throw new Error("osu! credentials missing (OSU_CLIENT_ID / OSU_CLIENT_SECRET).");
   }
-  const res = await fetch(TOKEN_URL, {
-    method: "POST",
-    headers: { "Content-Type": "application/json", Accept: "application/json" },
-    body: JSON.stringify({
-      client_id: parseInt(clientId, 10),
-      client_secret: clientSecret,
-      grant_type: "client_credentials",
-      scope: "public",
-    }),
-  });
-  if (!res.ok) throw new Error("osu! token fetch failed: " + res.status);
+  let attempt = 0;
+  let res = null;
+  while (attempt < 4) {
+    res = await fetch(TOKEN_URL, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Accept: "application/json" },
+      body: JSON.stringify({
+        client_id: parseInt(clientId, 10),
+        client_secret: clientSecret,
+        grant_type: "client_credentials",
+        scope: "public",
+      }),
+    });
+    if (res.status === 429) {
+      await new Promise((r) => setTimeout(r, 1000 * (attempt + 1)));
+      attempt++;
+      continue;
+    }
+    break;
+  }
+  if (!res || !res.ok) throw new Error("osu! token fetch failed: " + (res ? res.status : "no response"));
   const data = await res.json();
   return data.access_token;
 }
