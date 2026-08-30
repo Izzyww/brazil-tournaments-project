@@ -1,0 +1,148 @@
+// Public osu! API status probe. Debounced to one real probe per minute (shared
+// across all callers) so it never adds load to the very API it monitors —
+// important while osu! is throttling. Records the latest result in ApiStatus
+// and rolls it into a per-day ApiStatusDay aggregate for the uptime bars.
+import { createClientFromRequest } from "npm:@base44/sdk@0.8.44";
+import { getAppToken, getUser, getBeatmap } from "../../shared/osuApi.ts";
+
+const DEBOUNCE_MS = 60_000;
+const PROBE_USER = "2"; // peppy — stable, always exists
+const PROBE_BEATMAP = "1";
+
+function todayUTC() {
+  const d = new Date();
+  return `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, "0")}-${String(d.getUTCDate()).padStart(2, "0")}`;
+}
+
+async function timed(fn) {
+  const t0 = Date.now();
+  try {
+    await fn();
+    return { status: "operational", latency_ms: Date.now() - t0, error: "" };
+  } catch (e) {
+    return { status: "down", latency_ms: Date.now() - t0, error: (e?.message || String(e)).slice(0, 220) };
+  }
+}
+
+export default async function (req) {
+  try {
+    const base44 = createClientFromRequest(req);
+    const svc = base44.asServiceRole;
+
+    // Latest probe (for debounce + return value).
+    let current = null;
+    try {
+      const rows = await svc.entities.ApiStatus.list("-checked_at", 1);
+      current = rows && rows[0] ? rows[0] : null;
+    } catch (_) {}
+
+    const ageMs = current && current.checked_at
+      ? Date.now() - new Date(current.checked_at).getTime()
+      : Infinity;
+    const fresh = ageMs < DEBOUNCE_MS;
+
+    if (!fresh) {
+      // --- Probe osu! ---
+      const tAuth = Date.now();
+      let token = null;
+      let auth = { status: "down", latency_ms: 0, error: "" };
+      try {
+        token = await getAppToken(svc);
+        auth = { status: "operational", latency_ms: Date.now() - tAuth, error: "" };
+      } catch (e) {
+        auth = { status: "down", latency_ms: Date.now() - tAuth, error: (e?.message || String(e)).slice(0, 220) };
+      }
+
+      const users = token
+        ? await timed(() => getUser(token, PROBE_USER))
+        : { status: "down", latency_ms: 0, error: "no auth token" };
+      const beatmaps = token
+        ? await timed(() => getBeatmap(token, PROBE_BEATMAP, []))
+        : { status: "down", latency_ms: 0, error: "no auth token" };
+
+      const comps = { auth, users, beatmaps };
+      const downCount = Object.values(comps).filter((c) => c.status === "down").length;
+      let overall = "operational";
+      if (auth.status === "down" || downCount >= 3) overall = "down";
+      else if (downCount >= 1) overall = "degraded";
+      const avgLat = Math.round(
+        (auth.latency_ms + users.latency_ms + beatmaps.latency_ms) / 3
+      );
+      if (overall === "operational" && avgLat > 2500) overall = "degraded";
+
+      const payload = {
+        status: overall,
+        latency_ms: avgLat,
+        checked_at: new Date().toISOString(),
+        error: "",
+        components: comps,
+      };
+
+      try {
+        if (current && current.id) {
+          await svc.entities.ApiStatus.update(current.id, payload);
+        } else {
+          await svc.entities.ApiStatus.create(payload);
+        }
+        current = { ...payload, id: current?.id };
+      } catch (_) {}
+
+      // --- Roll into today's daily aggregate ---
+      const date = todayUTC();
+      let day = null;
+      try {
+        const drows = await svc.entities.ApiStatusDay.filter({ date });
+        day = drows && drows[0] ? drows[0] : null;
+      } catch (_) {}
+      const base = day || {
+        date,
+        total: 0,
+        ok: 0,
+        degraded: 0,
+        down: 0,
+        latency_sum: 0,
+        avg_latency: 0,
+        components: {
+          auth: { ok: 0, total: 0 },
+          users: { ok: 0, total: 0 },
+          beatmaps: { ok: 0, total: 0 },
+        },
+      };
+      base.total = (base.total || 0) + 1;
+      if (overall === "operational") base.ok = (base.ok || 0) + 1;
+      else if (overall === "degraded") base.degraded = (base.degraded || 0) + 1;
+      else base.down = (base.down || 0) + 1;
+      base.latency_sum = (base.latency_sum || 0) + avgLat;
+      base.avg_latency = Math.round((base.latency_sum / base.total) * 10) / 10;
+      for (const k of ["auth", "users", "beatmaps"]) {
+        base.components[k].total = (base.components[k].total || 0) + 1;
+        if (comps[k].status === "operational")
+          base.components[k].ok = (base.components[k].ok || 0) + 1;
+      }
+      try {
+        if (day && day.id) await svc.entities.ApiStatusDay.update(day.id, base);
+        else await svc.entities.ApiStatusDay.create(base);
+      } catch (_) {}
+    }
+
+    // --- Gather response ---
+    let days = [];
+    try {
+      days = await svc.entities.ApiStatusDay.list("-date", 90);
+    } catch (_) {}
+    let registrants = 0;
+    try {
+      const r = await svc.entities.TryoutSignup.list("-created_date", 1000);
+      registrants = Array.isArray(r) ? r.length : (r?.items?.length || 0);
+    } catch (_) {}
+
+    return Response.json({
+      current,
+      days,
+      registrants,
+      server_time: new Date().toISOString(),
+    });
+  } catch (error) {
+    return Response.json({ error: error.message }, { status: 500 });
+  }
+}

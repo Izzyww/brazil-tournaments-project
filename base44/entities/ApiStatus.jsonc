@@ -1,0 +1,99 @@
+{
+  "name": "ApiStatus",
+  "type": "object",
+  "properties": {
+    "status": {
+      "type": "string",
+      "enum": [
+        "operational",
+        "degraded",
+        "down"
+      ],
+      "default": "operational",
+      "description": "Overall osu! API status from the latest probe"
+    },
+    "latency_ms": {
+      "type": "integer",
+      "description": "Average latency across probed components (ms)"
+    },
+    "checked_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "When the last probe ran"
+    },
+    "error": {
+      "type": "string",
+      "description": "Overall error message, if any"
+    },
+    "components": {
+      "type": "object",
+      "description": "Latest per-component probe result",
+      "properties": {
+        "auth": {
+          "type": "object",
+          "properties": {
+            "status": {
+              "type": "string"
+            },
+            "latency_ms": {
+              "type": "integer"
+            },
+            "error": {
+              "type": "string"
+            }
+          }
+        },
+        "users": {
+          "type": "object",
+          "properties": {
+            "status": {
+              "type": "string"
+            },
+            "latency_ms": {
+              "type": "integer"
+            },
+            "error": {
+              "type": "string"
+            }
+          }
+        },
+        "beatmaps": {
+          "type": "object",
+          "properties": {
+            "status": {
+              "type": "string"
+            },
+            "latency_ms": {
+              "type": "integer"
+            },
+            "error": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    }
+  },
+  "required": [
+    "status",
+    "checked_at"
+  ],
+  "rls": {
+    "read": {},
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

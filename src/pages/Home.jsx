@@ -2,6 +2,7 @@ import Navbar from "@/components/Navbar";
 import Hero from "@/components/Hero";
 import CtaCards from "@/components/CtaCards";
 import LiveSeasonBanner from "@/components/LiveSeasonBanner";
+import StatusPanel from "@/components/StatusPanel";
 import Footer from "@/components/Footer";
 
 export default function Home() {
@@ -13,6 +14,7 @@ export default function Home() {
         <LiveSeasonBanner />
         <CtaCards />
       </main>
+      <StatusPanel />
       <Footer />
     </div>
   );

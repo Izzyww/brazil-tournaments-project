@@ -1,0 +1,96 @@
+{
+  "name": "ApiStatusDay",
+  "type": "object",
+  "properties": {
+    "date": {
+      "type": "string",
+      "description": "UTC day (YYYY-MM-DD)"
+    },
+    "total": {
+      "type": "integer",
+      "default": 0,
+      "description": "Total probes that day"
+    },
+    "ok": {
+      "type": "integer",
+      "default": 0,
+      "description": "Probes that came back operational"
+    },
+    "degraded": {
+      "type": "integer",
+      "default": 0
+    },
+    "down": {
+      "type": "integer",
+      "default": 0
+    },
+    "latency_sum": {
+      "type": "number",
+      "default": 0,
+      "description": "Sum of avg latencies, for computing avg_latency"
+    },
+    "avg_latency": {
+      "type": "number",
+      "default": 0
+    },
+    "components": {
+      "type": "object",
+      "properties": {
+        "auth": {
+          "type": "object",
+          "properties": {
+            "ok": {
+              "type": "integer"
+            },
+            "total": {
+              "type": "integer"
+            }
+          }
+        },
+        "users": {
+          "type": "object",
+          "properties": {
+            "ok": {
+              "type": "integer"
+            },
+            "total": {
+              "type": "integer"
+            }
+          }
+        },
+        "beatmaps": {
+          "type": "object",
+          "properties": {
+            "ok": {
+              "type": "integer"
+            },
+            "total": {
+              "type": "integer"
+            }
+          }
+        }
+      }
+    }
+  },
+  "required": [
+    "date"
+  ],
+  "rls": {
+    "read": {},
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}
