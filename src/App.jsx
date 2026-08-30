@@ -89,7 +89,6 @@ const AuthenticatedApp = () => {
   // Render the main app
   return (
     <>
-    <OsuHealthBanner />
     <Routes>
       <Route path="/" element={<Home />} />
       <Route path="/signup" element={<Signup />} />
