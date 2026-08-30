@@ -8,7 +8,7 @@
       "cron_expression": null,
       "one_time_date": null,
       "timezone": "UTC",
-      "interval_value": 50,
+      "interval_value": 15,
       "interval_unit": "minutes",
       "interval_anchor": null,
       "ends_type": "never",
@@ -17,7 +17,7 @@
     }
   },
   "name": "osu! Token Warmer",
-  "description": "Refreshes the cached osu! API token every 50 minutes so app functions (and the status probe) never have to mint under throttle.",
+  "description": "Refreshes the cached osu! API token every 15 minutes so app functions (and the status probe) catch the moment the osu! 429 throttle lifts.",
   "definition": {
     "document": {
       "dsl": "1.0.0",
@@ -35,7 +35,7 @@
           "then": "end",
           "x-base44": {
             "title": "Aquecer token osu!",
-            "description": "Renova o token em cache a cada 50 min"
+            "description": "Renova o token em cache a cada 15 min"
           }
         }
       }
