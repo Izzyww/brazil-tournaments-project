@@ -29,6 +29,7 @@ import Player from '@/pages/Player';
 import Tryouts from '@/pages/Tryouts';
 import DansMath from '@/pages/DansMath';
 import TryoutsMath from '@/pages/TryoutsMath';
+import Status from '@/pages/Status';
 
 const AuthenticatedApp = () => {
   const { isLoadingAuth, isLoadingPublicSettings, authError, navigateToLogin } = useAuth();
@@ -105,6 +106,7 @@ const AuthenticatedApp = () => {
       <Route path="/tryouts-math" element={<TryoutsMath />} />
       <Route path="/admin" element={<Admin />} />
       <Route path="/admin/tryouts/:year" element={<TryoutWorkspace />} />
+      <Route path="/status" element={<Status />} />
       <Route path="/docs" element={<Docs />} />
       <Route path="*" element={<PageNotFound />} />
     </Routes>

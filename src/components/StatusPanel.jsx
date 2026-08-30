@@ -104,7 +104,7 @@ export default function StatusPanel() {
     { label: "Requisições hoje", value: todayTotal ? String(todayTotal) : "—", Icon: RefreshCw },
     { label: "Sucesso hoje", value: todayRate != null ? `${todayRate}%` : "—", Icon: CheckCircle2 },
     { label: "Latência média", value: avgLat != null ? `${Math.round(avgLat)}ms` : "—", Icon: Server },
-    { label: "Inscritos", value: data?.registrants != null ? String(data.registrants) : "—", Icon: Users },
+    { label: "Online agora", value: data?.live_users != null ? String(data.live_users) : "—", Icon: Users },
   ];
 
   return (

@@ -52,6 +52,7 @@ export default function Footer() {
                 { label: "Inscreva-se", to: "/signup" },
                 { label: "Admin", to: "/admin" },
                 { label: "Documentação", to: "/docs" },
+                { label: "Status da API", to: "/status" },
               ]}
             />
             <FooterCol

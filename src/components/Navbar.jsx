@@ -6,6 +6,7 @@ import HoverLink from "@/components/HoverLink";
 import DiscordIcon from "@/components/DiscordIcon";
 import { useOsuAuth } from "@/lib/osuAuth";
 import { useSiteSettings } from "@/lib/siteSettings";
+import useSitePresence from "@/hooks/useSitePresence";
 import { Image } from "@/components/ui/image";
 import {
   DropdownMenu,
@@ -41,6 +42,7 @@ const navGroups = [
 export default function Navbar() {
   const { session, beginOsu, logout } = useOsuAuth();
   const { tryoutsClosed, maintenance } = useSiteSettings();
+  useSitePresence();
   const [open, setOpen] = useState(false);
 
   const login = () =>

@@ -1,0 +1,50 @@
+{
+  "name": "SitePresence",
+  "type": "object",
+  "properties": {
+    "osu_user_id": {
+      "type": "string",
+      "description": "osu! user id of the visitor currently on the site"
+    },
+    "username": {
+      "type": "string",
+      "description": "osu! username (cached)"
+    },
+    "avatar_url": {
+      "type": "string",
+      "format": "uri",
+      "description": "osu! avatar URL (cached)"
+    },
+    "last_seen": {
+      "type": "string",
+      "format": "date-time",
+      "description": "ISO timestamp of the last heartbeat; records older than ~90s are considered offline"
+    }
+  },
+  "required": [
+    "osu_user_id",
+    "last_seen"
+  ],
+  "rls": {
+    "read": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

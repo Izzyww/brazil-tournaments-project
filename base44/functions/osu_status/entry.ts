@@ -130,16 +130,22 @@ export default async function (req) {
     try {
       days = await svc.entities.ApiStatusDay.list("-date", 90);
     } catch (_) {}
-    let registrants = 0;
+    // Live users on the site right now (presence heartbeats within 90s).
+    const since = new Date(Date.now() - 90_000).toISOString();
+    let live_users = 0;
     try {
-      const r = await svc.entities.TryoutSignup.list("-created_date", 1000);
-      registrants = Array.isArray(r) ? r.length : (r?.items?.length || 0);
+      const rows = await svc.entities.SitePresence.filter(
+        { last_seen: { $gte: since } },
+        "-last_seen",
+        5000
+      );
+      live_users = Array.isArray(rows) ? rows.length : (rows?.items?.length || 0);
     } catch (_) {}
 
     return Response.json({
       current,
       days,
-      registrants,
+      live_users,
       server_time: new Date().toISOString(),
     });
   } catch (error) {
