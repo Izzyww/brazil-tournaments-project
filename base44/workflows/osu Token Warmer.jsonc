@@ -1,0 +1,44 @@
+{
+  "trigger": {
+    "condition": null,
+    "config": {
+      "trigger_type": "scheduled",
+      "events": [],
+      "schedule_mode": "interval",
+      "cron_expression": null,
+      "one_time_date": null,
+      "timezone": "UTC",
+      "interval_value": 50,
+      "interval_unit": "minutes",
+      "interval_anchor": null,
+      "ends_type": "never",
+      "ends_on_date": null,
+      "ends_after_count": null
+    }
+  },
+  "name": "osu! Token Warmer",
+  "description": "Refreshes the cached osu! API token every 50 minutes so app functions (and the status probe) never have to mint under throttle.",
+  "definition": {
+    "document": {
+      "dsl": "1.0.0",
+      "name": "osu_token_warmer",
+      "version": "1.0",
+      "namespace": "base44"
+    },
+    "do": [
+      {
+        "warm_token": {
+          "call": "invoke_backend_function",
+          "with": {
+            "function_name": "osu_token_warm"
+          },
+          "then": "end",
+          "x-base44": {
+            "title": "Aquecer token osu!",
+            "description": "Renova o token em cache a cada 50 min"
+          }
+        }
+      }
+    ]
+  }
+}

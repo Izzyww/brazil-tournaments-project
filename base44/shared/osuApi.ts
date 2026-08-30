@@ -108,6 +108,23 @@ export async function getAppToken(svc) {
   return token;
 }
 
+// Read the cached osu! app token WITHOUT minting. Returns
+// { id, access_token, expires_at(ms) } or null. Used by the status probe so
+// it never touches /oauth/token (the endpoint osu! 429-throttles hardest).
+// The scheduled token warmer keeps this cache fresh; if it's empty/expired
+// the probe reports that honestly rather than hammering the token endpoint.
+export async function readCachedToken(svc) {
+  if (!svc) return null;
+  try {
+    const rows = await svc.entities.OsuTokenCache.list("-created_date", 1);
+    const c = rows && rows[0];
+    if (c && c.access_token && c.expires_at) {
+      return { id: c.id, access_token: c.access_token, expires_at: new Date(c.expires_at).getTime() };
+    }
+  } catch (_) {}
+  return null;
+}
+
 function authHeaders(token) {
   return withProxy({
     Authorization: "Bearer " + token,

@@ -3,7 +3,7 @@
 // important while osu! is throttling. Records the latest result in ApiStatus
 // and rolls it into a per-day ApiStatusDay aggregate for the uptime bars.
 import { createClientFromRequest } from "npm:@base44/sdk@0.8.44";
-import { getAppToken, getUser, getBeatmap } from "../../shared/osuApi.ts";
+import { readCachedToken, getUser, getBeatmap } from "../../shared/osuApi.ts";
 
 const DEBOUNCE_MS = 60_000;
 const PROBE_USER = "2"; // peppy — stable, always exists
@@ -43,12 +43,26 @@ export default async function (req) {
 
     if (!fresh) {
       // --- Probe osu! ---
+      // Read the cached token ONLY — the probe must never mint. Minting hits
+      // /oauth/token, which is exactly what osu! 429-throttles, so a probing
+      // monitor would amplify the outage it reports. The scheduled token
+      // warmer keeps the cache fresh; if it's missing/expired we say so
+      // honestly instead of re-hammering the token endpoint.
       const tAuth = Date.now();
       let token = null;
       let auth = { status: "down", latency_ms: 0, error: "" };
       try {
-        token = await getAppToken(svc);
-        auth = { status: "operational", latency_ms: Date.now() - tAuth, error: "" };
+        const cache = await readCachedToken(svc);
+        if (cache) {
+          token = cache.access_token;
+          if (cache.expires_at > Date.now()) {
+            auth = { status: "operational", latency_ms: Date.now() - tAuth, error: "" };
+          } else {
+            auth = { status: "degraded", latency_ms: Date.now() - tAuth, error: "cached token expired (warmer pending)" };
+          }
+        } else {
+          auth = { status: "down", latency_ms: Date.now() - tAuth, error: "no cached token (warmer pending)" };
+        }
       } catch (e) {
         auth = { status: "down", latency_ms: Date.now() - tAuth, error: (e?.message || String(e)).slice(0, 220) };
       }
