@@ -47,21 +47,6 @@ export default async function (req) {
       const data = await getUser(token, body.osu_user_id);
       return Response.json(data);
     }
-
-    // Public: lightweight health check — can we reach osu! (token + one read)?
-    // Polled from the site; drives the "osu! API instável" banner and grays out
-    // profile/signup access while it's down. With the token cache, this is one
-    // real read per poll (no token fetch).
-    if (body.action === "health") {
-      try {
-        const token = await getAppToken(svc);
-        await getUser(token, "2"); // stable, always-existing profile (peppy)
-        return Response.json({ ok: true });
-      } catch (e) {
-        return Response.json({ ok: false, reason: String(e?.message || e) });
-      }
-    }
-
     const staff = await verifyStaff(body.access_token, svc);
     if (!staff) return Response.json({ error: "Unauthorized — not staff or session expired." }, { status: 401 });
     // beatmap + match are pooling tools — admin or pooler role required.

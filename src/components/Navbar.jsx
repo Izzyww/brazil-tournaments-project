@@ -4,11 +4,8 @@ import { Menu, X, LogIn, LogOut, Shield, Trophy, ChevronDown } from "lucide-reac
 import PopButton from "@/components/PopButton";
 import HoverLink from "@/components/HoverLink";
 import DiscordIcon from "@/components/DiscordIcon";
-import ThemeToggle from "@/components/ThemeToggle";
 import { useOsuAuth } from "@/lib/osuAuth";
 import { useSiteSettings } from "@/lib/siteSettings";
-import { useOsuHealth } from "@/lib/osuHealth";
-import OsuHealthBanner from "@/components/OsuHealthBanner";
 import { Image } from "@/components/ui/image";
 import {
   DropdownMenu,
@@ -44,8 +41,6 @@ const navGroups = [
 export default function Navbar() {
   const { session, beginOsu, logout } = useOsuAuth();
   const { tryoutsClosed, maintenance } = useSiteSettings();
-  const { healthy } = useOsuHealth();
-  const apiDown = healthy === false;
   const [open, setOpen] = useState(false);
 
   const login = () =>
@@ -53,260 +48,235 @@ export default function Navbar() {
       alert(e?.response?.data?.error || "Não foi possível iniciar o login no osu!")
     );
 
-  const isStaff = session?.isAdmin || session?.isStaff;
-  const showSignupButton =
-    !maintenance && !tryoutsClosed && !apiDown && !session?.alreadyRegistered;
-
   return (
-    <>
-      <header className="sticky top-0 z-50 w-full border-b border-border/60 bg-background backdrop-blur-xl">
-        <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6">
-          {/* Logo */}
-          <Link
-            to="/"
-            className="whitespace-nowrap font-heading text-base font-extrabold tracking-tight sm:text-lg"
-          >
-            <span style={{ color: "#ff66aa" }}>osu!</span> world cup{" "}
-            <span className="text-muted-foreground">—</span>{" "}
-            <span className="text-primary">BRAZIL</span>
-          </Link>
+    <header className="sticky top-0 z-50 w-full border-b border-border/60 bg-background/70 backdrop-blur-xl">
+      <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6">
+        <Link to="/" className="whitespace-nowrap font-heading text-base font-extrabold tracking-tight sm:text-lg">
+          <span style={{ color: "#ff66aa" }}>osu!</span> world cup <span className="text-muted-foreground">—</span> <span className="text-primary">BRAZIL</span>
+        </Link>
 
-          {/* Desktop nav */}
-          <nav className="hidden items-center gap-1 lg:flex">
-            {navGroups.map((group) =>
-              group.children ? (
-                <DropdownMenu key={group.label}>
+        <nav className="hidden items-center gap-6 lg:flex">
+          {navGroups.map((g) =>
+            g.children ? (
+              maintenance ? (
+                <span key={g.label} className="cursor-default text-sm font-medium text-muted-foreground/40">
+                  {g.label}
+                </span>
+              ) : (
+                <DropdownMenu key={g.label}>
                   <DropdownMenuTrigger asChild>
-                    <button className="flex items-center gap-1 rounded-full px-3 py-2 text-sm font-medium text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground">
-                      {group.label}
-                      <ChevronDown className="h-3.5 w-3.5 opacity-60" />
+                    <button className="inline-flex items-center gap-1 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground focus:outline-none">
+                      {g.label}
+                      <ChevronDown className="h-3.5 w-3.5" />
                     </button>
                   </DropdownMenuTrigger>
-                  <DropdownMenuContent align="start" className="w-48">
-                    {group.children.map((child) => (
-                      <DropdownMenuItem key={child.label} asChild>
-                        <Link to={child.to} className="flex w-full items-center justify-between">
-                          <span>{child.label}</span>
-                          {child.live && (
-                            <span className="ml-2 inline-flex items-center gap-1 rounded-full bg-primary/15 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-primary">
-                              <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-primary" />
-                              ao vivo
-                            </span>
-                          )}
+                  <DropdownMenuContent align="center" className="min-w-0 w-44 text-center">
+                    {g.children.map((c) => (
+                      <DropdownMenuItem key={c.to} asChild>
+                        <Link to={c.to} className={`cursor-pointer justify-center text-sm font-medium ${c.live ? "font-semibold text-primary" : ""}`}>
+                          {c.live && <span className="mr-1.5 inline-block h-1.5 w-1.5 animate-pulse rounded-full bg-primary" />}
+                          {c.label}
                         </Link>
                       </DropdownMenuItem>
                     ))}
                   </DropdownMenuContent>
                 </DropdownMenu>
-              ) : (
-                <HoverLink key={group.label} to={group.to}>
-                  {group.label}
-                </HoverLink>
               )
-            )}
-          </nav>
-
-          {/* Right side */}
-          <div className="flex items-center gap-2">
-            <ThemeToggle />
-
-            <a
-              href="https://discord.gg/brasilosu"
-              target="_blank"
-              rel="noopener noreferrer"
-              aria-label="Discord"
-              className="hidden rounded-full p-2 text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground sm:inline-flex"
-            >
-              <DiscordIcon className="h-5 w-5" />
-            </a>
-
-            {isStaff && (
-              <Link
-                to="/admin"
-                aria-label="Admin"
-                className="hidden rounded-full p-2 text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground sm:inline-flex"
-              >
-                <Shield className="h-5 w-5" />
-              </Link>
-            )}
-
-            {session ? (
-              <div className="hidden items-center gap-2 sm:flex">
-                <Link
-                  to={`/player/${session.osu_user_id}`}
-                  className="flex items-center gap-2 rounded-full pl-1 pr-3 py-1 transition-colors hover:bg-secondary"
-                >
-                  {session.avatar_url ? (
-                    <Image
-                      src={session.avatar_url}
-                      alt={session.username}
-                      className="h-7 w-7 overflow-hidden rounded-full"
-                    />
-                  ) : (
-                    <span className="grid h-7 w-7 place-items-center rounded-full bg-secondary text-xs font-bold">
-                      {(session.username || "?").charAt(0).toUpperCase()}
-                    </span>
-                  )}
-                  <span className="max-w-[8rem] truncate text-sm font-medium">
-                    {session.username}
-                  </span>
-                </Link>
-                <button
-                  onClick={logout}
-                  aria-label="Sair"
-                  className="rounded-full p-2 text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground"
-                >
-                  <LogOut className="h-4 w-4" />
-                </button>
-              </div>
+            ) : maintenance ? (
+              <span key={g.label} className="cursor-default text-sm font-medium text-muted-foreground/40">
+                {g.label}
+              </span>
             ) : (
-              <button
-                onClick={login}
-                className="hidden items-center gap-2 rounded-full px-4 py-2 text-sm font-semibold text-foreground transition-colors hover:bg-secondary sm:inline-flex"
+              <HoverLink
+                key={g.label}
+                to={g.to}
+                href={g.href}
+                className="text-sm font-medium text-muted-foreground transition-colors hover:text-foreground"
               >
-                <LogIn className="h-4 w-4" />
-                Entrar
-              </button>
-            )}
+                {g.label}
+              </HoverLink>
+            )
+          )}
+        </nav>
 
-            {showSignupButton && (
-              <PopButton to="/signup" className="hidden sm:inline-flex">
-                Registrar para as Tryouts
-              </PopButton>
-            )}
-
-            {/* Mobile toggle */}
-            <button
-              onClick={() => setOpen((v) => !v)}
-              aria-label="Menu"
-              className="inline-flex rounded-full p-2 text-foreground transition-colors hover:bg-secondary lg:hidden"
-            >
-              {open ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
-            </button>
-          </div>
-        </div>
-      </header>
-
-      {/* Mobile menu */}
-      {open && (
-        <div className="fixed inset-0 top-16 z-40 lg:hidden">
-          <div
-            className="absolute inset-0 bg-background/80 backdrop-blur-sm"
-            onClick={() => setOpen(false)}
-          />
-          <nav className="relative mx-auto mt-2 max-w-7xl space-y-1 rounded-b-2xl border border-border bg-card p-4 shadow-xl">
-            {navGroups.map((group) =>
-              group.children ? (
-                <div key={group.label} className="space-y-1">
-                  <p className="px-3 py-1 text-xs font-bold uppercase tracking-wide text-muted-foreground">
-                    {group.label}
-                  </p>
-                  {group.children.map((child) => (
-                    <Link
-                      key={child.label}
-                      to={child.to}
-                      onClick={() => setOpen(false)}
-                      className="flex items-center justify-between rounded-lg px-3 py-2.5 text-sm font-medium text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground"
-                    >
-                      <span>{child.label}</span>
-                      {child.live && (
-                        <span className="inline-flex items-center gap-1 rounded-full bg-primary/15 px-2 py-0.5 text-[10px] font-bold uppercase text-primary">
-                          ao vivo
-                        </span>
-                      )}
-                    </Link>
-                  ))}
-                </div>
-              ) : (
-                <Link
-                  key={group.label}
-                  to={group.to}
-                  onClick={() => setOpen(false)}
-                  className="block rounded-lg px-3 py-2.5 text-sm font-medium text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground"
-                >
-                  {group.label}
-                </Link>
-              )
-            )}
-
-            <div className="!mt-3 flex items-center gap-2 border-t border-border pt-3">
-              <a
-                href="https://discord.gg/brasilosu"
-                target="_blank"
-                rel="noopener noreferrer"
-                aria-label="Discord"
-                className="rounded-full p-2 text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground"
-              >
-                <DiscordIcon className="h-5 w-5" />
-              </a>
-              {isStaff && (
+        <div className="flex items-center gap-2">
+          <a
+            href="https://discord.gg/x6bpurKzz6"
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label="Servidor do Discord"
+            title="Servidor do Discord"
+            className="rounded-md p-2 text-muted-foreground transition-colors hover:text-[#9095c9]"
+          >
+            <DiscordIcon className="h-5 w-5" />
+          </a>
+          {session ? (
+            <div className="hidden items-center gap-2 lg:flex">
+              <Link to={`/player/${session.osu_user_id}`} className="flex items-center gap-2 rounded-md hover:opacity-80">
+                {session.avatar_url && (
+                  <Image
+                    src={session.avatar_url}
+                    alt={session.username}
+                    className="h-8 w-8 rounded-full"
+                    fittingType="fill"
+                  />
+                )}
+                <span className="text-sm font-medium">{session.username}</span>
+              </Link>
+              {(session.isAdmin || session.isStaff) && (
                 <Link
                   to="/admin"
-                  onClick={() => setOpen(false)}
-                  aria-label="Admin"
-                  className="rounded-full p-2 text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground"
+                  className="inline-flex items-center gap-1 rounded-md border border-border px-2 py-1 text-xs font-medium text-primary hover:bg-secondary"
                 >
-                  <Shield className="h-5 w-5" />
+                  <Shield className="h-3.5 w-3.5" /> Admin
                 </Link>
               )}
+              <button
+                onClick={logout}
+                aria-label="Sair"
+                className="rounded-md p-1.5 text-muted-foreground hover:text-foreground"
+              >
+                <LogOut className="h-4 w-4" />
+              </button>
             </div>
+          ) : (
+            <button
+              onClick={login}
+              className="hidden items-center gap-1.5 rounded-md border border-border px-3 py-1.5 text-sm font-medium hover:bg-secondary lg:inline-flex"
+            >
+              <LogIn className="h-4 w-4" /> Entrar
+            </button>
+          )}
+          {maintenance || tryoutsClosed || session?.alreadyRegistered ? null : (
+            <PopButton to="/signup" variant="default" size="sm" className="hidden lg:inline-flex">
+              Registrar
+            </PopButton>
+          )}
+          <button
+            className="rounded-md p-2 text-muted-foreground lg:hidden"
+            onClick={() => setOpen((o) => !o)}
+            aria-label="Toggle menu"
+          >
+            {open ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+          </button>
+        </div>
+      </div>
 
-            {session ? (
-              <div className="flex items-center gap-3 border-t border-border pt-3">
-                <Link
-                  to={`/player/${session.osu_user_id}`}
-                  onClick={() => setOpen(false)}
-                  className="flex items-center gap-2"
-                >
-                  {session.avatar_url ? (
-                    <Image
-                      src={session.avatar_url}
-                      alt={session.username}
-                      className="h-8 w-8 overflow-hidden rounded-full"
-                    />
+      {open && (
+        <div className="border-t border-border bg-background lg:hidden">
+          <nav className="flex flex-col px-4 py-3">
+            {session && (
+              <Link
+                to={`/player/${session.osu_user_id}`}
+                onClick={() => setOpen(false)}
+                className="mb-2 flex items-center gap-3 rounded-lg bg-secondary/50 px-3 py-2.5 hover:bg-secondary"
+              >
+                {session.avatar_url && (
+                  <Image
+                    src={session.avatar_url}
+                    alt={session.username}
+                    className="h-9 w-9 rounded-full"
+                    fittingType="fill"
+                  />
+                )}
+                <div className="min-w-0">
+                  <div className="truncate text-sm font-semibold">{session.username}</div>
+                </div>
+              </Link>
+            )}
+            {navGroups.map((g) =>
+              g.children ? (
+                <div key={g.label} className="flex flex-col">
+                  {maintenance ? (
+                    <span className="cursor-default px-3 py-2.5 text-sm font-medium text-muted-foreground/40">
+                      {g.label}
+                    </span>
                   ) : (
-                    <span className="grid h-8 w-8 place-items-center rounded-full bg-secondary text-xs font-bold">
-                      {(session.username || "?").charAt(0).toUpperCase()}
+                    <span className="px-3 pt-2.5 pb-1 text-xs font-semibold uppercase tracking-wide text-muted-foreground/70">
+                      {g.label}
                     </span>
                   )}
-                  <span className="text-sm font-medium">{session.username}</span>
-                </Link>
-                <button
-                  onClick={() => {
-                    logout();
-                    setOpen(false);
-                  }}
-                  className="ml-auto flex items-center gap-1.5 rounded-md px-3 py-2 text-sm font-medium text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground"
+                  {g.children.map((c) =>
+                    maintenance ? (
+                      <span key={c.to} className="cursor-default rounded-md px-6 py-2.5 text-sm font-medium text-muted-foreground/40">
+                        {c.label}
+                      </span>
+                    ) : (
+                      <Link
+                        key={c.to}
+                        to={c.to}
+                        onClick={() => setOpen(false)}
+                        className={`flex items-center gap-2 rounded-md px-6 py-2.5 text-sm font-medium transition-colors hover:bg-secondary hover:text-foreground ${c.live ? "font-semibold text-primary" : "text-muted-foreground"}`}
+                      >
+                        {c.live && <span className="inline-block h-1.5 w-1.5 animate-pulse rounded-full bg-primary" />}
+                        {c.label}
+                      </Link>
+                    )
+                  )}
+                </div>
+              ) : maintenance ? (
+                <span key={g.label} className="cursor-default rounded-md px-3 py-2.5 text-sm font-medium text-muted-foreground/40">
+                  {g.label}
+                </span>
+              ) : (
+                <Link
+                  key={g.label}
+                  to={g.to}
+                  onClick={() => setOpen(false)}
+                  className="rounded-md px-3 py-2.5 text-sm font-medium text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground"
                 >
-                  <LogOut className="h-4 w-4" /> Sair
-                </button>
-              </div>
+                  {g.label}
+                </Link>
+              )
+            )}
+            {(session?.isAdmin || session?.isStaff) && (
+              <Link
+                to="/admin"
+                onClick={() => setOpen(false)}
+                className="flex items-center gap-2 rounded-md px-3 py-2.5 text-sm font-medium text-primary transition-colors hover:bg-secondary"
+              >
+                <Shield className="h-4 w-4" /> Admin
+              </Link>
+            )}
+            <a
+              href="https://discord.gg/x6bpurKzz6"
+              target="_blank"
+              rel="noopener noreferrer"
+              onClick={() => setOpen(false)}
+              className="flex items-center gap-2 rounded-md px-3 py-2.5 text-sm font-medium text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground"
+            >
+              <DiscordIcon className="h-4 w-4" /> Servidor do Discord
+            </a>
+            <div className="my-2 border-t border-border" />
+            {session ? (
+              <button
+                onClick={() => {
+                  setOpen(false);
+                  logout();
+                }}
+                className="flex items-center gap-2 rounded-md px-3 py-2.5 text-left text-sm font-medium text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground"
+              >
+                <LogOut className="h-4 w-4" /> Sair
+              </button>
             ) : (
               <button
                 onClick={() => {
-                  login();
                   setOpen(false);
+                  login();
                 }}
-                className="flex w-full items-center gap-2 rounded-md px-3 py-2.5 text-left text-sm font-medium text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground"
+                className="flex items-center gap-2 rounded-md px-3 py-2.5 text-left text-sm font-medium text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground"
               >
                 <LogIn className="h-4 w-4" /> Entrar com osu!
               </button>
             )}
-
-            {showSignupButton && (
-              <PopButton
-                to="/signup"
-                onClick={() => setOpen(false)}
-                className="mt-3 w-full"
-              >
+            {maintenance || tryoutsClosed || session?.alreadyRegistered ? null : (
+              <PopButton to="/signup" onClick={() => setOpen(false)} className="mt-3 w-full">
                 Registrar para as Tryouts
               </PopButton>
             )}
           </nav>
         </div>
       )}
-
-      <OsuHealthBanner />
-    </>
+    </header>
   );
 }

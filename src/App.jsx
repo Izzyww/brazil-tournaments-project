@@ -24,8 +24,6 @@ import Dans from '@/pages/Dans';
 import Docs from '@/pages/Docs';
 import TryoutWorkspace from '@/pages/TryoutWorkspace';
 import AudioBar from '@/components/pool/AudioBar';
-import { OsuHealthProvider } from '@/lib/osuHealth';
-import OsuHealthBanner from '@/components/OsuHealthBanner';
 // Add page imports here
 import Player from '@/pages/Player';
 import Tryouts from '@/pages/Tryouts';
@@ -125,9 +123,7 @@ function App() {
           <ScrollToTop />
           <OsuAuthProvider>
             <SiteSettingsProvider>
-              <OsuHealthProvider>
-                <AuthenticatedApp />
-              </OsuHealthProvider>
+              <AuthenticatedApp />
             </SiteSettingsProvider>
           </OsuAuthProvider>
         </Router>
