@@ -15,11 +15,13 @@ const _read = (name, fallback = "") => {
 // https://osu-api-proxy.<sub>.workers.dev). If someone pasted it with
 // /api/v2 or /api/v2/ already on the end, strip that — we append the path
 // ourselves below, and a doubled /api/v2/api/v2 returns 403/404 from osu!.
-const PROXY_URL = _read("OSU_PROXY_URL").replace(/\/api\/v2\/?$/, "");
-const PROXY_TOKEN = _read("OSU_PROXY_TOKEN");
+// Direct to osu.ppy.sh — the worker proxy caused intermittent errors, so
+// we reverted to the old reliable direct path. (OSU_PROXY_URL is ignored.)
+const PROXY_URL = "";
+const PROXY_TOKEN = "";
 const OSU_ORIGIN = "https://osu.ppy.sh";
-const TOKEN_URL = PROXY_URL ? `${PROXY_URL}/oauth/token` : `${OSU_ORIGIN}/oauth/token`;
-const API = PROXY_URL ? `${PROXY_URL}/api/v2` : `${OSU_ORIGIN}/api/v2`;
+const TOKEN_URL = `${OSU_ORIGIN}/oauth/token`;
+const API = `${OSU_ORIGIN}/api/v2`;
 
 // Merge the proxy's shared-secret gate into outbound headers (no-op when the
 // proxy is open / no secret configured). The ILW8 osu-api-proxy reads the
