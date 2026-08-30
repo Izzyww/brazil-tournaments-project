@@ -35,7 +35,7 @@ export default function LiveSeasonBanner() {
           </div>
           <h2 className="mt-2 font-heading text-3xl font-extrabold tracking-tight sm:text-4xl">Tryouts {husk.year}</h2>
           <p className="mt-2 max-w-xl text-sm text-muted-foreground">
-            Veja os inscritos, confira o mappool e garanta seu lugar na seleção brasileira.
+            Inscrição para os tryouts, mappools e mais, clique aqui!
           </p>
         </div>
         <span className="inline-flex items-center gap-2 rounded-full bg-primary px-6 py-3 text-sm font-semibold text-primary-foreground transition-transform group-hover:scale-105">

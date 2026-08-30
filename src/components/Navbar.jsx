@@ -20,7 +20,7 @@ const navGroups = [
     label: "Tryouts",
     children: [
       { label: "2026", to: "/tryouts", live: true },
-      { label: "Resultados passados", to: "/results" },
+      { label: "Resultados", to: "/results" },
       { label: "Mappool", to: "/mappool" },
       { label: "Agendar", to: "/schedule" },
       { label: "Como funciona?", to: "/tryouts-math" },
