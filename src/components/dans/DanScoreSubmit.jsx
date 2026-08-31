@@ -25,6 +25,7 @@ export default function DanScoreSubmit({ dan, pool, maps, myScores, onSaved }) {
   const [edit, setEdit] = useState({});
   const [savingId, setSavingId] = useState(null);
   const [savedId, setSavedId] = useState(null);
+  const [error, setError] = useState("");
 
   useEffect(() => {
     const d = {};
@@ -57,28 +58,26 @@ export default function DanScoreSubmit({ dan, pool, maps, myScores, onSaved }) {
     if (!meetsRequirement(draftRec, map)) return;
     setSavingId(map.id);
     setSavedId(null);
+    setError("");
     try {
-      const existing = myScores[map.id];
-      const payload = {
+      // Submit through the verified backend function — it derives osu identity
+      // from the OAuth token server-side and enforces the requirement + cap,
+      // so a score can only be written as the real logged-in player.
+      const res = await base44.functions.invoke("dan_score_submit", {
+        access_token: session.access_token,
         dan_id: dan.id,
         mappool_id: pool.id,
         pool_map_id: map.id,
-        beatmap_id: map.beatmap_id,
-        osu_user_id: String(session.osu_user_id),
-        username: session.username,
-        avatar_url: session.avatar_url,
-        score: Math.min(rawScore, SCORE_CAP),
+        score: rawScore,
         accuracy: d.accuracy === "" ? null : Number(d.accuracy),
         fc: !!d.fc,
-      };
-      if (existing?.id) {
-        await base44.entities.DanScore.update(existing.id, payload);
-      } else {
-        await base44.entities.DanScore.create(payload);
-      }
+      });
+      if (res?.data?.error) throw new Error(res.data.error);
       setSavedId(map.id);
       await onSaved();
       setTimeout(() => setSavedId(null), 1500);
+    } catch (e) {
+      setError(e?.response?.data?.error || e?.message || "Falha ao salvar score.");
     } finally {
       setSavingId(null);
     }
@@ -91,6 +90,9 @@ export default function DanScoreSubmit({ dan, pool, maps, myScores, onSaved }) {
         <p className="text-xs text-muted-foreground">
           Insira seu score, acc e marque FC se aplicável. Mínimo de 10 mapas para entrar no ranking; complete os 20 para concluir o Dan. Scores acima de 1.400.000 são limitados a 1.400.000.
         </p>
+        {error && (
+          <p className="mt-2 text-xs font-medium text-destructive">{error}</p>
+        )}
       </div>
       <div className="divide-y divide-border/60">
         {maps.map((m) => {
