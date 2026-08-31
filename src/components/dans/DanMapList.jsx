@@ -1,6 +1,7 @@
 import { fmtSr, fmtBpm, fmtLength, resolveModdedAttrs } from "@/lib/poolConstants";
 import PlayableBanner from "@/components/pool/PlayableBanner";
 import RequirementBadge from "./RequirementBadge";
+import DanReplayUpload from "./DanReplayUpload";
 
 const MOD_TONES = {
   NM: "border-blue-400/50 text-blue-500 dark:text-blue-300",
@@ -12,7 +13,7 @@ const MOD_TONES = {
   FM: "border-primary/50 text-primary",
 };
 
-function MapRow({ m }) {
+function MapRow({ m, dan, pool, myScore, onSaved, session }) {
   const { modded, base } = resolveModdedAttrs(m);
   const attrs = modded || base || {};
   const sr = m.modded_sr ?? attrs.sr ?? m.base_sr;
@@ -50,11 +51,14 @@ function MapRow({ m }) {
       <td className="px-2 py-2.5 text-center font-mono text-xs">{fmtBpm(attrs.bpm)}</td>
       <td className="px-2 py-2.5 text-center font-mono text-xs">{fmtLength(attrs.length)}</td>
       <td className="px-2 py-2.5 text-center"><RequirementBadge map={m} /></td>
+      <td className="px-3 py-2.5 text-right">
+        <DanReplayUpload map={m} dan={dan} pool={pool} myScore={myScore} onSaved={onSaved} session={session} />
+      </td>
     </tr>
   );
 }
 
-export default function DanMapList({ maps }) {
+export default function DanMapList({ maps, dan, pool, myScores = {}, onSaved, session }) {
   if (!maps.length) {
     return (
       <div className="rounded-xl border border-dashed border-border bg-card/40 px-6 py-12 text-center text-sm text-muted-foreground">
@@ -64,7 +68,7 @@ export default function DanMapList({ maps }) {
   }
   return (
     <div className="overflow-x-auto rounded-xl border border-border bg-card/40">
-      <table className="w-full min-w-[760px] border-collapse text-left">
+      <table className="w-full min-w-[860px] border-collapse text-left">
         <thead>
           <tr className="border-b border-border bg-secondary/40 text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">
             <th className="px-3 py-2">Slot</th>
@@ -76,11 +80,12 @@ export default function DanMapList({ maps }) {
             <th className="px-2 py-2 text-center">BPM</th>
             <th className="px-2 py-2 text-center">Duração</th>
             <th className="px-2 py-2 text-center">Req</th>
+            <th className="px-3 py-2 text-right">Replay</th>
           </tr>
         </thead>
         <tbody>
           {maps.map((m) => (
-            <MapRow key={m.id} m={m} />
+            <MapRow key={m.id} m={m} dan={dan} pool={pool} myScore={myScores[m.id]} onSaved={onSaved} session={session} />
           ))}
         </tbody>
       </table>

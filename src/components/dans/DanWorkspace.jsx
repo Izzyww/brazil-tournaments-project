@@ -1,16 +1,14 @@
 import { useEffect, useState, useCallback, useMemo } from "react";
-import { Loader2, Lock, Map, BarChart2, Send, BookOpen, ChevronRight } from "lucide-react";
+import { Loader2, Lock, Map, BarChart2, BookOpen, ChevronRight } from "lucide-react";
 import { Link } from "react-router-dom";
 import { base44 } from "@/api/base44Client";
 import { getPoolConfig } from "@/lib/poolDefaults";
 import { applyGlobalRequirement } from "@/lib/danRequirements";
 import DanMapList from "./DanMapList";
-import DanScoreSubmit from "./DanScoreSubmit";
 import DanLeaderboard from "./DanLeaderboard";
 
 const TABS = [
   { id: "mappool", label: "Mappool", icon: Map },
-  { id: "submit", label: "Submeter scores", icon: Send },
   { id: "leaderboard", label: "Leaderboard", icon: BarChart2 },
 ];
 
@@ -195,15 +193,7 @@ export default function DanWorkspace({ dan, unlocked, session }) {
                 Este skillset ainda não tem mapas montados.
               </div>
             ) : tab === "mappool" ? (
-              <DanMapList maps={assembly} />
-            ) : tab === "submit" ? (
-              session?.osu_user_id ? (
-                <DanScoreSubmit dan={dan} pool={activePool} maps={assembly} myScores={myScores} onSaved={loadScores} />
-              ) : (
-                <div className="rounded-xl border border-dashed border-border bg-card/40 px-6 py-12 text-center text-sm text-muted-foreground">
-                  Entre com sua conta osu! para submeter scores.
-                </div>
-              )
+              <DanMapList maps={assembly} dan={dan} pool={activePool} myScores={myScores} onSaved={loadScores} session={session} />
             ) : (
               <DanLeaderboard maps={assembly} scores={scores} />
             )}
