@@ -153,21 +153,28 @@ async function osuMe(accessToken: string) {
 }
 
 // Fetch the live beatmap's .osu md5 (checksum) to confirm the replay was
-// recorded on the current ranked version of this beatmap. Best-effort: if the
-// osu! API is throttled/down we don't block submission, but a successful
-// fetch with a mismatching checksum rejects the replay.
+// recorded on the current ranked version of this beatmap. Retries 429 so a
+// transient throttle doesn't block a legit submission; a genuine mismatch
+// (replay recorded on a different/older beatmap) rejects.
 async function fetchBeatmapChecksum(svc: any, beatmapId: string) {
-  try {
-    const token = await getAppToken(svc);
-    const res = await fetch(`https://osu.ppy.sh/api/v2/beatmaps/${beatmapId}`, {
-      headers: { Authorization: "Bearer " + token, Accept: "application/json" },
-    });
-    if (!res.ok) return { ok: false };
-    const j = await res.json();
-    return { ok: true, checksum: (j.checksum || "").toLowerCase(), mode: j.mode };
-  } catch (_) {
-    return { ok: false };
+  const token = await getAppToken(svc);
+  for (let attempt = 0; attempt < 3; attempt++) {
+    try {
+      const res = await fetch(`https://osu.ppy.sh/api/v2/beatmaps/${beatmapId}`, {
+        headers: { Authorization: "Bearer " + token, Accept: "application/json" },
+      });
+      if (res.status === 429) {
+        await new Promise((r) => setTimeout(r, 900 * (attempt + 1)));
+        continue;
+      }
+      if (!res.ok) return { ok: false };
+      const j = await res.json();
+      return { ok: true, checksum: (j.checksum || "").toLowerCase() };
+    } catch (_) {
+      return { ok: false };
+    }
   }
+  return { ok: false };
 }
 
 // Mirrors src/lib/danRanking.js meetsRequirement — enforced server-side.
@@ -251,10 +258,15 @@ export default async function (req: any) {
       return Response.json({ error: "O replay não pertence à sua conta osu!." }, { status: 403 });
     }
 
-    // 7. Beatmap version match (best-effort: reject on mismatch, allow on API outage).
+    // 7. Beatmap match — the replay must be for THIS beatmap (current ranked
+    // version). Hard requirement: if osu! can't confirm it, we reject rather
+    // than accept an unverifiable replay.
     const bm = await fetchBeatmapChecksum(svc, String(map.beatmap_id));
-    if (bm.ok && bm.checksum && bm.checksum !== (rep.beatmapMd5 || "").toLowerCase()) {
-      return Response.json({ error: "O replay não corresponde à versão atual deste beatmap." }, { status: 400 });
+    if (!bm.ok || !bm.checksum) {
+      return Response.json({ error: "Não foi possível validar o beatmap junto à osu! API. Tente novamente." }, { status: 503 });
+    }
+    if (bm.checksum !== (rep.beatmapMd5 || "").toLowerCase()) {
+      return Response.json({ error: "O replay não corresponde a este beatmap." }, { status: 400 });
     }
 
     // 8. Build the record from the replay's own values (client never supplies them).
