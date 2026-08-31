@@ -80,7 +80,13 @@ export default function PoolWorkspace({ pool, api, session, onBack, onPoolChange
   }, [pool.id]);
 
   const suggestions = useMemo(() => maps.filter((m) => !m.slot), [maps]);
-  const assembly = useMemo(() => maps.filter((m) => !!m.slot), [maps]);
+  // Sort by the persisted `order` field so a drag-and-drop reorder (which
+  // updates each map's `order` optimistically) is reflected immediately —
+  // without this the rows snap back to their pre-drag position.
+  const assembly = useMemo(
+    () => maps.filter((m) => !!m.slot).sort((a, b) => (a.order ?? 0) - (b.order ?? 0)),
+    [maps]
+  );
   const slots = useMemo(() => buildSlots(config), [config]);
   const allFilled = pool.dan_mode ? assembly.length > 0 : (slots.length > 0 && assembly.length >= slots.length);
 
