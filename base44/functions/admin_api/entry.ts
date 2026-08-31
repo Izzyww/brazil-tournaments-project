@@ -112,7 +112,7 @@ export default async function (req) {
       listMatches: "admin", saveMatch: "admin", deleteMatch: "admin",
       listApplicants: "admin", deleteApplicant: "admin", setApplicantStatus: "admin", toggleHeart: "admin",
       createPool: "pooler", updatePool: "pooler", deletePool: "pooler",
-      createPoolMap: "pooler", updatePoolMap: "pooler", deletePoolMap: "pooler",
+      createPoolMap: "pooler", updatePoolMap: "pooler", deletePoolMap: "pooler", reorderPoolMaps: "pooler",
       listDans: "pooler", createDan: "pooler", updateDan: "pooler", deleteDan: "pooler",
       updateDanScore: "admin", deleteDanScore: "admin",
       createLobby: "ref", updateLobby: "ref", deleteLobby: "ref",
@@ -470,6 +470,14 @@ export default async function (req) {
     }
     if (action === "deletePoolMap") {
       await svc.entities.PoolMap.delete(body.id);
+      return Response.json({ ok: true });
+    }
+    if (action === "reorderPoolMaps") {
+      const updates = Array.isArray(body.updates) ? body.updates : [];
+      if (!updates.length) return Response.json({ error: "updates required" }, { status: 400 });
+      await svc.entities.PoolMap.bulkUpdate(
+        updates.map((u) => ({ id: u.id, order: Number(u.order), slot: String(u.slot) }))
+      );
       return Response.json({ ok: true });
     }
     if (action === "createLobby") {

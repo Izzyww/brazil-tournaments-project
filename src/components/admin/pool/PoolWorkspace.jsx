@@ -362,7 +362,7 @@ export default function PoolWorkspace({ pool, api, session, onBack, onPoolChange
     }));
     setBusy(true);
     try {
-      await base44.entities.PoolMap.bulkUpdate(updates);
+      await api("reorderPoolMaps", { updates });
       const updById = new Map(updates.map((u) => [u.id, u]));
       setMaps((prev) => prev.map((m) => {
         const u = updById.get(m.id);
