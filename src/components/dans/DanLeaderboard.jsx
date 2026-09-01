@@ -46,7 +46,7 @@ export default function DanLeaderboard({ maps, scores }) {
             {rows.map((r, i) => (
               <tr key={r.osu_user_id} className="border-b border-border/50 transition-colors hover:bg-secondary/20">
                 <td className="px-3 py-2.5 font-mono text-xs font-bold">
-                  {i === 0 ? "🥇" : i === 1 ? "🥈" : i === 2 ? "🥉" : i + 1}
+                  {i + 1}
                 </td>
                 <td className="px-3 py-2.5">
                   <div className="flex items-center gap-2">
