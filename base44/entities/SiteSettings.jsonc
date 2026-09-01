@@ -13,5 +13,23 @@
       "description": "When on, the public site shows a maintenance screen (header only, nav disabled). Admins can still reach /admin."
     }
   },
-  "required": []
+  "required": [],
+  "rls": {
+    "read": {},
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
 }

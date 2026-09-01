@@ -13,11 +13,7 @@ export default function useSitePresence() {
     if (!uid) return;
     const ping = () =>
       base44.functions
-        .invoke("site_presence", {
-          osu_user_id: uid,
-          username: session.username,
-          avatar_url: session.avatar_url,
-        })
+        .invoke("site_presence", { access_token: session.access_token })
         .catch(() => {});
     ping();
     const t = setInterval(ping, 60000);
@@ -29,5 +25,5 @@ export default function useSitePresence() {
       clearInterval(t);
       document.removeEventListener("visibilitychange", onVis);
     };
-  }, [uid, session?.username, session?.avatar_url]);
+  }, [uid, session?.access_token]);
 }
