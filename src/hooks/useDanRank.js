@@ -1,13 +1,14 @@
 import { useEffect, useState } from "react";
 import { base44 } from "@/api/base44Client";
-import { computePoolRanking, computeCrossDanScore, computeModRankings } from "@/lib/danRanking";
+import { computePoolRanking, computeCrossDanScore, computeModRankings, MIN_MAPS } from "@/lib/danRanking";
 import { applyGlobalRequirement } from "@/lib/danRequirements";
 
 // Computes a player's global cross-Dan rank across all published Dan pools.
-// For each dan pool we run the acc-weighted pool ranking (only players who
-// filled every map appear), then aggregate each player's completed skillsets
-// through computeCrossDanScore (exponential breadth + quality) and rank
-// everyone. Also returns the per-pool leaderboards for the skillset dropdown.
+// For each dan pool we run the acc-weighted pool ranking (players who played
+// at least MIN_MAPS maps appear), then aggregate each player's completed
+// skillsets (a skillset counts as completed at 10 maps) through
+// computeCrossDanScore (exponential breadth + quality) and rank everyone.
+// Also returns the per-pool leaderboards for the skillset dropdown.
 export function useDanRank(osuUserId) {
   const [data, setData] = useState({
     rank: null,
@@ -63,13 +64,13 @@ export function useDanRank(osuUserId) {
         const mods = computeModRankings(allMaps, allScores);
 
         // Aggregate completed skillsets per player across all dan pools.
+        // A skillset counts as completed once you've played at least MIN_MAPS
+        // (10) of its maps — the same floor as the per-pool leaderboard — so
+        // you earn a Dan Rank without clearing every map.
         const byPlayer = new Map();
         for (const pp of perPool) {
           for (const row of pp.rows) {
-            // Cross-Dan breadth only counts fully-cleared skillset-pools
-            // (all maps + requirements). 10-map-only players appear on the
-            // per-pool board but do not feed the global Dan rank.
-            if (!row.done) continue;
+            if (row.played < MIN_MAPS) continue;
             const key = String(row.osu_user_id);
             if (!byPlayer.has(key)) {
               byPlayer.set(key, {
