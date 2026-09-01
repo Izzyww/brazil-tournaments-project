@@ -9,6 +9,12 @@ const DOC_HTML = `<!DOCTYPE html><html xmlns:o="urn:schemas-microsoft-com:office
 <h1 style="font-size:20pt;font-weight:700;margin:0 0 4pt 0;">Como funciona o ranking dos Dans</h1>
 <p style="margin:0 0 20pt 0;color:#666;font-size:11pt;">(e em que ele difere do ranking das Tryouts)</p>
 
+<h2 style="font-size:15pt;font-weight:700;margin:20pt 0 8pt 0;border-bottom:1px solid #ddd;padding-bottom:4pt;">O que são os Dans</h2>
+<p style="margin:0 0 8pt 0;">Os Brazil Tournament Dans foram criados para incentivar o improve individual dos players brasileiros de torneio. A ideia é oferecer um caminho claro de evolução: cada Dan é uma faixa de dificuldade, e dentro dele você encontra diversos skillsets, que são áreas de habilidade como aim, speed, reading, stamina e outras.</p>
+<p style="margin:0 0 8pt 0;">Cada skillset reúne um pool de mapas focado naquela habilidade. Ao completar os mapas de um skillset dentro de um Dan, você desbloqueia o próximo nível de dificuldade desse mesmo skillset, e assim vai subindo degrau por degrau. Os mapas vão ficando cada vez mais puxados, e você acompanha seu progresso refletido no ranking e no seu perfil.</p>
+<p style="margin:0 0 8pt 0;">O foco é melhoria real e consistente, não farmear um número. Por isso o sistema compara você contra os outros jogadores em cada mapa e pesa a sua accuracy, valorizando plays limpas. Completar mais skillsets e mais Dans te coloca mais alto no Dan Rank do perfil, mas completar algo muito bem também conta muito: existe espaço pra quem quer ser generalista e pra quem quer dominar um skillset específico.</p>
+<p style="margin:0 0 8pt 0;">Em resumo: escolha um skillset, jogue os mapas do Dan atual, complete o skillset, suba para o Dan seguinte e acompanhe seu improve no ranking e no seu perfil.</p>
+
 <h2 style="font-size:15pt;font-weight:700;margin:20pt 0 8pt 0;border-bottom:1px solid #ddd;padding-bottom:4pt;">Parte 1 — Explicação simples</h2>
 
 <h3 style="font-size:12pt;font-weight:700;margin:14pt 0 4pt 0;">Tryouts: comparar, não somar</h3>
@@ -131,6 +137,13 @@ export default function DansMath() {
 
         <h1 className="font-heading text-2xl font-extrabold tracking-tight mt-4">Como funciona o ranking dos Dans</h1>
         <p className="text-sm text-muted-foreground mt-1">(e em que ele difere do ranking das Tryouts)</p>
+
+        <Section title="O que são os Dans">
+          <P>Os Brazil Tournament Dans foram criados para incentivar o improve individual dos players brasileiros de torneio. A ideia é oferecer um caminho claro de evolução: cada Dan é uma faixa de dificuldade, e dentro dele você encontra diversos skillsets, que são áreas de habilidade como aim, speed, reading, stamina e outras.</P>
+          <P>Cada skillset reúne um pool de mapas focado naquela habilidade. Ao completar os mapas de um skillset dentro de um Dan, você desbloqueia o próximo nível de dificuldade desse mesmo skillset, e assim vai subindo degrau por degrau. Os mapas vão ficando cada vez mais puxados, e você acompanha seu progresso refletido no ranking e no seu perfil.</P>
+          <P>O foco é melhoria real e consistente, não farmear um número. Por isso o sistema compara você contra os outros jogadores em cada mapa e pesa a sua accuracy, valorizando plays limpas. Completar mais skillsets e mais Dans te coloca mais alto no Dan Rank do perfil, mas completar algo muito bem também conta muito: existe espaço pra quem quer ser generalista e pra quem quer dominar um skillset específico.</P>
+          <P>Em resumo: escolha um skillset, jogue os mapas do Dan atual, complete o skillset, suba para o Dan seguinte e acompanhe seu improve no ranking e no seu perfil.</P>
+        </Section>
 
         <Section title="Parte 1 — Explicação simples">
           <Sub title="Tryouts: comparar, não somar">
