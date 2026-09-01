@@ -24,7 +24,7 @@ export default function PlayerBanner({ user, fallbackName }) {
         ) : (
           <div className="absolute inset-0 bg-gradient-to-br from-primary/25 via-accent/15 to-secondary" />
         )}
-        <div className="absolute inset-0 bg-gradient-to-t from-card via-card/20 to-transparent" />
+        <div className="absolute inset-0 bg-gradient-to-t from-card from-25% via-card/55 to-transparent to-75%" />
         {user?.id && (
           <a
             href={`https://osu.ppy.sh/users/${user.id}`}
