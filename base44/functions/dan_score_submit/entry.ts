@@ -3,8 +3,9 @@
 // token (live /me), then parses the uploaded .osr replay server-side and
 // derives score / accuracy / FC / mods straight from the binary — the client
 // cannot hand-type values. Enforces: osu!standard mode, ScoreV2 always, the
-// map's required mod set, replay ownership (playerName == /me username), and
-// beatmap version match (md5) when the osu! API is reachable. The map's
+// map's required mod set (NoFail always optional), replay ownership
+// (playerName == /me username), and beatmap version match (md5) when the osu!
+// API is reachable. The map's
 // completion requirement + the score cap are enforced server-side too.
 // DanScore RLS locks direct create/update/delete to admin; this function
 // writes via the service role.
@@ -122,6 +123,7 @@ function modAcronyms(bits: number): string[] {
 function normalizeGameplayMods(acronyms: string[]): string[] {
   const set = new Set(acronyms.filter((a) => GAMEPLAY.has(a)));
   set.delete("NC"); // NC includes DT — treat as DT
+  set.delete("NF"); // NoFail is always optional regardless of the map's mod
   return Array.from(set).sort();
 }
 
@@ -135,6 +137,7 @@ function expectedGameplayMods(mod: string): string[] | null {
   const parts = m.split("+").map((s) => s.trim()).filter(Boolean);
   const set = new Set(parts.filter((p) => GAMEPLAY.has(p)));
   set.delete("NC");
+  set.delete("NF"); // NoFail is optional — never required even if listed in the map's mod
   return Array.from(set).sort();
 }
 
