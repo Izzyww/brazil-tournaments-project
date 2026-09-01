@@ -10,7 +10,7 @@ export default function PlayerBanner({ user, fallbackName }) {
   const name = user?.username || fallbackName || "Jogador";
   const initial = (name || "?").charAt(0).toUpperCase();
   return (
-    <div className="overflow-hidden rounded-xl border border-border bg-card">
+    <div className="relative overflow-hidden rounded-xl border border-border bg-card">
       <div className="relative h-44 sm:h-56">
         {user?.cover_url ? (
           <Image
@@ -24,18 +24,21 @@ export default function PlayerBanner({ user, fallbackName }) {
         ) : (
           <div className="absolute inset-0 bg-gradient-to-br from-primary/25 via-accent/15 to-secondary" />
         )}
-        <div className="absolute inset-0 bg-gradient-to-t from-card from-25% via-card/55 to-transparent to-75%" />
-        {user?.id && (
-          <a
-            href={`https://osu.ppy.sh/users/${user.id}`}
-            target="_blank"
-            rel="noreferrer"
-            className="absolute right-3 top-3 inline-flex items-center gap-1 rounded-md border border-white/20 bg-black/30 px-2 py-1 text-[11px] font-medium text-white backdrop-blur hover:bg-black/50"
-          >
-            osu! <ExternalLink className="h-3 w-3" />
-          </a>
-        )}
       </div>
+      {/* Fade overlay — spans the banner AND extends down into the card
+          section so the dark portion bridges the seam instead of cutting
+          off at the image edge. */}
+      <div className="pointer-events-none absolute inset-x-0 top-0 h-64 bg-gradient-to-t from-background/85 via-background/20 to-transparent sm:h-72" />
+      {user?.id && (
+        <a
+          href={`https://osu.ppy.sh/users/${user.id}`}
+          target="_blank"
+          rel="noreferrer"
+          className="absolute right-3 top-3 inline-flex items-center gap-1 rounded-md border border-white/20 bg-black/30 px-2 py-1 text-[11px] font-medium text-white backdrop-blur hover:bg-black/50"
+        >
+          osu! <ExternalLink className="h-3 w-3" />
+        </a>
+      )}
       <div className="relative px-4 pb-4 sm:px-6">
         <div className="-mt-12 flex items-end gap-4 sm:-mt-14">
           {/* Reserved avatar space — placeholder initial when no avatar yet */}
