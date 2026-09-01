@@ -2,16 +2,7 @@ import { fmtSr, fmtBpm, fmtLength, resolveModdedAttrs } from "@/lib/poolConstant
 import PlayableBanner from "@/components/pool/PlayableBanner";
 import RequirementBadge from "./RequirementBadge";
 import DanReplayUpload from "./DanReplayUpload";
-
-const MOD_TONES = {
-  NM: "border-blue-400/50 text-blue-500 dark:text-blue-300",
-  HD: "border-yellow-400/50 text-yellow-500 dark:text-yellow-300",
-  HR: "border-red-400/50 text-red-500 dark:text-red-300",
-  DT: "border-purple-400/50 text-purple-500 dark:text-purple-300",
-  FL: "border-amber-400/50 text-amber-500 dark:text-amber-300",
-  EZ: "border-emerald-400/50 text-emerald-500 dark:text-emerald-300",
-  FM: "border-primary/50 text-primary",
-};
+import { MOD_TONES } from "@/lib/modColors";
 
 function MapRow({ m, dan, pool, myScore, onSaved, session }) {
   const { modded, base } = resolveModdedAttrs(m);
