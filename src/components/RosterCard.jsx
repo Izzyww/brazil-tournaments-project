@@ -1,10 +1,11 @@
 import { Image } from "@/components/ui/image";
 import { Link } from "react-router-dom";
+import { playerRouteFor } from "@/lib/owcEditions";
 
 export default function RosterCard({ username, avatar_url, global_rank, country_rank, shared, owcCount, reserve }) {
   return (
     <Link
-      to={`/player/${encodeURIComponent(username)}`}
+      to={playerRouteFor(username)}
       className={`group relative flex h-full w-full flex-col items-center rounded-[14px] bg-card/60 p-4 text-center backdrop-blur-md transition-colors hover:bg-card ${
         shared ? "border-2 border-primary" : "border border-border hover:border-primary/50"
       }`}

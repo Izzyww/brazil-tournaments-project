@@ -5,6 +5,7 @@ import { base44 } from "@/api/base44Client";
 import { useOsuAuth } from "@/lib/osuAuth";
 import { useDanProgress } from "@/hooks/useDanProgress";
 import { useDanRank } from "@/hooks/useDanRank";
+import { resolvePlayerRef } from "@/lib/owcEditions";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 import PlayerBanner from "@/components/player/PlayerBanner";
@@ -19,6 +20,7 @@ import PlayerDanRank from "@/components/player/PlayerDanRank";
 // tab added for our tiered-course progress and a player-chosen playstyle.
 export default function Player() {
   const { osuUserId } = useParams();
+  const playerRef = resolvePlayerRef(osuUserId);
   const { session } = useOsuAuth();
   const [user, setUser] = useState(null);
   const [error, setError] = useState(null);
@@ -29,17 +31,17 @@ export default function Player() {
   const { progress, badges, loading: loadingDans } = useDanProgress(user?.id);
   const danRank = useDanRank(user?.id);
 
-  const editable = !!session?.osu_user_id && String(session.osu_user_id) === String(osuUserId);
-  const fallbackName = /^\d+$/.test(osuUserId || "") ? "Jogador" : decodeURIComponent(osuUserId || "");
+  const editable = !!session?.osu_user_id && String(session.osu_user_id) === String(playerRef);
+  const fallbackName = /^\d+$/.test(playerRef || "") ? "Jogador" : decodeURIComponent(playerRef || "");
 
   useEffect(() => {
     setUser(null);
     setError(null);
     base44.functions
-      .invoke("osu_api", { action: "user", osu_user_id: osuUserId })
+      .invoke("osu_api", { action: "user", osu_user_id: playerRef })
       .then((res) => setUser(res.data))
       .catch((e) => setError(e?.message || "Falha ao carregar perfil."));
-  }, [osuUserId]);
+  }, [playerRef]);
 
   useEffect(() => {
     if (!user?.id) return;
@@ -64,7 +66,7 @@ export default function Player() {
     try {
       await base44.functions.invoke("osu_auth", {
         action: "setPlaystyle",
-        osu_user_id: String(osuUserId),
+        osu_user_id: String(playerRef),
         playstyle: next,
         access_token: session.access_token,
       });

@@ -87,8 +87,9 @@ export const PLAYER_ALIASES = {
   "daf0nz": { canonical: "Daf0nz", user_id: "14592820" },
   "tio fenrir": { canonical: "Fenrir" },
   "fenrir": { canonical: "Fenrir" },
-  "caco roth": { canonical: "Caco" },
-  "caco": { canonical: "Caco" },
+  "caco roth": { canonical: "Caco", user_id: "1057782" },
+  "caco": { canonical: "Caco", user_id: "1057782" },
+  "polaco": { canonical: "Caco", user_id: "1057782" },
   "blue dragon": { canonical: "Blue Dragon", user_id: "19048" },
   "froslass": { canonical: "Blue Dragon", user_id: "19048" },
   "xxluizxx47": { canonical: "Dropinx" },
@@ -111,6 +112,17 @@ export const profileUrlFor = (username) => {
   const name = a?.canonical || username;
   return `https://osu.ppy.sh/users/${encodeURIComponent(name)}`;
 };
+
+// Internal site profile route (/player/<ref>) — resolves aliases to one
+// identity (preferring the stable osu user id, then the canonical username)
+// so old names on historical rosters all link to the same profile page.
+export const resolvePlayerRef = (raw) => {
+  const a = aliasFor(raw);
+  return a?.user_id || a?.canonical || raw;
+};
+
+export const playerRouteFor = (username) =>
+  `/player/${encodeURIComponent(resolvePlayerRef(username))}`;
 
 // Identity key for counting OWC appearances: merges renamed players via alias
 // user_id (preferred) or canonical name, falling back to the raw username.
