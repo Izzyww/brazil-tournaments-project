@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Link } from "react-router-dom";
 import { Image } from "@/components/ui/image";
 import { Trophy, ArrowRight } from "lucide-react";
-import { STANDINGS, STANDING_RANK } from "@/lib/owcEditions";
+import { STANDINGS, STANDING_RANK, playerRouteFor } from "@/lib/owcEditions";
 
 // Two-pane history browser: compact edition rail (left / top on mobile) +
 // selected-year preview panel (right / below). Replaces the endless timeline
@@ -128,11 +128,9 @@ export default function HistoryExplorer({ editions, playersByEdition, standings,
               {roster.length > 0 ? (
                 <div className="mt-3 grid grid-cols-2 gap-2.5 sm:grid-cols-3 xl:grid-cols-4">
                   {roster.map((p) => (
-                    <a
+                    <Link
                       key={p.id || p.username}
-                      href={`https://osu.ppy.sh/users/${encodeURIComponent(p.username)}`}
-                      target="_blank"
-                      rel="noopener noreferrer"
+                      to={playerRouteFor(p.username)}
                       className="group flex items-center gap-2.5 rounded-xl border border-border bg-secondary/40 px-2.5 py-2 transition-colors hover:border-primary/50 hover:bg-card"
                     >
                       {p.avatar_url ? (
@@ -148,7 +146,7 @@ export default function HistoryExplorer({ editions, playersByEdition, standings,
                           <span className="text-[10px] font-medium uppercase tracking-wide text-muted-foreground">Reserva</span>
                         )}
                       </span>
-                    </a>
+                    </Link>
                   ))}
                 </div>
               ) : (
