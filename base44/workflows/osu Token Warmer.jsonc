@@ -30,7 +30,8 @@
         "warm_token": {
           "call": "invoke_backend_function",
           "with": {
-            "function_name": "osu_token_warm"
+            "function_name": "osu_token_warm",
+            "secret": "brazil_owc_warm_9f3c7a1e8b2d4f6a2e9c4b71"
           },
           "then": "end",
           "x-base44": {

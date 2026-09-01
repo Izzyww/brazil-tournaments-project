@@ -7,8 +7,23 @@
 import { createClientFromRequest } from "npm:@base44/sdk@0.8.44";
 import { getAppToken, readCachedToken } from "../../shared/osuApi.ts";
 
+// Shared secret: only the scheduled "osu! Token Warmer" workflow knows this
+// value (it passes it in the payload). Without it, any public caller is
+// rejected — this function mints osu! API tokens and must not be open.
+const WARM_SECRET = "brazil_owc_warm_9f3c7a1e8b2d4f6a2e9c4b71";
+
 export default async function (req) {
   try {
+    let body = {};
+    try {
+      body = await req.json();
+    } catch (_) {
+      // allow empty body to fall through to the 401 below
+    }
+    if (body?.secret !== WARM_SECRET) {
+      return Response.json({ error: "Unauthorized" }, { status: 401 });
+    }
+
     const base44 = createClientFromRequest(req);
     const svc = base44.asServiceRole;
 
