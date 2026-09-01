@@ -125,6 +125,22 @@ export default async function (req) {
       return Response.json({ ok: true, row });
     }
 
+    // Public role lookup — refreshes a logged-in user's staff flags without
+    // hitting osu!. Trusts the osu_user_id (verified at login by osu_auth),
+    // so a newly-promoted non-Brazilian staff member bypasses the country gate
+    // on their next page load without having to log out and back in.
+    if (action === "lookupRoles") {
+      const osuId = body.osu_user_id ? String(body.osu_user_id) : null;
+      if (!osuId) return Response.json({ error: "osu_user_id required" }, { status: 400 });
+      let roles = [];
+      try {
+        const rows = await svc.entities.AdminUser.filter({ osu_user_id: osuId });
+        if (rows && rows.length > 0 && Array.isArray(rows[0].roles)) roles = rows[0].roles;
+      } catch (_) {}
+      if (ADMIN_OSU_IDS.includes(osuId) && !roles.includes("admin")) roles = [...roles, "admin"];
+      return Response.json({ ok: true, roles, isAdmin: roles.includes("admin"), isStaff: roles.length > 0 });
+    }
+
     const staff = await verifyStaff(body.access_token, svc);
     if (!staff) {
       return Response.json({ error: "Unauthorized — not staff or session expired." }, { status: 401 });

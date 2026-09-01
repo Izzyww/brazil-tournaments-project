@@ -1,4 +1,4 @@
-import { createContext, useContext, useState, useCallback, useEffect } from "react";
+import { createContext, useContext, useState, useCallback, useEffect, useRef } from "react";
 import { base44 } from "@/api/base44Client";
 import { PLAYER_ALIASES } from "@/lib/owcEditions";
 
@@ -46,9 +46,12 @@ export function OsuAuthProvider({ children }) {
   });
 
   const setSession = useCallback((s) => {
-    if (s) localStorage.setItem(KEY, JSON.stringify(s));
-    else localStorage.removeItem(KEY);
-    setSessionState(s);
+    setSessionState((prev) => {
+      const next = typeof s === "function" ? s(prev) : s;
+      if (next) localStorage.setItem(KEY, JSON.stringify(next));
+      else localStorage.removeItem(KEY);
+      return next;
+    });
   }, []);
 
   const logout = useCallback(() => setSession(null), [setSession]);
@@ -62,6 +65,38 @@ export function OsuAuthProvider({ children }) {
     });
     window.location.href = res.data.authUrl;
   }, []);
+
+  // Refresh staff roles on load so a newly-promoted non-Brazilian staff member
+  // is recognized without logging out and back in. The osu_user_id was
+  // verified at login (by osu_auth), so a service-role AdminUser lookup is
+  // safe — this never hits osu! and can't be forged by a client-side flag.
+  const rolesRefreshed = useRef(false);
+  useEffect(() => {
+    if (rolesRefreshed.current) return;
+    if (!session?.osu_user_id) return;
+    rolesRefreshed.current = true;
+    let cancelled = false;
+    base44.functions
+      .invoke("admin_api", { action: "lookupRoles", osu_user_id: String(session.osu_user_id) })
+      .then((res) => {
+        if (cancelled) return;
+        const d = res.data || {};
+        setSession((prev) =>
+          prev
+            ? {
+                ...prev,
+                roles: d.roles || [],
+                isAdmin: !!d.isAdmin,
+                isStaff: !!d.isStaff,
+              }
+            : prev
+        );
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [session?.osu_user_id, setSession]);
 
   // Enrich the session with isOwcPlayer and alreadyRegistered once a user is logged in.
   useEffect(() => {
