@@ -30,6 +30,10 @@
       "type": "string",
       "description": "osu! multiplayer match id \u2014 links to https://osu.ppy.sh/community/matches/<mp_id>"
     },
+    "vod_url": {
+      "type": "string",
+      "description": "VOD (video-on-demand) link for the match, e.g. a Twitch or YouTube URL scraped from the OWC wiki."
+    },
     "order": {
       "type": "integer",
       "default": 0,
