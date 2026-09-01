@@ -1,5 +1,6 @@
 import PopButton from "@/components/PopButton";
 import { useSiteSettings } from "@/lib/siteSettings";
+import YouTubeBackground from "@/components/home/YouTubeBackground";
 import { ArrowDown } from "lucide-react";
 
 // Landing hero — atmospheric osu! gameplay video behind a centered glass card
@@ -10,13 +11,12 @@ export default function HomeHero() {
   return (
     <section id="top" className="relative overflow-hidden">
       <div className="pointer-events-none absolute inset-0 z-0 overflow-hidden">
-        <video
-          className="absolute inset-0 h-full w-full scale-125 object-cover blur-md"
-          src="https://media.base44.com/videos/public/6a79dd2a1babbe1d0de5a7cd/7d0a17507_aim1.mp4"
-          autoPlay
-          loop
-          muted
-          playsInline
+        <YouTubeBackground
+          videoId="KbQFCAUOCNY"
+          start={23}
+          end={97}
+          intervalMs={3000}
+          className="scale-125 blur-md"
         />
         <div className="absolute inset-0 bg-background/55" />
         <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,transparent_35%,hsl(var(--background)/0.8))]" />
