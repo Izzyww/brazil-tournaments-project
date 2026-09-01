@@ -65,7 +65,7 @@ export default function Footer() {
           </div>
         </div>
         <div className="mt-10 border-t border-border pt-6 text-xs text-muted-foreground">
-          © {new Date().getFullYear()} Brazil osu! World Cup. Portal feito por fãs. osu! é uma marca de ppy Pty Ltd.
+          © {new Date().getFullYear()} Brazil osu! World Cup. Site made by fans. osu! is a trademark of ppy Pty Ltd. | Site feito por fãs. osu! é uma marca de ppy Pty Ltd.
         </div>
       </div>
     </footer>
