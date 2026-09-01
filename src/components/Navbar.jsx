@@ -76,7 +76,6 @@ export default function Navbar() {
                     {g.children.map((c) => (
                       <DropdownMenuItem key={c.to} asChild>
                         <Link to={c.to} className={`cursor-pointer justify-center text-sm font-medium ${c.live ? "font-semibold text-primary" : ""}`}>
-                          {c.live && <span className="mr-1.5 inline-block h-1.5 w-1.5 animate-pulse rounded-full bg-primary" />}
                           {c.label}
                         </Link>
                       </DropdownMenuItem>
@@ -210,7 +209,6 @@ export default function Navbar() {
                         onClick={() => setOpen(false)}
                         className={`flex items-center gap-2 rounded-md px-6 py-2.5 text-sm font-medium transition-colors hover:bg-secondary hover:text-foreground ${c.live ? "font-semibold text-primary" : "text-muted-foreground"}`}
                       >
-                        {c.live && <span className="inline-block h-1.5 w-1.5 animate-pulse rounded-full bg-primary" />}
                         {c.label}
                       </Link>
                     )

@@ -30,8 +30,8 @@ export default function LiveSeasonBanner() {
         className="group relative flex flex-col gap-4 overflow-hidden rounded-3xl border border-primary/40 bg-primary/5 p-8 transition-colors hover:border-primary/60 hover:bg-primary/10 sm:flex-row sm:items-center sm:justify-between"
       >
         <div>
-          <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-widest text-primary">
-            <span className="inline-block h-2 w-2 animate-pulse rounded-full bg-primary" /> Inscrições abertas
+          <div className="text-xs font-semibold uppercase tracking-widest text-primary">
+            Inscrições abertas
           </div>
           <h2 className="mt-2 font-heading text-3xl font-extrabold tracking-tight sm:text-4xl">Tryouts {husk.year}</h2>
           <p className="mt-2 max-w-xl text-sm text-muted-foreground">
