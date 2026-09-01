@@ -1,5 +1,6 @@
 import { Link } from "react-router-dom";
 import HoverLink from "@/components/HoverLink";
+import { useOsuAuth } from "@/lib/osuAuth";
 
 function FooterCol({ title, links }) {
   return (
@@ -24,6 +25,15 @@ function FooterCol({ title, links }) {
 }
 
 export default function Footer() {
+  const { session } = useOsuAuth();
+  const isAdmin = !!(session?.isAdmin || session?.isStaff);
+
+  const equipeLinks = [
+    { label: "Inscreva-se", to: "/signup" },
+    ...(isAdmin ? [{ label: "Admin", to: "/admin" }] : []),
+    { label: "Documentação", to: "/docs" },
+  ];
+
   return (
     <footer className="border-t border-border bg-background">
       <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6">
@@ -46,15 +56,7 @@ export default function Footer() {
                 { label: "Rosters", to: "/rosters" },
               ]}
             />
-            <FooterCol
-              title="Equipe"
-              links={[
-                { label: "Inscreva-se", to: "/signup" },
-                { label: "Admin", to: "/admin" },
-                { label: "Documentação", to: "/docs" },
-                { label: "Status da API", to: "/status" },
-              ]}
-            />
+            <FooterCol title="Equipe" links={equipeLinks} />
             <FooterCol
               title="osu!"
               links={[
