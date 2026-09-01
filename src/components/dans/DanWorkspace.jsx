@@ -2,7 +2,6 @@ import { useEffect, useState, useCallback, useMemo } from "react";
 import { Loader2, Lock, Map, BarChart2, BookOpen, ChevronRight } from "lucide-react";
 import { Link } from "react-router-dom";
 import { base44 } from "@/api/base44Client";
-import { getPoolConfig } from "@/lib/poolDefaults";
 import { applyGlobalRequirement } from "@/lib/danRequirements";
 import DanMapList from "./DanMapList";
 import DanLeaderboard from "./DanLeaderboard";
@@ -11,21 +10,6 @@ const TABS = [
   { id: "mappool", label: "Mappool", icon: Map },
   { id: "leaderboard", label: "Leaderboard", icon: BarChart2 },
 ];
-
-function bySlot(config) {
-  const order = (config?.skillsets || []).reduce((acc, s, i) => {
-    acc[s.id] = i;
-    return acc;
-  }, {});
-  return (a, b) => {
-    const ai = order[a.skillset] ?? 99;
-    const bi = order[b.skillset] ?? 99;
-    if (ai !== bi) return ai - bi;
-    const an = parseInt(String(a.slot).replace(/\D/g, ""), 10) || 0;
-    const bn = parseInt(String(b.slot).replace(/\D/g, ""), 10) || 0;
-    return an - bn;
-  };
-}
 
 // The right pane of the Dans page: a single Dan's skillset pool with three
 // tabs (Mappool / Submeter scores / Leaderboard). Maps + scores are loaded
@@ -79,10 +63,15 @@ export default function DanWorkspace({ dan, unlocked, session }) {
   }, [activePoolId, loadScores]);
 
   const activePool = pools.find((p) => p.id === activePoolId);
-  const config = activePool ? getPoolConfig(activePool) : null;
+  // Sort by the persisted `order` field — the same order the admin set via
+  // drag-and-drop in the master pool. The API already returns rows sorted by
+  // `order`, but we re-sort here in case filters/realtime reorder the array.
   const assembly = useMemo(
-    () => applyGlobalRequirement(maps.filter((m) => m.slot).sort(bySlot(config)), activePool),
-    [maps, config, activePool]
+    () => applyGlobalRequirement(
+      maps.filter((m) => m.slot).sort((a, b) => (a.order ?? 0) - (b.order ?? 0)),
+      activePool
+    ),
+    [maps, activePool]
   );
 
   const myScores = useMemo(() => {
