@@ -100,6 +100,9 @@ export const PLAYER_ALIASES = {
   "zubs": { canonical: "zubs", user_id: "4253615" },
   "igor cabra": { canonical: "Mirtrax", user_id: "2290888" },
   "mirtrax": { canonical: "Mirtrax", user_id: "2290888" },
+  "vitorskull": { canonical: "NOUMEN BREAK", user_id: "10223298" },
+  "noumenbreak": { canonical: "NOUMEN BREAK", user_id: "10223298" },
+  "noumen break": { canonical: "NOUMEN BREAK", user_id: "10223298" },
 };
 
 export const aliasFor = (username) => PLAYER_ALIASES[(username || "").toLowerCase()];
