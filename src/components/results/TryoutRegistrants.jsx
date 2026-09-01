@@ -5,6 +5,12 @@ import { aliasFor, identityKey, getEdition } from "@/lib/owcEditions";
 import { isExcluded } from "@/lib/tryoutEligibility";
 import { Link } from "react-router-dom";
 import { Loader2, Info } from "lucide-react";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
 
 const EXCLUDED_TOOLTIP = "Player fora do range ou jogando apenas 4fun";
 
@@ -88,7 +94,6 @@ export default function TryoutRegistrants() {
           <Link
             key={p.id}
             to={`/player/${uid || encodeURIComponent(p.username)}`}
-            title={excluded ? EXCLUDED_TOOLTIP : undefined}
             className={`group flex flex-col items-center rounded-2xl border p-4 text-center backdrop-blur transition-colors hover:border-primary/40 hover:bg-card ${
               excluded
                 ? "border-border/40 bg-secondary/20 grayscale opacity-60 hover:opacity-80"
@@ -109,9 +114,18 @@ export default function TryoutRegistrants() {
                 {p.username}
               </div>
               {excluded && (
-                <span title={EXCLUDED_TOOLTIP} className="inline-flex shrink-0 text-muted-foreground">
-                  <Info className="h-3.5 w-3.5" />
-                </span>
+                <TooltipProvider delayDuration={150}>
+                  <Tooltip>
+                    <TooltipTrigger asChild>
+                      <span className="inline-flex shrink-0 cursor-help text-muted-foreground">
+                        <Info className="h-3.5 w-3.5" />
+                      </span>
+                    </TooltipTrigger>
+                    <TooltipContent side="bottom" className="max-w-[220px] text-center text-xs font-medium">
+                      {EXCLUDED_TOOLTIP}
+                    </TooltipContent>
+                  </Tooltip>
+                </TooltipProvider>
               )}
             </div>
             <div className="mt-0.5 font-mono text-[10px] text-muted-foreground">
