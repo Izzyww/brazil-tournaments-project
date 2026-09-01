@@ -369,13 +369,14 @@ export default async function (req) {
       return Response.json({ rows: rows || [] });
     }
     if (action === "saveRoundVideo") {
-      if (!body.edition || !body.round || !body.video_id) {
-        return Response.json({ error: "edition, round, video_id required" }, { status: 400 });
+      if (!body.edition || !body.round || (!body.video_id && !body.vod_url)) {
+        return Response.json({ error: "edition, round and (video_id or vod_url) required" }, { status: 400 });
       }
       const data = {
         edition: String(body.edition),
         round: body.round,
-        video_id: body.video_id,
+        video_id: body.video_id || "",
+        vod_url: body.vod_url || "",
         title: body.title || "",
       };
       let row;

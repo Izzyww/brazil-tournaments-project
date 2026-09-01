@@ -236,24 +236,41 @@ export default function YearDetail() {
             </div>
           ) : (
             <div className="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-              {sortedVideos.map((v) => (
-                <div key={v.id} className="overflow-hidden rounded-2xl border border-border bg-card/60 backdrop-blur-md">
-                  <div className="relative aspect-video overflow-hidden bg-secondary">
-                    <a href={`https://www.youtube.com/watch?v=${v.video_id}`} target="_blank" rel="noreferrer" className="group block h-full w-full">
-                      <img src={`https://i.ytimg.com/vi/${v.video_id}/hqdefault.jpg`} alt={v.round} loading="lazy" className="h-full w-full object-cover opacity-80 transition-transform group-hover:scale-105" />
-                      <div className="absolute inset-0 flex items-center justify-center bg-background/30">
-                        <span className="flex h-12 w-12 items-center justify-center rounded-full border border-border bg-background/70 backdrop-blur">
-                          <Film className="h-5 w-5 text-primary" />
-                        </span>
-                      </div>
-                    </a>
+              {sortedVideos.map((v) => {
+                const ytId = v.video_id || (/(?:youtu\.be\/|v=)([A-Za-z0-9_-]{11})/.exec(v.vod_url || "") || [])[1] || null;
+                const href = v.vod_url || (ytId ? `https://www.youtube.com/watch?v=${ytId}` : null);
+                const isTwitch = /twitch\.tv/.test(v.vod_url || "");
+                const thumb = ytId ? `https://i.ytimg.com/vi/${ytId}/hqdefault.jpg` : null;
+                return (
+                  <div key={v.id} className="overflow-hidden rounded-2xl border border-border bg-card/60 backdrop-blur-md">
+                    <div className="relative aspect-video overflow-hidden bg-secondary">
+                      {href ? (
+                        <a href={href} target="_blank" rel="noreferrer" className="group block h-full w-full">
+                          {thumb ? (
+                            <img src={thumb} alt={v.round} loading="lazy" className="h-full w-full object-cover opacity-80 transition-transform group-hover:scale-105" />
+                          ) : (
+                            <div className="h-full w-full bg-gradient-to-br from-secondary to-muted" />
+                          )}
+                          <div className="absolute inset-0 flex items-center justify-center bg-background/30">
+                            <span className="flex h-12 w-12 items-center justify-center rounded-full border border-border bg-background/70 backdrop-blur">
+                              <Film className="h-5 w-5 text-primary" />
+                            </span>
+                          </div>
+                        </a>
+                      ) : (
+                        <div className="flex h-full w-full items-center justify-center bg-secondary">
+                          <Film className="h-6 w-6 text-muted-foreground" />
+                        </div>
+                      )}
+                    </div>
+                    <div className="p-3">
+                      <div className="text-sm font-medium">{v.round}</div>
+                      {v.title && <div className="text-xs text-muted-foreground">{v.title}</div>}
+                      {isTwitch && <div className="mt-0.5 text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">Twitch VOD</div>}
+                    </div>
                   </div>
-                  <div className="p-3">
-                    <div className="text-sm font-medium">{v.round}</div>
-                    {v.title && <div className="text-xs text-muted-foreground">{v.title}</div>}
-                  </div>
-                </div>
-              ))}
+                );
+              })}
             </div>
           )}
         </section>

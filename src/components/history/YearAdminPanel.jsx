@@ -31,6 +31,7 @@ export default function YearAdminPanel({ editionId, year, roster, roundVideos, c
 
   const [rvRound, setRvRound] = useState(ROUND_OPTIONS[0]);
   const [rvId, setRvId] = useState("");
+  const [rvVodUrl, setRvVodUrl] = useState("");
   const [rvTitle, setRvTitle] = useState("");
   const [savingRv, setSavingRv] = useState(false);
 
@@ -94,8 +95,8 @@ export default function YearAdminPanel({ editionId, year, roster, roundVideos, c
   };
 
   const addRoundVideo = async () => {
-    if (!rvId) {
-      alert("Informe o YouTube video id.");
+    if (!rvId && !rvVodUrl) {
+      alert("Informe o YouTube id ou a URL do VOD.");
       return;
     }
     setSavingRv(true);
@@ -104,9 +105,11 @@ export default function YearAdminPanel({ editionId, year, roster, roundVideos, c
         edition: String(editionId),
         round: rvRound,
         video_id: rvId,
+        vod_url: rvVodUrl,
         title: rvTitle,
       });
       setRvId("");
+      setRvVodUrl("");
       setRvTitle("");
       reload();
     } catch {
@@ -276,7 +279,7 @@ export default function YearAdminPanel({ editionId, year, roster, roundVideos, c
                     className="flex items-center gap-2 rounded-md border border-border bg-background/60 px-3 py-2 text-sm"
                   >
                     <span className="font-medium">{v.round}</span>
-                    <span className="truncate text-muted-foreground">{v.title || v.video_id}</span>
+                    <span className="truncate text-muted-foreground">{v.title || v.vod_url || v.video_id}</span>
                     <button
                       onClick={() => removeRoundVideo(v.id)}
                       className="ml-auto text-muted-foreground hover:text-destructive"
@@ -310,6 +313,15 @@ export default function YearAdminPanel({ editionId, year, roster, roundVideos, c
                   onChange={(e) => setRvId(e.target.value)}
                   placeholder="dQw4w9WgXcQ"
                   className="mt-1 w-44 rounded-md border border-input bg-background px-3 py-2 text-sm"
+                />
+              </div>
+              <div>
+                <label className="text-xs text-muted-foreground">VOD URL (Twitch/YouTube)</label>
+                <input
+                  value={rvVodUrl}
+                  onChange={(e) => setRvVodUrl(e.target.value)}
+                  placeholder="https://www.twitch.tv/videos/…"
+                  className="mt-1 w-56 rounded-md border border-input bg-background px-3 py-2 text-sm"
                 />
               </div>
               <div>

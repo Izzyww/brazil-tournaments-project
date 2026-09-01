@@ -12,16 +12,37 @@
     },
     "video_id": {
       "type": "string",
-      "description": "YouTube video id"
+      "description": "YouTube video id (used for legacy round-recap videos)"
+    },
+    "vod_url": {
+      "type": "string",
+      "description": "Direct VOD link for a specific match (Twitch or YouTube), scraped from the OWC wiki or added by an admin."
     },
     "title": {
       "type": "string",
-      "description": "Optional display title"
+      "description": "Optional display title, e.g. 'Brasil vs Finl\u00e2ndia (6-4)'"
     }
   },
   "required": [
     "edition",
-    "round",
-    "video_id"
-  ]
+    "round"
+  ],
+  "rls": {
+    "read": {},
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
 }
