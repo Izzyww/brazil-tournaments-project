@@ -7,8 +7,9 @@ import RosterCard from "@/components/RosterCard";
 import YearAdminPanel from "@/components/history/YearAdminPanel";
 import EditionMatchCard from "@/components/history/EditionMatchCard";
 import { Image } from "@/components/ui/image";
-import { STANDINGS, getEdition, canonicalUsername, profileUrlFor } from "@/lib/owcEditions";
+import { STANDINGS, getEdition, canonicalUsername, profileUrlFor, identityKey } from "@/lib/owcEditions";
 import { useOsuAuth } from "@/lib/osuAuth";
+import CommentaryComposer from "@/components/history/CommentaryComposer";
 import { ArrowLeft, Trophy, MessageSquare, Film, Swords } from "lucide-react";
 
 const ROUND_ORDER = ["Group Stage", "Round of 32", "Round of 16", "Quarterfinals", "Semifinals", "Finals", "Grand Finals"];
@@ -105,6 +106,17 @@ export default function YearDetail() {
     : STANDINGS[edition.id];
   const description = year?.description;
   const sortedVideos = [...roundVideos].sort((a, b) => roundRank(a.round) - roundRank(b.round));
+
+  // Can the logged-in roster player add their own statement here? Matches by
+  // alias identity (survives renames we've mapped) or by cached osu avatar URL.
+  const myKey = session ? identityKey({ username: session.username }) : null;
+  const canComment =
+    !!session?.access_token &&
+    players.some(
+      (p) =>
+        identityKey(p) === myKey ||
+        (p.avatar_url && session.avatar_url && p.avatar_url === session.avatar_url)
+    );
 
   return (
     <div className="min-h-screen bg-background text-foreground">
@@ -250,29 +262,36 @@ export default function YearDetail() {
           <h2 className="font-heading text-xl font-extrabold tracking-tight">Vozes do elenco</h2>
           <p className="mt-1 text-sm text-muted-foreground">Depoimentos dos jogadores sobre a campanha.</p>
           {commentary.length === 0 ? (
-            <div className="mt-5 rounded-2xl border border-dashed border-border p-8 text-center text-sm text-muted-foreground">
-              <MessageSquare className="mx-auto mb-2 h-6 w-6 opacity-50" />
-              Sem depoimentos cadastrados para esta edição ainda.
+            <div className="mt-5 space-y-4">
+              <div className="rounded-2xl border border-dashed border-border p-8 text-center text-sm text-muted-foreground">
+                <MessageSquare className="mx-auto mb-2 h-6 w-6 opacity-50" />
+                Sem depoimentos cadastrados para esta edição ainda.
+                {canComment ? " Seja o primeiro a adicionar!" : ""}
+              </div>
+              {canComment && <CommentaryComposer editionId={editionId} session={session} onSaved={load} />}
             </div>
           ) : (
-            <div className="mt-5 grid grid-cols-1 gap-4 md:grid-cols-2">
-              {commentary.map((c) => (
-                <div key={c.id} className="rounded-2xl border border-border bg-card/60 p-5 backdrop-blur-md">
-                  <div className="flex items-center gap-3">
-                    {c.avatar_url ? (
-                      <Image src={c.avatar_url} alt={c.username} className="h-10 w-10 rounded-full" fittingType="fill" />
-                    ) : (
-                      <div className="flex h-10 w-10 items-center justify-center rounded-full bg-secondary font-heading text-sm font-extrabold text-muted-foreground">
-                        {c.username ? c.username.charAt(0).toUpperCase() : "?"}
-                      </div>
-                    )}
-                    <a href={profileUrlFor(c.username)} target="_blank" rel="noreferrer" className="text-sm font-semibold hover:text-primary">
-                      {c.username}
-                    </a>
+            <div className="mt-5 space-y-4">
+              {canComment && <CommentaryComposer editionId={editionId} session={session} onSaved={load} />}
+              <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+                {commentary.map((c) => (
+                  <div key={c.id} className="rounded-2xl border border-border bg-card/60 p-5 backdrop-blur-md">
+                    <div className="flex items-center gap-3">
+                      {c.avatar_url ? (
+                        <Image src={c.avatar_url} alt={c.username} className="h-10 w-10 rounded-full" fittingType="fill" />
+                      ) : (
+                        <div className="flex h-10 w-10 items-center justify-center rounded-full bg-secondary font-heading text-sm font-extrabold text-muted-foreground">
+                          {c.username ? c.username.charAt(0).toUpperCase() : "?"}
+                        </div>
+                      )}
+                      <a href={profileUrlFor(c.username)} target="_blank" rel="noreferrer" className="text-sm font-semibold hover:text-primary">
+                        {c.username}
+                      </a>
+                    </div>
+                    <p className="mt-3 text-sm leading-relaxed text-muted-foreground">{c.text}</p>
                   </div>
-                  <p className="mt-3 text-sm leading-relaxed text-muted-foreground">{c.text}</p>
-                </div>
-              ))}
+                ))}
+              </div>
             </div>
           )}
         </section>

@@ -93,6 +93,38 @@ export default async function (req) {
       return Response.json({ ok: true, players: updated.players });
     }
 
+    // ---- Player self-commentary (any roster player of the edition) ----
+    // A logged-in osu! user who was part of this edition's roster may add their
+    // own statement. Membership is verified server-side against the stored
+    // roster (avatar_url match survives renames; username match is the fallback).
+    if (action === "playerCommentary") {
+      const me = await verifyOsu(body.access_token);
+      if (!me) return Response.json({ error: "Entre com o osu! para adicionar um depoimento." }, { status: 401 });
+      if (!body.edition || !body.text || !String(body.text).trim())
+        return Response.json({ error: "edition e text são obrigatórios." }, { status: 400 });
+      const edition = String(body.edition);
+      const text = String(body.text).trim().slice(0, 1000);
+      const roster = await svc.entities.RosterPlayer.filter({ edition });
+      const myAvatar = me.avatar_url || "";
+      const myName = (me.username || "").toLowerCase();
+      const isMember = (roster || []).some((p) =>
+        (p.avatar_url && myAvatar && p.avatar_url === myAvatar) ||
+        (p.username || "").toLowerCase() === myName
+      );
+      if (!isMember)
+        return Response.json({ error: "Você não faz parte do elenco desta edição." }, { status: 403 });
+      const data = { edition, username: me.username, avatar_url: me.avatar_url || null, text };
+      const existing = (await svc.entities.PlayerCommentary.filter({ edition })) || [];
+      const mine = existing.find((c) =>
+        (c.avatar_url && myAvatar && c.avatar_url === myAvatar) ||
+        (c.username || "").toLowerCase() === myName
+      );
+      let row;
+      if (mine) row = await svc.entities.PlayerCommentary.update(mine.id, { text });
+      else row = await svc.entities.PlayerCommentary.create(data);
+      return Response.json({ ok: true, row });
+    }
+
     const staff = await verifyStaff(body.access_token, svc);
     if (!staff) {
       return Response.json({ error: "Unauthorized — not staff or session expired." }, { status: 401 });
