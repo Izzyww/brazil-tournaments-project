@@ -7,7 +7,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Heart, Trash2, Loader2, CheckCircle2, XCircle } from "lucide-react";
+import { Heart, Trash2, Loader2, CheckCircle2, XCircle, Gamepad2 } from "lucide-react";
 import AdminTryoutYears from "@/components/admin/AdminTryoutYears";
 
 const STATUSES = ["pending", "reviewing", "shortlisted", "accepted", "rejected"];
@@ -63,6 +63,16 @@ export default function AdminTryouts({ api }) {
     }
   };
 
+  const toggleFourFun = async (r) => {
+    const next = !r.fourfun;
+    setRows((prev) => prev.map((x) => (x.id === r.id ? { ...x, fourfun: next } : x)));
+    try {
+      await api("toggleFourFun", { id: r.id, fourfun: next });
+    } catch {
+      setRows((prev) => prev.map((x) => (x.id === r.id ? { ...x, fourfun: r.fourfun } : x)));
+    }
+  };
+
   const deleteApplicant = async (r) => {
     if (!window.confirm(`Remover ${r.username} dos candidatos?`)) return;
     setRows((prev) => prev.filter((x) => x.id !== r.id));
@@ -102,6 +112,7 @@ export default function AdminTryouts({ api }) {
               <th className="p-3">PP</th>
               <th className="p-3">Precisão</th>
               <th className="p-3">Elegibilidade</th>
+              <th className="p-3">4fun</th>
               <th className="p-3">Status</th>
               <th className="p-3"></th>
             </tr>
@@ -110,7 +121,7 @@ export default function AdminTryouts({ api }) {
             {rows.map((r) => (
               <tr
                 key={r.id}
-                className={`border-t border-border transition-colors ${r.hearted ? "bg-accent/5" : ""}`}
+                className={`border-t border-border transition-colors ${r.hearted ? "bg-accent/5" : ""} ${r.fourfun ? "opacity-60" : ""}`}
               >
                 <td className="p-3">
                   <button onClick={() => toggleHeart(r)} aria-label="Favoritar">
@@ -141,6 +152,19 @@ export default function AdminTryouts({ api }) {
                   <EligibilityBadge rank={r.global_rank} />
                 </td>
                 <td className="p-3">
+                  <button
+                    onClick={() => toggleFourFun(r)}
+                    title={r.fourfun ? "4fun — não conta para a classificação" : "Marcar como 4fun"}
+                    aria-label="Marcar 4fun"
+                  >
+                    <Gamepad2
+                      className={`h-4 w-4 ${
+                        r.fourfun ? "text-primary" : "text-muted-foreground/40 hover:text-muted-foreground"
+                      }`}
+                    />
+                  </button>
+                </td>
+                <td className="p-3">
                   <Select value={r.status} onValueChange={(v) => setStatus(r.id, v)}>
                     <SelectTrigger className="w-36 capitalize">
                       <SelectValue />
@@ -167,7 +191,7 @@ export default function AdminTryouts({ api }) {
             ))}
             {rows.length === 0 && (
               <tr>
-                <td colSpan={8} className="p-8 text-center text-muted-foreground">
+                <td colSpan={9} className="p-8 text-center text-muted-foreground">
                   Nenhuma inscrição ainda.
                 </td>
               </tr>

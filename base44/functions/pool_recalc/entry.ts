@@ -74,21 +74,34 @@ export default async function (req) {
         weights: m.weights || (m.skillset ? { [m.skillset]: 1 } : {}),
       }));
 
+      // Registrants flagged 4fun (by an admin) or outside the OWC rank range
+      // never count toward the ranking — drop their scores before calculating.
+      const RANK_CAP = 10000;
+      const signups = await svc.entities.TryoutSignup.list();
+      const excludedIds = new Set();
+      for (const s of (signups || [])) {
+        if (!s.osu_user_id) continue;
+        const oor = s.global_rank == null || Number(s.global_rank) > RANK_CAP;
+        if (s.fourfun || oor) excludedIds.add(String(s.osu_user_id));
+      }
+      const matchPlayerIds = [...new Set(scored.map((s) => String(s.userId)))];
+      const excluded_player_ids = matchPlayerIds.filter((id) => excludedIds.has(id));
+
       let unregistered = [];
       if (body.website_only) {
-        const signups = await svc.entities.TryoutSignup.list();
-        const registered = new Set(signups.map((s) => String(s.osu_user_id)));
-        const playerIds = new Set(scored.map((s) => String(s.userId)));
-        unregistered = [...playerIds].filter((id) => !registered.has(id));
+        const registered = new Set((signups || []).map((s) => String(s.osu_user_id)));
+        unregistered = matchPlayerIds.filter((id) => !registered.has(id));
       }
 
-      const result = calculateResults(mathMaps, scored);
+      const calcScores = scored.filter((s) => !excludedIds.has(String(s.userId)));
+      const result = calculateResults(mathMaps, calcScores);
 
       return Response.json({
         match: { name: match.name, end_time: match.end_time, user_count: match.user_count },
         matched: scored.length,
         unmatched_count: unmatched.length,
         unregistered_player_ids: unregistered,
+        excluded_player_ids,
         ranking: result,
       });
     }

@@ -76,6 +76,11 @@
     "hearted": {
       "type": "boolean",
       "default": false
+    },
+    "fourfun": {
+      "type": "boolean",
+      "default": false,
+      "description": "Jogando apenas por divers\u00e3o (4fun) \u2014 n\u00e3o conta para a classifica\u00e7\u00e3o. Marcado pelo admin ou automaticamente quando o jogador est\u00e1 fora do range de rank."
     }
   },
   "required": [

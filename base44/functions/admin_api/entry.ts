@@ -142,7 +142,7 @@ export default async function (req) {
       listRoundVideos: "admin", saveRoundVideo: "admin", deleteRoundVideo: "admin",
       listCommentary: "admin", saveCommentary: "admin", deleteCommentary: "admin",
       listMatches: "admin", saveMatch: "admin", deleteMatch: "admin",
-      listApplicants: "admin", deleteApplicant: "admin", setApplicantStatus: "admin", toggleHeart: "admin",
+      listApplicants: "admin", deleteApplicant: "admin", setApplicantStatus: "admin", toggleHeart: "admin", toggleFourFun: "admin",
       createPool: "pooler", updatePool: "pooler", deletePool: "pooler",
       createPoolMap: "pooler", updatePoolMap: "pooler", deletePoolMap: "pooler", reorderPoolMaps: "pooler",
       listDans: "pooler", createDan: "pooler", updateDan: "pooler", deleteDan: "pooler",
@@ -476,6 +476,14 @@ export default async function (req) {
     if (action === "toggleHeart") {
       if (!body.id) return Response.json({ error: "id required" }, { status: 400 });
       const row = await base44.asServiceRole.entities.TryoutSignup.update(body.id, { hearted: !!body.hearted });
+      return Response.json({ ok: true, row });
+    }
+
+    // Mark a registrant as 4fun — they keep showing on the site (grayed out)
+    // but are excluded from the ranking calculation.
+    if (action === "toggleFourFun") {
+      if (!body.id) return Response.json({ error: "id required" }, { status: 400 });
+      const row = await base44.asServiceRole.entities.TryoutSignup.update(body.id, { fourfun: !!body.fourfun });
       return Response.json({ ok: true, row });
     }
 

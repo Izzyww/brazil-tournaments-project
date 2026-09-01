@@ -2,8 +2,11 @@ import { useEffect, useState } from "react";
 import { base44 } from "@/api/base44Client";
 import { Image } from "@/components/ui/image";
 import { aliasFor, identityKey, getEdition } from "@/lib/owcEditions";
+import { isExcluded } from "@/lib/tryoutEligibility";
 import { Link } from "react-router-dom";
-import { Loader2 } from "lucide-react";
+import { Loader2, Info } from "lucide-react";
+
+const EXCLUDED_TOOLTIP = "Player fora do range ou jogando apenas 4fun";
 
 function editionLabel(p) {
   return getEdition(String(p.edition))?.label || String(p.year || p.edition);
@@ -80,13 +83,19 @@ export default function TryoutRegistrants() {
         const uid = p.osu_user_id ? String(p.osu_user_id) : null;
         const tags =
           (uid && byUid[uid]) || byKey[identityKey({ username: p.username })] || [];
+        const excluded = isExcluded(p);
         return (
           <Link
             key={p.id}
             to={`/player/${uid || encodeURIComponent(p.username)}`}
-            className="group flex flex-col items-center rounded-2xl border border-border bg-card/60 p-4 text-center backdrop-blur transition-colors hover:border-primary/40 hover:bg-card"
+            title={excluded ? EXCLUDED_TOOLTIP : undefined}
+            className={`group flex flex-col items-center rounded-2xl border p-4 text-center backdrop-blur transition-colors hover:border-primary/40 hover:bg-card ${
+              excluded
+                ? "border-border/40 bg-secondary/20 grayscale opacity-60 hover:opacity-80"
+                : "border-border bg-card/60 hover:bg-card"
+            }`}
           >
-            <div className="h-16 w-16 overflow-hidden rounded-full border-2 border-primary/30 transition-colors group-hover:border-primary/60">
+            <div className={`h-16 w-16 overflow-hidden rounded-full border-2 transition-colors group-hover:border-primary/60 ${excluded ? "border-border/50" : "border-primary/30"}`}>
               {p.avatar_url ? (
                 <Image src={p.avatar_url} alt={p.username} className="h-full w-full object-cover" fittingType="fill" />
               ) : (
@@ -95,8 +104,15 @@ export default function TryoutRegistrants() {
                 </div>
               )}
             </div>
-            <div className="mt-3 max-w-full truncate font-heading text-sm font-extrabold leading-tight">
-              {p.username}
+            <div className="mt-3 flex items-center gap-1">
+              <div className="max-w-full truncate font-heading text-sm font-extrabold leading-tight">
+                {p.username}
+              </div>
+              {excluded && (
+                <span title={EXCLUDED_TOOLTIP} className="inline-flex shrink-0 text-muted-foreground">
+                  <Info className="h-3.5 w-3.5" />
+                </span>
+              )}
             </div>
             <div className="mt-0.5 font-mono text-[10px] text-muted-foreground">
               {uid ? `#${uid}` : "ID pendente"}
