@@ -15,16 +15,14 @@ import PlayerBottomStats from "@/components/player/PlayerBottomStats";
 import PlayerDanProgress from "@/components/player/PlayerDanProgress";
 import PlayerDanRank from "@/components/player/PlayerDanRank";
 
-// Public player profile. Layout mirrors the osu! profile (breadcrumb → tabs →
-// banner → rank/bio/bottom stats) in the site's design tokens, with a Dans
-// tab added for our tiered-course progress and a player-chosen playstyle.
+// Public player profile. The osu! info and the site's Dans progress are shown
+// together in a single flow (no tabs), with a player-chosen playstyle.
 export default function Player() {
   const { osuUserId } = useParams();
   const playerRef = resolvePlayerRef(osuUserId);
   const { session } = useOsuAuth();
   const [user, setUser] = useState(null);
   const [error, setError] = useState(null);
-  const [tab, setTab] = useState("info");
   const [playstyle, setPlaystyle] = useState("mouse");
   const [hasProfile, setHasProfile] = useState(false);
   const [savingStyle, setSavingStyle] = useState(false);
@@ -78,34 +76,11 @@ export default function Player() {
     }
   };
 
-  const tabs = [
-    { id: "info", label: "info" },
-    { id: "dans", label: "Dans" },
-  ];
-
   return (
     <div className="min-h-screen bg-background text-foreground">
       <Navbar />
       <main className="mx-auto max-w-5xl px-4 py-8 sm:px-6">
         <div className="text-xs text-muted-foreground">Informações do jogador</div>
-
-        <div className="mt-2 flex gap-6 border-b border-border">
-          {tabs.map((t) => (
-            <button
-              key={t.id}
-              type="button"
-              onClick={() => setTab(t.id)}
-              className={
-                "border-b-2 px-1 pb-2 text-sm font-medium transition-colors " +
-                (tab === t.id
-                  ? "border-primary text-foreground"
-                  : "border-transparent text-muted-foreground hover:text-foreground")
-              }
-            >
-              {t.label}
-            </button>
-          ))}
-        </div>
 
         <div className="mt-6">
           <PlayerBanner user={user} fallbackName={fallbackName} />
@@ -120,29 +95,35 @@ export default function Player() {
           <div className="flex justify-center py-12">
             <Loader2 className="h-6 w-6 animate-spin text-primary" />
           </div>
-        ) : tab === "info" ? (
-          <div className="mt-4 space-y-4">
-            <div className="grid gap-4 lg:grid-cols-2">
-              <PlayerDanHero user={user} danRank={danRank} />
-              <PlayerBio
-                user={user}
-                playstyle={playstyle}
-                hasProfile={hasProfile}
-                editable={editable}
-                saving={savingStyle}
-                onPlaystyleChange={changePlaystyle}
-              />
-            </div>
-            <PlayerBottomStats user={user} badges={badges} />
-          </div>
         ) : (
-          <div className="mt-4 space-y-6">
-            <PlayerDanRank osuUserId={user?.id} danRank={danRank} />
-            <div>
-              <h2 className="font-heading text-lg font-bold tracking-tight">Progresso nos Dans</h2>
-              <p className="text-sm text-muted-foreground">Dans completados e score por skillset.</p>
-              <div className="mt-4">
-                <PlayerDanProgress progress={progress} loading={loadingDans} />
+          <div className="mt-6 space-y-8">
+            <div className="space-y-4">
+              <div className="grid gap-4 lg:grid-cols-2">
+                <PlayerDanHero user={user} danRank={danRank} />
+                <PlayerBio
+                  user={user}
+                  playstyle={playstyle}
+                  hasProfile={hasProfile}
+                  editable={editable}
+                  saving={savingStyle}
+                  onPlaystyleChange={changePlaystyle}
+                />
+              </div>
+              <PlayerBottomStats user={user} badges={badges} />
+            </div>
+
+            <div className="space-y-6">
+              <div>
+                <h2 className="font-heading text-lg font-bold tracking-tight">Dans</h2>
+                <p className="text-sm text-muted-foreground">Ranking cross-Dan, leaderboards e progresso por skillset.</p>
+              </div>
+              <PlayerDanRank osuUserId={user?.id} danRank={danRank} />
+              <div>
+                <h3 className="font-heading text-base font-bold tracking-tight">Progresso nos Dans</h3>
+                <p className="text-sm text-muted-foreground">Dans completados e score por skillset.</p>
+                <div className="mt-4">
+                  <PlayerDanProgress progress={progress} loading={loadingDans} />
+                </div>
               </div>
             </div>
           </div>

@@ -23,10 +23,10 @@ export default function PlayerBottomStats({ user, badges = [] }) {
       <div className="rounded-xl border border-border bg-card/40 p-3">
         <div className="flex items-center gap-1.5 text-[10px] font-medium uppercase tracking-wide text-muted-foreground">
           <Award className="h-3.5 w-3.5" />
-          Insígnias
+          Badges
         </div>
         {badges.length === 0 ? (
-          <p className="mt-1.5 text-xs text-muted-foreground/60">Nenhuma insígnia ainda.</p>
+          <p className="mt-1.5 text-xs text-muted-foreground/60">No badges yet.</p>
         ) : (
           <div className="mt-2 flex flex-wrap gap-1.5">
             {badges.map((b, i) => (

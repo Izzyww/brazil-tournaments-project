@@ -75,12 +75,12 @@ export default function PlayerDanRank({ osuUserId, danRank }) {
 
           {view === "skillset" ? (
             <>
-              <div>
-                <label className="text-xs text-muted-foreground">Leaderboard por skillset</label>
+              <div className="space-y-1.5">
+                <label className="block text-xs font-medium uppercase tracking-wide text-muted-foreground">Leaderboard por skillset</label>
                 <select
                   value={activeId || ""}
                   onChange={(e) => setSel(e.target.value)}
-                  className="mt-1 w-full max-w-sm rounded-md border border-input bg-background px-3 py-2 text-sm"
+                  className="w-full max-w-sm rounded-md border border-input bg-background px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-ring/50"
                 >
                   {pools.map((p) => (
                     <option key={p.pool.id} value={p.pool.id}>
@@ -93,7 +93,7 @@ export default function PlayerDanRank({ osuUserId, danRank }) {
               {activePool && (() => {
                 const myRow = activePool.rows.find((r) => String(r.osu_user_id) === String(osuUserId));
                 return (
-                  <div className="text-sm">
+                  <div className="text-sm leading-relaxed">
                     {myRow ? (
                       <span>
                         Sua posição: <span className="font-mono font-bold">#{myRow.rank}</span>{" "}
@@ -151,13 +151,13 @@ export default function PlayerDanRank({ osuUserId, danRank }) {
             </div>
           ) : (
             <>
-              <div className="flex flex-wrap items-end gap-3">
-                <div>
-                  <label className="text-xs text-muted-foreground">Leaderboard por mod</label>
+              <div className="space-y-3">
+                <div className="space-y-1.5">
+                  <label className="block text-xs font-medium uppercase tracking-wide text-muted-foreground">Leaderboard por mod</label>
                   <select
                     value={modId || ""}
                     onChange={(e) => setModSel(e.target.value)}
-                    className="mt-1 w-full max-w-[220px] rounded-md border border-input bg-background px-3 py-2 text-sm"
+                    className="w-full max-w-[220px] rounded-md border border-input bg-background px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-ring/50"
                   >
                     {mods.map((m) => (
                       <option key={m.mod} value={m.mod}>{m.mod} · {m.totalMaps} mapa{m.totalMaps === 1 ? "" : "s"}</option>
@@ -172,7 +172,7 @@ export default function PlayerDanRank({ osuUserId, danRank }) {
                     return rk < b.rank ? { mod: m.mod, rank: rk } : b;
                   }, { mod: null, rank: Infinity });
                   return (
-                    <div className="text-xs text-muted-foreground">
+                    <div className="text-xs leading-relaxed text-muted-foreground">
                       Melhor mod: <span className="font-mono font-bold text-foreground">{best.mod}</span> ·{" "}
                       <span className="font-mono text-foreground">#{best.rank}</span>
                     </div>
