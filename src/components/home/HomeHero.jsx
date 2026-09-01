@@ -23,8 +23,8 @@ export default function HomeHero() {
         <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,hsl(var(--primary)/0.12),transparent_60%)]" />
       </div>
 
-      <div className="relative z-10 mx-auto flex min-h-[80vh] max-w-7xl items-center justify-center px-4 py-24">
-        <div className="w-full max-w-2xl rounded-3xl border border-border bg-card/70 p-8 text-center backdrop-blur-md sm:p-12">
+      <div className="relative z-10 mx-auto flex min-h-[52vh] max-w-7xl items-center justify-center px-4 py-14">
+        <div className="w-full max-w-5xl rounded-3xl border border-border bg-card/70 p-8 text-center backdrop-blur-md sm:p-10">
           <div className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">
             osu! World Cup · Brasil
           </div>
