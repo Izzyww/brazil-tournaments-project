@@ -81,6 +81,24 @@
       "type": "boolean",
       "default": false,
       "description": "Jogando apenas por divers\u00e3o (4fun) \u2014 n\u00e3o conta para a classifica\u00e7\u00e3o. Marcado pelo admin ou automaticamente quando o jogador est\u00e1 fora do range de rank."
+    },
+    "discord_id": {
+      "type": "string",
+      "description": "Discord user id, resolved by the Discord sync (auto name match or manual link)"
+    },
+    "discord_username": {
+      "type": "string",
+      "description": "Discord display name (cached at last sync)"
+    },
+    "discord_in_server": {
+      "type": "boolean",
+      "default": false,
+      "description": "Whether this registrant was found in the team Discord server at the last sync"
+    },
+    "discord_role_assigned": {
+      "type": "boolean",
+      "default": false,
+      "description": "Whether the tryouts Discord role has been assigned to this registrant"
     }
   },
   "required": [

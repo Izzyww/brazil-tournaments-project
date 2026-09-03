@@ -1,0 +1,48 @@
+{
+  "name": "Discord Sync",
+  "description": "Sincroniza os inscritos das tryouts com o Discord da equipe \u2014 encontra os membros, atribui o cargo e registra quem est\u00e1 no servidor",
+  "definition": {
+    "document": {
+      "dsl": "1.0.0",
+      "name": "discord_sync",
+      "version": "1.0",
+      "namespace": "base44"
+    },
+    "do": [
+      {
+        "sync_discord": {
+          "call": "invoke_backend_function",
+          "with": {
+            "function_name": "discord_sync",
+            "args": {
+              "action": "sync",
+              "secret": "brazil_owc_discord_7c2e9a4d1b6f8e3a"
+            }
+          },
+          "then": "end",
+          "x-base44": {
+            "title": "Sincronizar Discord",
+            "description": "Membros + cargo das tryouts"
+          }
+        }
+      }
+    ]
+  },
+  "trigger": {
+    "condition": null,
+    "config": {
+      "trigger_type": "scheduled",
+      "events": [],
+      "schedule_mode": "recurring",
+      "cron_expression": "*/30 * * * *",
+      "one_time_date": null,
+      "timezone": "America/Sao_Paulo",
+      "interval_value": null,
+      "interval_unit": null,
+      "interval_anchor": null,
+      "ends_type": "never",
+      "ends_on_date": null,
+      "ends_after_count": null
+    }
+  }
+}
