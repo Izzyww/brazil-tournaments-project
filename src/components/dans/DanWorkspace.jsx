@@ -1,14 +1,16 @@
 import { useEffect, useState, useCallback, useMemo } from "react";
-import { Loader2, Lock, Map, BarChart2, BookOpen, ChevronRight } from "lucide-react";
+import { Loader2, Lock, Map, BarChart2, BookOpen, ChevronRight, Layers } from "lucide-react";
 import { Link } from "react-router-dom";
 import { base44 } from "@/api/base44Client";
 import { applyGlobalRequirement } from "@/lib/danRequirements";
 import DanMapList from "./DanMapList";
 import DanLeaderboard from "./DanLeaderboard";
+import DanMapLeaderboard from "./DanMapLeaderboard";
 
 const TABS = [
   { id: "mappool", label: "Mappool", icon: Map },
   { id: "leaderboard", label: "Leaderboard", icon: BarChart2 },
+  { id: "permap", label: "Por mapa", icon: Layers },
 ];
 
 // The right pane of the Dans page: a single Dan's skillset pool with three
@@ -183,6 +185,8 @@ export default function DanWorkspace({ dan, unlocked, session }) {
               </div>
             ) : tab === "mappool" ? (
               <DanMapList maps={assembly} dan={dan} pool={activePool} myScores={myScores} onSaved={loadScores} session={session} />
+            ) : tab === "permap" ? (
+              <DanMapLeaderboard maps={assembly} scores={scores} session={session} />
             ) : (
               <DanLeaderboard maps={assembly} scores={scores} />
             )}
