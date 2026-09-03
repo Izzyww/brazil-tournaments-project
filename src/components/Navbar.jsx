@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { Menu, X, LogIn, LogOut, Shield, Trophy, ChevronDown } from "lucide-react";
 import PopButton from "@/components/PopButton";
@@ -8,6 +8,7 @@ import { useOsuAuth } from "@/lib/osuAuth";
 import { useSiteSettings } from "@/lib/siteSettings";
 import useSitePresence from "@/hooks/useSitePresence";
 import { Image } from "@/components/ui/image";
+import { base44 } from "@/api/base44Client";
 import {
   DropdownMenu,
   DropdownMenuTrigger,
@@ -39,8 +40,42 @@ const navGroups = [
   { label: "Rosters", to: "/rosters" },
 ];
 
+// Module-level cache: the Navbar remounts on every route change, but the
+// "registered but not in the Discord server" state only changes after a
+// Discord sync — refetch at most once every 5 minutes.
+let discordWarningCache = null;
+
+function useDiscordWarning(osuUserId) {
+  const [show, setShow] = useState(false);
+  useEffect(() => {
+    let alive = true;
+    if (!osuUserId) return;
+    const cached = discordWarningCache;
+    if (cached && cached.osuUserId === osuUserId && Date.now() - cached.at < 300000) {
+      setShow(cached.show);
+      return;
+    }
+    (async () => {
+      try {
+        const rows = await base44.entities.TryoutSignup.filter({ osu_user_id: osuUserId });
+        const row = rows && rows[0];
+        const visible = !!row && row.discord_in_server === false;
+        discordWarningCache = { osuUserId, show: visible, at: Date.now() };
+        if (alive) setShow(visible);
+      } catch {
+        /* offline — banner just won't show */
+      }
+    })();
+    return () => {
+      alive = false;
+    };
+  }, [osuUserId]);
+  return show;
+}
+
 export default function Navbar() {
   const { session, beginOsu, logout } = useOsuAuth();
+  const showDiscordWarning = useDiscordWarning(session?.osu_user_id);
   const { tryoutsClosed, maintenance } = useSiteSettings();
   useSitePresence();
   const [open, setOpen] = useState(false);
@@ -52,6 +87,22 @@ export default function Navbar() {
 
   return (
     <header className="sticky top-0 z-50 w-full border-b border-border/60 bg-background/70 backdrop-blur-xl">
+      {showDiscordWarning && (
+        <div className="w-full bg-primary px-4 py-2 text-center text-xs font-semibold text-primary-foreground sm:text-sm">
+          <DiscordIcon className="mr-1.5 inline h-4 w-4 align-[-3px]" />
+          Você se registrou mas não está presente no servidor do Discord!{" "}
+          <a
+            href="https://discord.gg/x6bpurKzz6"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="underline underline-offset-2 hover:opacity-80"
+          >
+            Clique aqui
+          </a>{" "}
+          para receber atualizações e participar do tryouts!{" "}
+          <span className="font-extrabold">(Presença obrigatória)</span>
+        </div>
+      )}
       <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6">
         <Link to="/" className="whitespace-nowrap font-heading text-base font-extrabold tracking-tight sm:text-lg">
           <span style={{ color: "#ff66aa" }}>osu!</span> world cup <span className="text-muted-foreground">—</span> <span className="text-primary">BRAZIL</span>
