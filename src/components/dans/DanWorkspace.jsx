@@ -32,9 +32,10 @@ export default function DanWorkspace({ dan, unlocked, session }) {
       .filter({ dan_mode: true, dan_id: dan.id }, "order", 50)
       .then((res) => {
         const all = Array.isArray(res) ? res : res?.items || [];
+        // Public skillset ordering is alphabetical (Aim, Alt, …).
         const vis = all
           .filter((p) => p.status === "released" && p.visible === true)
-          .sort((a, b) => (a.pool_number || 0) - (b.pool_number || 0) || (a.order || 0) - (b.order || 0));
+          .sort((a, b) => (a.dan_skillset || a.name || "").localeCompare(b.dan_skillset || b.name || ""));
         setPools(vis);
         setActivePoolId(vis[0]?.id ?? null);
       })

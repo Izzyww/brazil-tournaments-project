@@ -8,6 +8,7 @@ export const DEFAULT_SKILLSETS = [
   { id: "STAMINA", name: "Stamina", description: "Long maps that test consistency over time." },
   { id: "TECH", name: "Technical", description: "Hard to parse, complex to follow, awkward sliders." },
   { id: "ALT", name: "Alt", description: "Alternate tapping patterns and snaps." },
+  { id: "FLOW", name: "Flow", description: "Continuous aim — smooth movement and rhythm-aligned patterns." },
   { id: "READING", name: "Reading", description: "Many objects on screen, or structure that tries to confuse you." },
   { id: "PRECISION", name: "Precision", description: "Tight accuracy windows." },
   { id: "FINGER CONTROL", name: "Finger Control", description: "Tap control, finger independence, bursts." },
