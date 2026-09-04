@@ -6,16 +6,16 @@ import Footer from "@/components/Footer";
 import MappoolTable from "@/components/mappool/MappoolTable";
 import { getPoolConfig } from "@/lib/poolDefaults";
 
-// Sort assembly maps by the pool's skillset order, then by slot number.
+// Sort assembly maps by skillset name (public ordering is alphabetical),
+// then by slot number.
 function bySlot(config) {
-  const order = (config?.skillsets || []).reduce((acc, s, i) => {
-    acc[s.id] = i;
+  const nameOf = (config?.skillsets || []).reduce((acc, s) => {
+    acc[s.id] = s.name || s.id;
     return acc;
   }, {});
   return (a, b) => {
-    const ai = order[a.skillset] ?? 99;
-    const bi = order[b.skillset] ?? 99;
-    if (ai !== bi) return ai - bi;
+    const cmp = (nameOf[a.skillset] || a.skillset || "").localeCompare(nameOf[b.skillset] || b.skillset || "");
+    if (cmp) return cmp;
     const an = parseInt(String(a.slot).replace(/\D/g, ""), 10) || 0;
     const bn = parseInt(String(b.slot).replace(/\D/g, ""), 10) || 0;
     return an - bn;
