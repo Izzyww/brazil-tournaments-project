@@ -66,16 +66,19 @@ export default function DanWorkspace({ dan, unlocked, session }) {
 
   const activePool = pools.find((p) => p.id === activePoolId);
   // Same ordering as the admin Mappool create view (PoolWorkspace): keep only
-  // slotted maps, sorted by the persisted drag `order`. The slot label is just
-  // a cosmetic auto-index assigned at add time — it can go stale (gaps,
-  // duplicates) after drag reorders, so it must not drive the sort.
-  const assembly = useMemo(
-    () => applyGlobalRequirement(
-      maps.filter((m) => !!m.slot).sort((a, b) => (a.order ?? 0) - (b.order ?? 0)),
+  // slotted maps, sorted by the persisted drag `order`. The stored slot label
+  // is a cosmetic auto-index assigned at add time — it can go stale (gaps,
+  // duplicates) after drag reorders, so it's renumbered here from the visual
+  // position: SKILLSET1, SKILLSET2, … in display order. Display-only; scores
+  // are linked by pool_map_id, not slot.
+  const assembly = useMemo(() => {
+    const skillset = activePool?.dan_skillset || "";
+    const sorted = maps.filter((m) => !!m.slot).sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
+    return applyGlobalRequirement(
+      sorted.map((m, i) => ({ ...m, slot: skillset ? `${skillset}${i + 1}` : String(i + 1) })),
       activePool
-    ),
-    [maps, activePool]
-  );
+    );
+  }, [maps, activePool]);
 
   const myScores = useMemo(() => {
     const out = {};
