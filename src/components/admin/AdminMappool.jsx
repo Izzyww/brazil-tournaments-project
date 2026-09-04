@@ -6,6 +6,7 @@ import { Switch } from "@/components/ui/switch";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { DEFAULT_SKILLSETS } from "@/lib/poolDefaults";
 import PoolCard from "./pool/PoolCard";
+import DanPoolGroup from "./pool/DanPoolGroup";
 import PoolWorkspace from "./pool/PoolWorkspace";
 
 // The Mappool tab entry: shows a grid of pool cards (each created pool gets
@@ -51,6 +52,19 @@ export default function AdminMappool({ api }) {
   }, []);
 
   const selectedPool = useMemo(() => (pools || []).find((p) => p.id === selectedId) || null, [pools, selectedId]);
+
+  // Split pools into site tournaments (full cards) and per-dan groups, so the
+  // grid stays organized as more dans are added.
+  const { sitePools, danGroups } = useMemo(() => {
+    const site = pools.filter((p) => !p.dan_mode);
+    const danPools = pools.filter((p) => p.dan_mode);
+    const groups = [...dans]
+      .sort((a, b) => a.number - b.number)
+      .map((d) => ({ dan: d, pools: danPools.filter((p) => p.dan_id === d.id) }));
+    const orphans = danPools.filter((p) => !dans.some((d) => d.id === p.dan_id));
+    if (orphans.length) groups.push({ dan: null, pools: orphans });
+    return { sitePools: site, danGroups: groups };
+  }, [pools, dans]);
 
   const createPool = async () => {
     if (!newPool.dan_mode && !newPool.name) return;
@@ -198,17 +212,28 @@ export default function AdminMappool({ api }) {
         </div>
       )}
 
-      {pools.length === 0 ? (
-        <div className="rounded-xl border border-dashed border-border p-12 text-center text-sm text-muted-foreground">
-          Nenhum pool ainda. Crie um para começar.
-        </div>
-      ) : (
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
-          {pools.map((p) => (
-            <PoolCard key={p.id} pool={p} mapCount={counts[p.id] || 0} onOpen={() => setSelectedId(p.id)} />
-          ))}
-        </div>
-      )}
+      {/* Site tournaments (Tryouts etc.) — full-size cards */}
+      <section>
+        <h3 className="mb-2 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">Torneios</h3>
+        {sitePools.length === 0 ? (
+          <div className="rounded-xl border border-dashed border-border p-8 text-center text-sm text-muted-foreground">
+            Nenhum pool de tryouts ainda. Crie um para começar.
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
+            {sitePools.map((p) => (
+              <PoolCard key={p.id} pool={p} mapCount={counts[p.id] || 0} onOpen={() => setSelectedId(p.id)} />
+            ))}
+          </div>
+        )}
+      </section>
+
+      {/* Dans — each dan gets its own compact group of skillset pools */}
+      <div className="mt-5 space-y-4">
+        {danGroups.map((g) => (
+          <DanPoolGroup key={g.dan?.id || "orphan"} dan={g.dan} pools={g.pools} counts={counts} onOpen={setSelectedId} />
+        ))}
+      </div>
     </div>
   );
 }
