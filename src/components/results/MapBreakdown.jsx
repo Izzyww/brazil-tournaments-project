@@ -1,67 +1,38 @@
 import { useState, useEffect } from "react";
-import { MAP_CATEGORIES_2025, playerByName, profileUrl, formatScore } from "@/lib/tryouts2025";
+import { MAP_CATEGORIES_2025, playerByName, profileUrl, avatarUrl, formatScore } from "@/lib/tryouts2025";
 import { base44 } from "@/api/base44Client";
-import { ChevronDown } from "lucide-react";
+import { Image } from "@/components/ui/image";
 
-function MapCard({ map, board, loading }) {
-  const rows = board && board.length ? board : null;
+// All 2025 maps flattened in category order (AIM1…, STAMINA1…, …).
+const ALL_MAPS = MAP_CATEGORIES_2025.flatMap((c) => c.maps.map((m) => ({ ...m, catLabel: c.label })));
+
+function Chip({ map, count, on, onSelect }) {
   return (
-    <div className="rounded-xl border border-border bg-card/60 p-3 backdrop-blur">
-      <div className="flex items-start justify-between gap-2">
-        <span className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">{map.key}</span>
-        <span className="rounded-full border border-border bg-secondary px-2 py-0.5 font-mono text-[10px] font-bold text-muted-foreground">
-          {map.mult}
-        </span>
-      </div>
-      <div className="mt-1 line-clamp-2 text-sm font-medium leading-tight" title={map.name}>{map.name}</div>
-      <div className="mt-2 max-h-64 space-y-0.5 overflow-y-auto border-t border-border pt-2">
-        {loading ? (
-          <p className="py-2 text-center text-xs text-muted-foreground">carregando…</p>
-        ) : rows ? (
-          rows.map((e) => {
-            const p = playerByName(e.player);
-            const url = p ? profileUrl(p.osu_id) : null;
-            return (
-              <div key={e.rank} className="flex items-center gap-2 text-xs">
-                <span className="w-6 shrink-0 font-mono font-bold text-muted-foreground">#{e.rank}</span>
-                <span className="flex-1 truncate">
-                  {url ? (
-                    <a href={url} target="_blank" rel="noopener noreferrer" className="font-medium hover:text-primary">{e.player}</a>
-                  ) : (
-                    <span className="font-medium">{e.player}</span>
-                  )}
-                </span>
-                <span className="font-mono font-semibold tabular-nums">{e.score != null ? formatScore(e.score) : "—"}</span>
-              </div>
-            );
-          })
-        ) : (
-          map.top.map((entry, i) => {
-            const score = entry[1];
-            const p = playerByName(entry[0]);
-            const url = p ? profileUrl(p.osu_id) : null;
-            return (
-              <div key={i} className="flex items-center gap-2 text-xs">
-                <span className="w-6 shrink-0 font-mono font-bold text-muted-foreground">#{i + 1}</span>
-                <span className="flex-1 truncate">
-                  {url ? (
-                    <a href={url} target="_blank" rel="noopener noreferrer" className="font-medium hover:text-primary">{entry[0]}</a>
-                  ) : (
-                    <span className="font-medium">{entry[0]}</span>
-                  )}
-                </span>
-                <span className="font-mono font-semibold tabular-nums">{formatScore(score)}</span>
-              </div>
-            );
-          })
-        )}
-      </div>
+    <div
+      role="button"
+      tabIndex={0}
+      onClick={() => onSelect(map.key)}
+      onKeyDown={(e) => {
+        if (e.key === "Enter" || e.key === " ") onSelect(map.key);
+      }}
+      title={map.name}
+      className={
+        "relative flex aspect-[4/3] cursor-pointer items-center justify-center overflow-hidden rounded-lg border bg-card/60 transition-colors " +
+        (on
+          ? "border-primary bg-primary/5 ring-2 ring-primary/40"
+          : "border-border hover:border-muted-foreground/40")
+      }
+    >
+      <span className="px-1 text-center font-mono text-[11px] font-bold">{map.key}</span>
+      <span className="absolute right-1 top-1 rounded bg-secondary px-1 font-mono text-[9px] font-bold text-muted-foreground">
+        {count}
+      </span>
     </div>
   );
 }
 
 export default function MapBreakdown() {
-  const [open, setOpen] = useState(MAP_CATEGORIES_2025[0].cat);
+  const [selectedKey, setSelectedKey] = useState(ALL_MAPS[0]?.key ?? null);
   const [boards, setBoards] = useState({});
   const [loading, setLoading] = useState(true);
 
@@ -84,33 +55,103 @@ export default function MapBreakdown() {
     };
   }, []);
 
+  const map = ALL_MAPS.find((m) => m.key === selectedKey) || ALL_MAPS[0];
+  if (!map) return null;
+  const board = boards[map.key];
+  const rows = board && board.length ? [...board].sort((a, b) => a.rank - b.rank) : null;
+
   return (
     <div className="space-y-3">
-      {MAP_CATEGORIES_2025.map((cat) => {
-        const isOpen = open === cat.cat;
-        return (
-          <div key={cat.cat} className="overflow-hidden rounded-2xl border border-border bg-card/40 backdrop-blur">
-            <button
-              type="button"
-              onClick={() => setOpen(isOpen ? null : cat.cat)}
-              className="flex w-full items-center justify-between px-4 py-3 text-left transition-colors hover:bg-secondary/50"
-            >
-              <span className="font-heading text-lg font-extrabold">{cat.label}</span>
-              <span className="flex items-center gap-2 text-xs text-muted-foreground">
-                {cat.maps.length} mapas
-                <ChevronDown className={`h-4 w-4 transition-transform ${isOpen ? "rotate-180" : ""}`} />
+      {/* Map chip grid — up to 9 per row, no horizontal scrolling */}
+      <div className="grid grid-cols-5 gap-2 sm:grid-cols-9">
+        {ALL_MAPS.map((m) => (
+          <Chip
+            key={m.key}
+            map={m}
+            count={boards[m.key]?.length || m.top.length}
+            on={m.key === map.key}
+            onSelect={setSelectedKey}
+          />
+        ))}
+      </div>
+
+      <div className="rounded-xl border border-border bg-card/40">
+        {/* Selected map header */}
+        <div className="flex items-center gap-4 border-b border-border p-4">
+          <span className="flex h-12 w-16 shrink-0 items-center justify-center rounded-lg bg-secondary px-1 text-center font-mono text-xs font-bold text-secondary-foreground">
+            {map.key}
+          </span>
+          <div className="min-w-0 flex-1">
+            <div className="flex flex-wrap items-center gap-1.5">
+              <span className="rounded bg-secondary px-1.5 py-0.5 font-mono text-[10px] font-bold text-secondary-foreground">
+                {map.catLabel}
               </span>
-            </button>
-            {isOpen && (
-              <div className="grid grid-cols-1 gap-3 border-t border-border p-4 sm:grid-cols-2 lg:grid-cols-3">
-                {cat.maps.map((m) => (
-                  <MapCard key={m.key} map={m} board={boards[m.key]} loading={loading} />
-                ))}
-              </div>
-            )}
+              <span className="rounded border border-border bg-secondary px-1.5 py-0.5 font-mono text-[10px] font-bold text-muted-foreground">
+                mult {map.mult}
+              </span>
+            </div>
+            <p className="mt-1 line-clamp-1 text-sm font-semibold" title={map.name}>
+              {map.name}
+            </p>
+            <p className="text-xs text-muted-foreground">
+              {(rows || map.top).length} submissão(ões)
+            </p>
           </div>
-        );
-      })}
+        </div>
+
+        {/* Scores */}
+        <div className="max-h-[420px] overflow-y-auto">
+          <table className="w-full border-collapse text-left">
+            <thead>
+              <tr className="sticky top-0 z-10 bg-secondary text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">
+                <th className="px-3 py-1.5">#</th>
+                <th className="px-2 py-1.5">Jogador</th>
+                <th className="px-2 py-1.5 text-right">Score</th>
+              </tr>
+            </thead>
+            <tbody>
+              {loading ? (
+                <tr>
+                  <td colSpan={3} className="px-3 py-4 text-center text-xs text-muted-foreground">
+                    carregando…
+                  </td>
+                </tr>
+              ) : (
+                (rows || map.top.map(([player, score], i) => ({ rank: i + 1, player, score }))).map((e) => {
+                  const p = playerByName(e.player);
+                  const url = profileUrl(p?.osu_id);
+                  const avatar = avatarUrl(p?.osu_id);
+                  return (
+                    <tr key={`${e.rank}-${e.player}`} className="border-b border-border/40 hover:bg-secondary/20">
+                      <td className="px-3 py-1.5 font-mono text-xs font-bold">{e.rank}</td>
+                      <td className="px-2 py-1.5">
+                        <div className="flex items-center gap-2">
+                          {avatar && <Image src={avatar} alt={e.player} className="h-6 w-6 rounded-full" fittingType="fill" />}
+                          {url ? (
+                            <a
+                              href={url}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="text-sm font-medium hover:underline"
+                            >
+                              {e.player}
+                            </a>
+                          ) : (
+                            <span className="text-sm font-medium">{e.player}</span>
+                          )}
+                        </div>
+                      </td>
+                      <td className="px-2 py-1.5 text-right font-mono text-xs font-semibold tabular-nums">
+                        {e.score != null ? formatScore(e.score) : "—"}
+                      </td>
+                    </tr>
+                  );
+                })
+              )}
+            </tbody>
+          </table>
+        </div>
+      </div>
     </div>
   );
 }
