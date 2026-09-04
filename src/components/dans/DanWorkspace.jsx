@@ -65,23 +65,13 @@ export default function DanWorkspace({ dan, unlocked, session }) {
   }, [activePoolId, loadScores]);
 
   const activePool = pools.find((p) => p.id === activePoolId);
-  // Sort by slot label first (e.g. PRECISION1 → PRECISION2 → … → PRECISION10,
-  // compared numerically so 10 comes after 9) — dan pool maps aren't always
-  // created with a persisted `order`. Falls back to `order` for unlabeled or
-  // tied slots.
+  // Same ordering as the admin Mappool create view (PoolWorkspace): keep only
+  // slotted maps, sorted by the persisted drag `order`. The slot label is just
+  // a cosmetic auto-index assigned at add time — it can go stale (gaps,
+  // duplicates) after drag reorders, so it must not drive the sort.
   const assembly = useMemo(
     () => applyGlobalRequirement(
-      maps.filter((m) => m.slot).sort((a, b) => {
-        const ka = /^([A-Za-z]*)(\d+)$/.exec(a.slot || "");
-        const kb = /^([A-Za-z]*)(\d+)$/.exec(b.slot || "");
-        if (ka && kb) {
-          const p = ka[1].localeCompare(kb[1]);
-          if (p) return p;
-          const d = Number(ka[2]) - Number(kb[2]);
-          if (d) return d;
-        }
-        return (a.order ?? 0) - (b.order ?? 0);
-      }),
+      maps.filter((m) => !!m.slot).sort((a, b) => (a.order ?? 0) - (b.order ?? 0)),
       activePool
     ),
     [maps, activePool]
