@@ -56,12 +56,14 @@ export default function AdminMappool({ api }) {
   // Split pools into site tournaments (full cards) and per-dan groups, so the
   // grid stays organized as more dans are added.
   const { sitePools, danGroups } = useMemo(() => {
-    const site = pools.filter((p) => !p.dan_mode);
-    const danPools = pools.filter((p) => p.dan_mode);
-    const groups = [...dans]
+    const list = pools || [];
+    const dansList = dans || [];
+    const site = list.filter((p) => !p.dan_mode);
+    const danPools = list.filter((p) => p.dan_mode);
+    const groups = [...dansList]
       .sort((a, b) => a.number - b.number)
       .map((d) => ({ dan: d, pools: danPools.filter((p) => p.dan_id === d.id) }));
-    const orphans = danPools.filter((p) => !dans.some((d) => d.id === p.dan_id));
+    const orphans = danPools.filter((p) => !dansList.some((d) => d.id === p.dan_id));
     if (orphans.length) groups.push({ dan: null, pools: orphans });
     return { sitePools: site, danGroups: groups };
   }, [pools, dans]);
