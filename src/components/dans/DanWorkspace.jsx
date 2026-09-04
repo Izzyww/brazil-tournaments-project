@@ -65,12 +65,23 @@ export default function DanWorkspace({ dan, unlocked, session }) {
   }, [activePoolId, loadScores]);
 
   const activePool = pools.find((p) => p.id === activePoolId);
-  // Sort by the persisted `order` field — the same order the admin set via
-  // drag-and-drop in the master pool. The API already returns rows sorted by
-  // `order`, but we re-sort here in case filters/realtime reorder the array.
+  // Sort by slot label first (e.g. PRECISION1 → PRECISION2 → … → PRECISION10,
+  // compared numerically so 10 comes after 9) — dan pool maps aren't always
+  // created with a persisted `order`. Falls back to `order` for unlabeled or
+  // tied slots.
   const assembly = useMemo(
     () => applyGlobalRequirement(
-      maps.filter((m) => m.slot).sort((a, b) => (a.order ?? 0) - (b.order ?? 0)),
+      maps.filter((m) => m.slot).sort((a, b) => {
+        const ka = /^([A-Za-z]*)(\d+)$/.exec(a.slot || "");
+        const kb = /^([A-Za-z]*)(\d+)$/.exec(b.slot || "");
+        if (ka && kb) {
+          const p = ka[1].localeCompare(kb[1]);
+          if (p) return p;
+          const d = Number(ka[2]) - Number(kb[2]);
+          if (d) return d;
+        }
+        return (a.order ?? 0) - (b.order ?? 0);
+      }),
       activePool
     ),
     [maps, activePool]
