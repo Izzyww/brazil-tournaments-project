@@ -18,6 +18,18 @@ export const AuthProvider = ({ children }) => {
     checkAppState();
   }, []);
 
+  // This site's login is osu!-only — a stale/expired Base44 token is useless
+  // here, and bouncing the visitor to a Base44 login page is a dead end (that
+  // route no longer exists). Drop the dead token and reload once so every SDK
+  // call goes out anonymous again.
+  const clearStaleToken = () => {
+    try {
+      localStorage.removeItem('base44_access_token');
+      localStorage.removeItem('token');
+    } catch (_) {}
+    window.location.reload();
+  };
+
   const checkAppState = async () => {
     try {
       setIsLoadingPublicSettings(true);
@@ -49,7 +61,13 @@ export const AuthProvider = ({ children }) => {
         setIsLoadingPublicSettings(false);
       } catch (appError) {
         console.error('App state check failed:', appError);
-        
+
+        // A stale token was attached to the request — clear it and continue anonymous.
+        if (appError.status === 401 && appParams.token) {
+          clearStaleToken();
+          return;
+        }
+
         // Handle app-level errors
         if (appError.status === 403 && appError.data?.extra_data?.reason) {
           const reason = appError.data.extra_data.reason;
@@ -105,7 +123,12 @@ export const AuthProvider = ({ children }) => {
       setAuthChecked(true);
       
       // If user auth fails, it might be an expired token
-      if (error.status === 401 || error.status === 403) {
+      if (error.status === 401) {
+        // Stale/expired Base44 token — clear it and continue as anonymous.
+        clearStaleToken();
+        return;
+      }
+      if (error.status === 403) {
         setAuthError({
           type: 'auth_required',
           message: 'Authentication required'
