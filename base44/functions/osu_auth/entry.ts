@@ -1,12 +1,181 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.40';
 import { secrets } from 'base44:runtime';
 
+// Server-side osu! OAuth login, browser-redirect style:
+//   1. The SPA calls (POST) action=authorize to get the osu! authorize URL.
+//      Before redirecting, it stores the return location + redirect_uri in a
+//      10-minute cookie (osu_return_to).
+//   2. osu! redirects the browser here (GET /functions/osu_auth?code=...).
+//      We exchange the code exactly once (bounded 429 backoff — the code is
+//      single-use, so no client retry loop can re-hammer the token endpoint),
+//      load the profile, and 302 the user back to where they started with
+//      the login payload in the URL fragment (never sent to a server/log).
+//   3. The SPA consumes the fragment on load and stores the session.
+// The legacy POST action=callback (/signup?code=...) still works for the old
+// osu! app registration, now as a single attempt with no client-side retries.
+
+const RETURN_COOKIE = "osu_return_to";
+
+// Admin privilege is granted strictly by the authenticated osu! user id
+// (the immutable id returned by osu's own /me endpoint — the verified OAuth
+// identity), never by nickname or any client-supplied value. This is the
+// single source of truth shared by both callback paths.
+const ADMIN_OSU_IDS = ["15225729"];
+
+function getCookie(req, name) {
+  const raw = req.headers.get("Cookie") || "";
+  for (const part of raw.split(";")) {
+    const idx = part.indexOf("=");
+    if (idx === -1) continue;
+    if (part.slice(0, idx).trim() === name) return part.slice(idx + 1).trim();
+  }
+  return null;
+}
+
+function redirectTo(target, setCookies) {
+  const headers = new Headers({ Location: target });
+  for (const c of setCookies) headers.append("Set-Cookie", c);
+  return new Response(null, { status: 302, headers });
+}
+
+// Friendly PT-BR reason for a failed osu! token exchange.
+function exchangeFailureReason(status, detail) {
+  if (status === 429) return "O osu! está limitando tentativas de login (429). Aguarde uns minutos e tente novamente.";
+  if (status >= 500) return "O osu! está indisponível no momento. Tente novamente em instantes.";
+  try {
+    const j = JSON.parse(detail);
+    const desc = j?.error_description || j?.error || "";
+    const lk = String(desc).toLowerCase();
+    if (lk.includes("invalid_grant") || lk.includes("code") || lk.includes("already"))
+      return "O código de autorização expirou ou já foi usado. Tente entrar novamente.";
+    if (lk.includes("redirect")) return "O endereço de retorno (redirect_uri) não corresponde ao cadastrado no osu!.";
+    if (lk.includes("client")) return "As credenciais OAuth do osu! estão incorretas. Contate o administrador.";
+    if (desc) return `osu!: ${desc}`;
+  } catch (_) {
+    // Non-JSON body (e.g. an nginx error page) — keep the generic reason.
+  }
+  return "osu! token exchange failed";
+}
+
+// Exchange the single-use authorization code, load the profile, resolve staff
+// roles and (optionally) create/update the tryout signup. Shared by the
+// browser GET callback and the legacy POST callback action. Throws errors
+// flagged `handled` with a user-facing PT-BR message.
+async function buildLoginPayload(req, code, redirectUri, createSignup) {
+  const clientId = secrets.get("OSU_CLIENT_ID");
+  const clientSecret = secrets.get("OSU_CLIENT_SECRET");
+
+  // On a 429 the code was NOT consumed, so a short bounded retry is safe.
+  // Anything else fails for good — the code is single-use.
+  let tokenRes = null;
+  for (let attempt = 0; attempt < 3; attempt++) {
+    tokenRes = await fetch("https://osu.ppy.sh/oauth/token", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Accept: "application/json" },
+      body: JSON.stringify({
+        client_id: clientId,
+        client_secret: clientSecret,
+        code,
+        grant_type: "authorization_code",
+        redirect_uri: redirectUri,
+      }),
+    });
+    if (tokenRes.status !== 429) break;
+    await new Promise((r) => setTimeout(r, 1500 * (attempt + 1)));
+  }
+  if (!tokenRes || !tokenRes.ok) {
+    const detail = tokenRes ? await tokenRes.text().catch(() => "") : "";
+    const err = new Error(exchangeFailureReason(tokenRes ? tokenRes.status : 0, detail));
+    err.handled = true;
+    throw err;
+  }
+  const token = await tokenRes.json();
+
+  let meRes = null;
+  for (let attempt = 0; attempt < 4; attempt++) {
+    meRes = await fetch("https://osu.ppy.sh/api/v2/me", {
+      headers: { Authorization: "Bearer " + token.access_token, Accept: "application/json" },
+    });
+    if (meRes.status !== 429) break;
+    await new Promise((r) => setTimeout(r, 800 * (attempt + 1)));
+  }
+  if (!meRes || !meRes.ok) {
+    const reason =
+      meRes && meRes.status === 429
+        ? "O osu! está limitando tentativas (429). Aguarde uns minutos e tente novamente."
+        : "Failed to fetch osu! profile";
+    const err = new Error(reason);
+    err.handled = true;
+    throw err;
+  }
+  const p = await meRes.json();
+  const stats = p.statistics || {};
+
+  // Roles/signup are best-effort: the browser callback GET may arrive without
+  // app auth, and the client-side lookupRoles refresh fixes stale roles after
+  // login anyway — a login must never fail because of these.
+  let roles = [];
+  let signup = null;
+  let client = null;
+  try {
+    client = createClientFromRequest(req);
+  } catch (_) {}
+  if (client) {
+    try {
+      const staffRows = await client.asServiceRole.entities.AdminUser.filter({ osu_user_id: String(p.id) });
+      if (staffRows && staffRows.length > 0 && Array.isArray(staffRows[0].roles)) roles = staffRows[0].roles;
+    } catch (_) {}
+    if (createSignup) {
+      const record = {
+        osu_user_id: String(p.id),
+        username: p.username,
+        avatar_url: p.avatar_url,
+        global_rank: stats.global_rank ?? null,
+        country_rank: stats.country_rank ?? null,
+        pp: stats.pp ?? null,
+        accuracy: stats.hit_accuracy ?? null,
+        play_count: stats.play_count ?? null,
+        country_code: p.country && p.country.code ? p.country.code : null,
+      };
+      try {
+        const existing = await client.asServiceRole.entities.TryoutSignup.filter({ osu_user_id: record.osu_user_id });
+        if (existing && existing.length > 0) {
+          signup = await client.asServiceRole.entities.TryoutSignup.update(existing[0].id, record);
+        } else {
+          signup = await client.asServiceRole.entities.TryoutSignup.create(record);
+        }
+      } catch (_) {}
+    }
+  }
+  if (ADMIN_OSU_IDS.includes(String(p.id)) && !roles.includes("admin")) roles = [...roles, "admin"];
+  const isAdmin = roles.includes("admin");
+  const isStaff = roles.length > 0;
+
+  return {
+    profile: {
+      osu_user_id: String(p.id),
+      username: p.username,
+      avatar_url: p.avatar_url,
+      global_rank: stats.global_rank ?? null,
+      country_rank: stats.country_rank ?? null,
+      pp: stats.pp ?? null,
+      accuracy: stats.hit_accuracy ?? null,
+      play_count: stats.play_count ?? null,
+      country_code: p.country && p.country.code ? p.country.code : null,
+      playstyle: Array.isArray(p.playstyle) ? p.playstyle : [],
+    },
+    isAdmin,
+    roles,
+    isStaff,
+    signup,
+    access_token: token.access_token,
+  };
+}
+
 export default async function (req) {
   try {
-    const body = await req.json().catch(() => ({}));
     const clientId = secrets.get("OSU_CLIENT_ID");
     const clientSecret = secrets.get("OSU_CLIENT_SECRET");
-
     if (!clientId || !clientSecret) {
       return Response.json(
         {
@@ -17,9 +186,52 @@ export default async function (req) {
       );
     }
 
-    const redirectUri = body.redirect_uri;
+    const url = new URL(req.url);
+    const method = (req.method || "GET").toUpperCase();
+
+    // ---- Browser navigation: the osu! OAuth callback redirect ----
+    if (method === "GET") {
+      const code = url.searchParams.get("code");
+      const denied = url.searchParams.get("error");
+
+      let saved = null;
+      const rawReturn = getCookie(req, RETURN_COOKIE);
+      if (rawReturn) {
+        try {
+          saved = JSON.parse(decodeURIComponent(rawReturn));
+        } catch (_) {}
+      }
+      // Same-origin paths only — never redirect off-site.
+      const location =
+        typeof saved?.location === "string" && saved.location.startsWith("/") && !saved.location.startsWith("//")
+          ? saved.location
+          : "/";
+      const redirectUri =
+        typeof saved?.redirect_uri === "string" ? saved.redirect_uri : url.origin + "/functions/osu_auth";
+      const clearReturn = RETURN_COOKIE + "=; Max-Age=0; Path=/; SameSite=Lax; Secure";
+      const base = location.split("#")[0];
+
+      if (!code) {
+        const reason = denied ? "Você cancelou a autorização no osu!." : "Nenhum código de autorização recebido do osu!.";
+        return redirectTo(base + "#osu_error=" + encodeURIComponent(reason), [clearReturn]);
+      }
+
+      const state = url.searchParams.get("state") || "login";
+      let payload;
+      try {
+        payload = await buildLoginPayload(req, code, redirectUri, state === "signup");
+        payload.state = state;
+      } catch (e) {
+        const reason = e && e.handled ? e.message : "Falha ao sincronizar seu perfil do osu!.";
+        return redirectTo(base + "#osu_error=" + encodeURIComponent(reason), [clearReturn]);
+      }
+      return redirectTo(base + "#osu_login=" + encodeURIComponent(JSON.stringify(payload)), [clearReturn]);
+    }
+
+    const body = await req.json().catch(() => ({}));
 
     if (body.action === "authorize") {
+      const redirectUri = body.redirect_uri;
       if (!redirectUri) {
         return Response.json({ error: "redirect_uri is required" }, { status: 400 });
       }
@@ -35,126 +247,13 @@ export default async function (req) {
     }
 
     if (body.action === "callback") {
-      if (!body.code || !redirectUri) {
+      // Legacy path (osu! app still registered to /signup): ONE exchange, no
+      // client-driven retries.
+      if (!body.code || !body.redirect_uri) {
         return Response.json({ error: "code and redirect_uri are required" }, { status: 400 });
       }
-
-      const tokenRes = await fetch("https://osu.ppy.sh/oauth/token", {
-        method: "POST",
-        headers: { "Content-Type": "application/json", Accept: "application/json" },
-        body: JSON.stringify({
-          client_id: clientId,
-          client_secret: clientSecret,
-          code: body.code,
-          grant_type: "authorization_code",
-          redirect_uri: redirectUri,
-        }),
-      });
-      if (!tokenRes.ok) {
-        const detail = await tokenRes.text();
-        // Surface osu!'s actual reason instead of swallowing it. osu! returns
-        // JSON like {"error":"invalid_grant","error_description":"..."} — map
-        // the common cases to friendly PT-BR messages, falling back to the raw
-        // description so nothing is hidden.
-        let reason = "osu! token exchange failed";
-        if (tokenRes.status === 429) {
-          reason = "O osu! está limitando tentativas de login (429). Aguarde uns minutos e tente novamente.";
-        } else if (tokenRes.status >= 500) {
-          reason = "O osu! está indisponível no momento. Tente novamente em instantes.";
-        } else {
-          try {
-            const j = JSON.parse(detail);
-            const desc = j?.error_description || j?.error || "";
-            const lk = String(desc).toLowerCase();
-            if (lk.includes("invalid_grant") || lk.includes("code") || lk.includes("already"))
-              reason = "O código de autorização expirou ou já foi usado. Tente entrar novamente.";
-            else if (lk.includes("redirect"))
-              reason = "O endereço de retorno (redirect_uri) não corresponde ao cadastrado no osu!.";
-            else if (lk.includes("client"))
-              reason = "As credenciais OAuth do osu! estão incorretas. Contate o administrador.";
-            else if (desc) reason = `osu!: ${desc}`;
-          } catch (_) {
-            // Non-JSON body (e.g. an nginx error page) — keep the generic reason.
-          }
-        }
-        return Response.json({ error: reason, detail }, { status: 502 });
-      }
-      const token = await tokenRes.json();
-
-      let meRes = null;
-      for (let attempt = 0; attempt < 4; attempt++) {
-        meRes = await fetch("https://osu.ppy.sh/api/v2/me", {
-          headers: { Authorization: "Bearer " + token.access_token, Accept: "application/json" },
-        });
-        if (meRes.status !== 429) break;
-        await new Promise((r) => setTimeout(r, 800 * (attempt + 1)));
-      }
-      if (!meRes || !meRes.ok) {
-        const reason = meRes && meRes.status === 429
-          ? "O osu! está limitando tentativas (429). Aguarde uns minutos e tente novamente."
-          : "Failed to fetch osu! profile";
-        return Response.json({ error: reason, status: meRes && meRes.status }, { status: 502 });
-      }
-      const p = await meRes.json();
-      const stats = p.statistics || {};
-      const base44 = createClientFromRequest(req);
-
-      // Admin privilege is granted strictly by the authenticated osu! user id
-      // (the immutable id returned by osu's own /me endpoint — the verified OAuth
-      // identity), never by nickname or any client-supplied value. To add another
-      // admin, add their osu! user id here. This is the single source of truth.
-      const ADMIN_OSU_IDS = ["15225729"];
-      let roles = [];
-      try {
-        const staffRows = await base44.asServiceRole.entities.AdminUser.filter({ osu_user_id: String(p.id) });
-        if (staffRows && staffRows.length > 0 && Array.isArray(staffRows[0].roles)) roles = staffRows[0].roles;
-      } catch (_) {}
-      if (ADMIN_OSU_IDS.includes(String(p.id)) && !roles.includes("admin")) roles = [...roles, "admin"];
-      const isAdmin = roles.includes("admin");
-      const isStaff = roles.length > 0;
-
-      let signup = null;
-      if (body.createSignup) {
-        const record = {
-          osu_user_id: String(p.id),
-          username: p.username,
-          avatar_url: p.avatar_url,
-          global_rank: stats.global_rank ?? null,
-          country_rank: stats.country_rank ?? null,
-          pp: stats.pp ?? null,
-          accuracy: stats.hit_accuracy ?? null,
-          play_count: stats.play_count ?? null,
-          country_code: p.country && p.country.code ? p.country.code : null,
-        };
-        const existing = await base44.asServiceRole.entities.TryoutSignup.filter({
-          osu_user_id: record.osu_user_id,
-        });
-        if (existing && existing.length > 0) {
-          signup = await base44.asServiceRole.entities.TryoutSignup.update(existing[0].id, record);
-        } else {
-          signup = await base44.asServiceRole.entities.TryoutSignup.create(record);
-        }
-      }
-
-      return Response.json({
-        profile: {
-          osu_user_id: String(p.id),
-          username: p.username,
-          avatar_url: p.avatar_url,
-          global_rank: stats.global_rank ?? null,
-          country_rank: stats.country_rank ?? null,
-          pp: stats.pp ?? null,
-          accuracy: stats.hit_accuracy ?? null,
-          play_count: stats.play_count ?? null,
-          country_code: p.country && p.country.code ? p.country.code : null,
-          playstyle: Array.isArray(p.playstyle) ? p.playstyle : [],
-        },
-        isAdmin,
-        roles,
-        isStaff,
-        signup,
-        access_token: token.access_token,
-      });
+      const payload = await buildLoginPayload(req, body.code, body.redirect_uri, body.createSignup);
+      return Response.json(payload);
     }
 
     if (body.action === "setPlaystyle") {

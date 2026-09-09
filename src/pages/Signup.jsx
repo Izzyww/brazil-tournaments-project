@@ -18,98 +18,78 @@ function Stat({ label, value }) {
   );
 }
 
+function fireConfetti() {
+  confetti({
+    particleCount: 90,
+    spread: 75,
+    origin: { y: 0.4 },
+    colors: ["#F2C94C", "#00F5A0", "#ffffff"],
+  });
+}
+
 export default function Signup() {
-  const { session, setSession, beginOsu } = useOsuAuth();
+  const { session, setSession, beginOsu, lastLogin, loginError, clearLoginError, sessionFromLoginPayload } =
+    useOsuAuth();
   const { tryoutsClosed } = useSiteSettings();
   const navigate = useNavigate();
   const [stage, setStage] = useState("idle");
   const [signup, setSignup] = useState(null);
   const [error, setError] = useState("");
-  const [retrying, setRetrying] = useState(false);
 
+  // Legacy callback (osu! app still registered to /signup): ONE exchange, no
+  // retry loop — the auth code is single-use, and client retries just hammer
+  // the osu! token endpoint into deeper 429s (the 502 → retry → 429 loop).
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     const code = params.get("code");
     if (!code) return;
     // osu! auth codes are single-use. Strip the code from the URL BEFORE
     // exchanging it so a refresh / double-mount can never re-submit the same
-    // code (which osu! rejects) and the browser back-button won't replay it.
+    // code and the browser back-button won't replay it.
     window.history.replaceState({}, "", "/signup");
     const state = params.get("state") || "signup";
     setStage("fetching");
-    const redirect_uri = window.location.origin + "/signup";
-
-    // osu!'s token endpoint intermittently 429s the shared backend IP (it's
-    // flaky, not a hard block — the logs show interspersed 200s). Retry a
-    // couple of times with backoff ONLY on that rate-limit signature so a
-    // transient throttle becomes a successful login. Real errors (expired/
-    // invalid code, bad credentials) fail immediately — retrying those would
-    // just hammer osu! and burn the single-use auth code.
-    const isRateLimit = (e) => {
-      const msg = (e?.response?.data?.error || e?.message || "").toString();
-      return /429|limit|limitando|aguarde/i.test(msg);
-    };
-
-    const exchangeOnce = () =>
-      base44.functions.invoke("osu_auth", {
-        action: "callback",
-        code,
-        redirect_uri,
-        createSignup: state === "signup",
-      });
-
-    const MAX_RETRIES = 2;
     (async () => {
-      let lastErr = null;
-      for (let attempt = 0; attempt <= MAX_RETRIES; attempt++) {
-        try {
-          const res = await exchangeOnce();
-          const { profile, isAdmin, roles, isStaff, signup: sg, access_token } = res.data;
-          setSession({
-            osu_user_id: profile.osu_user_id,
-            username: profile.username,
-            avatar_url: profile.avatar_url,
-            global_rank: profile.global_rank,
-            country_rank: profile.country_rank,
-            pp: profile.pp,
-            accuracy: profile.accuracy,
-            play_count: profile.play_count,
-            country_code: profile.country_code,
-            playstyle: profile.playstyle,
-            isAdmin,
-            roles: roles || (isAdmin ? ["admin"] : []),
-            isStaff: isStaff ?? isAdmin,
-            access_token,
-          });
-          if (state === "signup" && sg) {
-            setSignup(sg);
-            setStage("done");
-            confetti({
-              particleCount: 90,
-              spread: 75,
-              origin: { y: 0.4 },
-              colors: ["#F2C94C", "#00F5A0", "#ffffff"],
-            });
-          } else {
-            navigate(isAdmin ? "/admin" : "/", { replace: true });
-          }
-          return;
-        } catch (e) {
-          lastErr = e;
-          if (!isRateLimit(e) || attempt === MAX_RETRIES) break;
-          setRetrying(true);
-          await new Promise((r) => setTimeout(r, 3000 * (attempt + 1)));
+      try {
+        const res = await base44.functions.invoke("osu_auth", {
+          action: "callback",
+          code,
+          redirect_uri: window.location.origin + "/signup",
+          createSignup: state === "signup",
+        });
+        const payload = res.data;
+        setSession(sessionFromLoginPayload(payload));
+        if (state === "signup" && payload.signup) {
+          setSignup(payload.signup);
+          setStage("done");
+          fireConfetti();
+        } else {
+          navigate(payload.isAdmin ? "/admin" : "/", { replace: true });
         }
+      } catch (e) {
+        setError(e?.response?.data?.error || "Falha ao sincronizar seu perfil do osu!.");
+        setStage("error");
       }
-      setRetrying(false);
-      setError(
-        lastErr?.response?.data?.error ||
-          lastErr?.message ||
-          "Falha ao sincronizar seu perfil do osu!."
-      );
-      setStage("error");
     })();
   }, []);
+
+  // New server-side flow: the provider consumed the backend handoff — show
+  // the success screen when the login was a signup.
+  useEffect(() => {
+    if (!lastLogin) return;
+    if (lastLogin.state === "signup" && lastLogin.signup) {
+      setSignup(lastLogin.signup);
+      setStage("done");
+      fireConfetti();
+    }
+  }, [lastLogin]);
+
+  useEffect(() => {
+    if (loginError) {
+      setError(loginError);
+      setStage("error");
+    }
+  }, [loginError]);
 
   const startSignup = async () => {
     setStage("authing");
@@ -188,11 +168,6 @@ export default function Signup() {
           <div className="rounded-3xl border border-border bg-card/60 p-12 text-center backdrop-blur-md">
             <Loader2 className="mx-auto h-8 w-8 animate-spin text-primary" />
             <p className="mt-4 text-muted-foreground">Sincronizando seu perfil do osu!…</p>
-            {retrying && (
-              <p className="mt-1 text-xs text-muted-foreground/80">
-                O osu! está instável — tentando novamente…
-              </p>
-            )}
           </div>
         )}
 
@@ -237,7 +212,13 @@ export default function Signup() {
             <p className="mt-4 font-medium">Algo deu errado</p>
             <p className="mt-1 text-sm text-muted-foreground">{error}</p>
             <div className="mt-6 flex justify-center">
-              <PopButton variant="outline" onClick={() => setStage("idle")}>
+              <PopButton
+                variant="outline"
+                onClick={() => {
+                  clearLoginError();
+                  setStage("idle");
+                }}
+              >
                 Tentar novamente
               </PopButton>
             </div>

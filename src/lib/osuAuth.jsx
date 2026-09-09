@@ -36,6 +36,29 @@ function computeIsOwcPlayer(username, osuUserId, rosterSet) {
   return false;
 }
 
+// Maps an osu_auth login payload (profile + roles + token) to the session
+// object stored in localStorage. Shared by the OAuth handoff consumption and
+// the legacy /signup?code fallback.
+export function sessionFromLoginPayload(payload) {
+  const { profile, isAdmin, roles, isStaff, access_token } = payload;
+  return {
+    osu_user_id: profile.osu_user_id,
+    username: profile.username,
+    avatar_url: profile.avatar_url,
+    global_rank: profile.global_rank,
+    country_rank: profile.country_rank,
+    pp: profile.pp,
+    accuracy: profile.accuracy,
+    play_count: profile.play_count,
+    country_code: profile.country_code,
+    playstyle: profile.playstyle,
+    isAdmin,
+    roles: roles || (isAdmin ? ["admin"] : []),
+    isStaff: isStaff ?? isAdmin,
+    access_token,
+  };
+}
+
 export function OsuAuthProvider({ children }) {
   const [session, setSessionState] = useState(() => {
     try {
@@ -56,13 +79,59 @@ export function OsuAuthProvider({ children }) {
 
   const logout = useCallback(() => setSession(null), [setSession]);
 
+  const [lastLogin, setLastLogin] = useState(null);
+  const [loginError, setLoginError] = useState("");
+  const clearLoginError = useCallback(() => setLoginError(""), []);
+
+  // The osu_auth backend callback redirects back with the login payload (or
+  // an error) in the URL fragment — that's a full page load, so consume it
+  // once on mount. The fragment never reaches a server or log.
+  useEffect(() => {
+    const hash = window.location.hash;
+    if (!hash || hash.length < 2) return;
+    const params = new URLSearchParams(hash.slice(1));
+    const loginRaw = params.get("osu_login");
+    const errorRaw = params.get("osu_error");
+    if (!loginRaw && !errorRaw) return;
+    params.delete("osu_login");
+    params.delete("osu_error");
+    const rest = params.toString();
+    window.history.replaceState(
+      {},
+      "",
+      window.location.pathname + window.location.search + (rest ? `#${rest}` : "")
+    );
+    if (errorRaw) {
+      setLoginError(errorRaw);
+      return;
+    }
+    try {
+      const payload = JSON.parse(loginRaw);
+      if (payload?.profile?.osu_user_id) {
+        setSession(sessionFromLoginPayload(payload));
+        setLastLogin(payload);
+      }
+    } catch {
+      /* malformed handoff — ignore */
+    }
+  }, [setSession]);
+
   const beginOsu = useCallback(async (mode) => {
-    const redirect_uri = window.location.origin + "/signup";
+    const redirect_uri = window.location.origin + "/functions/osu_auth";
     const res = await base44.functions.invoke("osu_auth", {
       action: "authorize",
       redirect_uri,
       state: mode,
     });
+    // Temp 10-min cookie: the backend callback reads it to know where to send
+    // the user back to and which redirect_uri the code was issued for. It is
+    // cleared server-side on use and self-expires.
+    document.cookie =
+      "osu_return_to=" +
+      encodeURIComponent(
+        JSON.stringify({ location: window.location.pathname + window.location.search, redirect_uri })
+      ) +
+      "; Max-Age=600; Path=/; SameSite=Lax; Secure";
     window.location.href = res.data.authUrl;
   }, []);
 
@@ -126,7 +195,9 @@ export function OsuAuthProvider({ children }) {
   }, [session, setSession]);
 
   return (
-    <OsuAuthContext.Provider value={{ session, setSession, logout, beginOsu }}>
+    <OsuAuthContext.Provider
+      value={{ session, setSession, logout, beginOsu, lastLogin, loginError, clearLoginError }}
+    >
       {children}
     </OsuAuthContext.Provider>
   );
