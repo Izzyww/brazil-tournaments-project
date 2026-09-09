@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Loader2, Wrench, ShieldAlert, LogOut } from "lucide-react";
+import { Loader2, Wrench, ShieldAlert, LogOut, AlertCircle } from "lucide-react";
 import { Image } from "@/components/ui/image";
 import { useOsuAuth } from "@/lib/osuAuth";
 
@@ -12,11 +12,12 @@ function flagEmoji(code) {
 
 // Shown when nobody is logged in: the whole site is gated behind osu! login.
 export function LoginGate() {
-  const { beginOsu } = useOsuAuth();
+  const { beginOsu, loginError, clearLoginError } = useOsuAuth();
   const [busy, setBusy] = useState(false);
 
   const login = async () => {
     setBusy(true);
+    clearLoginError();
     try {
       await beginOsu("login");
     } catch {
@@ -46,6 +47,12 @@ export function LoginGate() {
         )}
         Entrar com osu!
       </button>
+      {loginError && (
+        <div className="flex max-w-md items-center gap-2 rounded-md border border-destructive/40 bg-destructive/10 px-4 py-3 text-left text-sm text-destructive">
+          <AlertCircle className="h-4 w-4 shrink-0" />
+          {loginError}
+        </div>
+      )}
       <p className="text-xs text-muted-foreground">Lemos apenas seu perfil público. Sem senha.</p>
     </div>
   );
