@@ -56,32 +56,25 @@ const AuthenticatedApp = () => {
     }
   }
 
-  // The osu! OAuth callback lands on /signup?code=... — let the Signup page
-  // process it (set the session) before any gate kicks in, otherwise login
-  // could never complete.
-  const isOsuCallback = location.pathname === '/signup' && new URLSearchParams(window.location.search).has('code');
+  // Maintenance takes precedence — the public site is down. Staff can still
+  // reach /admin (their own console); every other page is hidden.
+  const isStaff = session?.isAdmin || session?.isStaff;
+  const adminOnAdmin = isStaff && location.pathname.startsWith('/admin');
+  if (maintenance && !adminOnAdmin) {
+    return (
+      <div className="min-h-screen">
+        <Navbar />
+        <MaintenanceScreen />
+      </div>
+    );
+  }
 
-  if (!isOsuCallback) {
-    // Maintenance takes precedence — the public site is down. Staff can still
-    // reach /admin (their own console); every other page is hidden.
-    const isStaff = session?.isAdmin || session?.isStaff;
-    const adminOnAdmin = isStaff && location.pathname.startsWith('/admin');
-    if (maintenance && !adminOnAdmin) {
-      return (
-        <div className="min-h-screen">
-          <Navbar />
-          <MaintenanceScreen />
-        </div>
-      );
-    }
+  // Require an osu! login to view the site...
+  if (!session) return <LoginGate />;
 
-    // Require an osu! login to view the site...
-    if (!session) return <LoginGate />;
-
-    // ...and a Brazilian flag on the osu! profile (staff bypass).
-    if (!session.isAdmin && !session.isStaff && session.country_code !== 'BR') {
-      return <NotBrazilianGate session={session} onLogout={logout} />;
-    }
+  // ...and a Brazilian flag on the osu! profile (staff bypass).
+  if (!session.isAdmin && !session.isStaff && session.country_code !== 'BR') {
+    return <NotBrazilianGate session={session} onLogout={logout} />;
   }
 
   // Render the main app

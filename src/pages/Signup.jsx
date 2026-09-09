@@ -1,6 +1,4 @@
 import { useEffect, useState } from "react";
-import { useNavigate } from "react-router-dom";
-import { base44 } from "@/api/base44Client";
 import confetti from "canvas-confetti";
 import Navbar from "@/components/Navbar";
 import PopButton from "@/components/PopButton";
@@ -28,50 +26,11 @@ function fireConfetti() {
 }
 
 export default function Signup() {
-  const { session, setSession, beginOsu, lastLogin, loginError, clearLoginError, sessionFromLoginPayload } =
-    useOsuAuth();
+  const { session, beginOsu, lastLogin, loginError, clearLoginError } = useOsuAuth();
   const { tryoutsClosed } = useSiteSettings();
-  const navigate = useNavigate();
   const [stage, setStage] = useState("idle");
   const [signup, setSignup] = useState(null);
   const [error, setError] = useState("");
-
-  // Legacy callback (osu! app still registered to /signup): ONE exchange, no
-  // retry loop — the auth code is single-use, and client retries just hammer
-  // the osu! token endpoint into deeper 429s (the 502 → retry → 429 loop).
-  useEffect(() => {
-    const params = new URLSearchParams(window.location.search);
-    const code = params.get("code");
-    if (!code) return;
-    // osu! auth codes are single-use. Strip the code from the URL BEFORE
-    // exchanging it so a refresh / double-mount can never re-submit the same
-    // code and the browser back-button won't replay it.
-    window.history.replaceState({}, "", "/signup");
-    const state = params.get("state") || "signup";
-    setStage("fetching");
-    (async () => {
-      try {
-        const res = await base44.functions.invoke("osu_auth", {
-          action: "callback",
-          code,
-          redirect_uri: window.location.origin + "/signup",
-          createSignup: state === "signup",
-        });
-        const payload = res.data;
-        setSession(sessionFromLoginPayload(payload));
-        if (state === "signup" && payload.signup) {
-          setSignup(payload.signup);
-          setStage("done");
-          fireConfetti();
-        } else {
-          navigate(payload.isAdmin ? "/admin" : "/", { replace: true });
-        }
-      } catch (e) {
-        setError(e?.response?.data?.error || "Falha ao sincronizar seu perfil do osu!.");
-        setStage("error");
-      }
-    })();
-  }, []);
 
   // New server-side flow: the provider consumed the backend handoff — show
   // the success screen when the login was a signup.
@@ -161,13 +120,6 @@ export default function Signup() {
           <div className="rounded-3xl border border-border bg-card/60 p-12 text-center backdrop-blur-md">
             <Loader2 className="mx-auto h-8 w-8 animate-spin text-primary" />
             <p className="mt-4 text-muted-foreground">Redirecionando para o osu!…</p>
-          </div>
-        )}
-
-        {stage === "fetching" && (
-          <div className="rounded-3xl border border-border bg-card/60 p-12 text-center backdrop-blur-md">
-            <Loader2 className="mx-auto h-8 w-8 animate-spin text-primary" />
-            <p className="mt-4 text-muted-foreground">Sincronizando seu perfil do osu!…</p>
           </div>
         )}
 

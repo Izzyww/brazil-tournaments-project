@@ -11,8 +11,6 @@ import { secrets } from 'base44:runtime';
 //      load the profile, and 302 the user back to where they started with
 //      the login payload in the URL fragment (never sent to a server/log).
 //   3. The SPA consumes the fragment on load and stores the session.
-// The legacy POST action=callback (/signup?code=...) still works for the old
-// osu! app registration, now as a single attempt with no client-side retries.
 
 const RETURN_COOKIE = "osu_return_to";
 
@@ -246,16 +244,6 @@ export default async function (req) {
       return Response.json({ authUrl });
     }
 
-    if (body.action === "callback") {
-      // Legacy path (osu! app still registered to /signup): ONE exchange, no
-      // client-driven retries.
-      if (!body.code || !body.redirect_uri) {
-        return Response.json({ error: "code and redirect_uri are required" }, { status: 400 });
-      }
-      const payload = await buildLoginPayload(req, body.code, body.redirect_uri, body.createSignup);
-      return Response.json(payload);
-    }
-
     if (body.action === "setPlaystyle") {
       const { osu_user_id, playstyle, access_token } = body;
       if (!osu_user_id || !access_token)
@@ -289,7 +277,7 @@ export default async function (req) {
     }
 
     return Response.json(
-      { error: "Unknown action. Use 'authorize', 'callback' or 'setPlaystyle'." },
+      { error: "Unknown action. Use 'authorize' or 'setPlaystyle'." },
       { status: 400 }
     );
   } catch (error) {
