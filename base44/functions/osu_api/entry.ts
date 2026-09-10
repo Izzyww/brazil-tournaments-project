@@ -13,6 +13,7 @@ async function osuMe(accessToken) {
   if (!accessToken) return null;
   const meRes = await fetch("https://osu.ppy.sh/api/v2/me", {
     headers: { Authorization: "Bearer " + accessToken, Accept: "application/json" },
+    signal: AbortSignal.timeout(12000),
   });
   if (!meRes.ok) return null;
   return await meRes.json();

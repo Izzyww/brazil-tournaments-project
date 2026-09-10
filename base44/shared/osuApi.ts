@@ -70,6 +70,7 @@ export async function getAppToken(svc) {
     res = await fetch(TOKEN_URL, {
       method: "POST",
       headers: withProxy({ "Content-Type": "application/json", Accept: "application/json" }),
+      signal: AbortSignal.timeout(12000),
       body: JSON.stringify({
         client_id: parseInt(clientId, 10),
         client_secret: clientSecret,
@@ -149,7 +150,7 @@ export async function getBeatmap(token, beatmapId, mods = []) {
   const fetchRetry = async (url, opts) => {
     let attempt = 0;
     while (attempt < 4) {
-      const r = await fetch(url, { ...opts, headers: authHeaders(token) });
+      const r = await fetch(url, { ...opts, headers: authHeaders(token), signal: AbortSignal.timeout(12000) });
       if (r.status === 429) {
         await new Promise((rr) => setTimeout(rr, 800 * (attempt + 1)));
         attempt++;
@@ -244,6 +245,7 @@ export async function getBeatmapAttrs(token, beatmapId, mods = []) {
         method: "POST",
         headers: authHeaders(token),
         body: JSON.stringify(body),
+        signal: AbortSignal.timeout(12000),
       });
       if (r.status === 429) {
         await new Promise((rr) => setTimeout(rr, 900 * (attempt + 1)));
@@ -316,7 +318,7 @@ export async function getBeatmapsBatch(token, ids) {
     let attempt = 0;
     let bms = null;
     while (attempt < 3 && bms == null) {
-      const res = await fetch(`${API}/beatmaps?${q}`, { headers: authHeaders(token) });
+      const res = await fetch(`${API}/beatmaps?${q}`, { headers: authHeaders(token), signal: AbortSignal.timeout(12000) });
       if (res.status === 429) {
         await new Promise((r) => setTimeout(r, 1200 * (attempt + 1)));
         attempt++;
@@ -412,7 +414,7 @@ export async function getUser(token, osuUserId) {
   const raw = String(osuUserId);
   const id = encodeURIComponent(raw);
   const key = /^\d+$/.test(raw) ? "id" : "username";
-  const res = await fetch(`${API}/users/${id}?key=${key}`, { headers: authHeaders(token) });
+  const res = await fetch(`${API}/users/${id}?key=${key}`, { headers: authHeaders(token), signal: AbortSignal.timeout(12000) });
   if (!res.ok) {
     const t = await res.text().catch(() => "");
     throw new Error(`user ${id} fetch failed (${res.status}): ${t}`);

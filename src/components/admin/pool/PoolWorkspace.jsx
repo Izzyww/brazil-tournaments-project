@@ -53,6 +53,23 @@ export default function PoolWorkspace({ pool, api, session, onBack, onPoolChange
   const addRow = (row) => { if (row) setMaps((prev) => (prev.some((m) => m.id === row.id) ? prev : [...prev, row])); };
   const removeRowById = (id) => setMaps((prev) => prev.filter((m) => m.id !== id));
 
+  // Every pool write is bounded: a stalled backend call would leave the UI
+  // spinning forever even though the server may finish the work later (the
+  // "mapa só aparece quando reabro o pool" desync). Losing the race surfaces an
+  // error and frees the spinner; the reconcile (loadMaps(true) no catch) ou a
+  // subscription trás o estado de volta.
+  const API_TIMEOUT_MS = 30000;
+  const apiTimed = (action, payload) => {
+    const p = api(action, payload);
+    p.catch(() => {}); // evita unhandled rejection se a corrida já terminou
+    return Promise.race([
+      p,
+      new Promise((_, reject) =>
+        setTimeout(() => reject(new Error("A operação demorou demais — tente novamente.")), API_TIMEOUT_MS)
+      ),
+    ]);
+  };
+
   useEffect(() => {
     loadMaps();
     // Realtime: apply events locally (no refetch). Double-applies are harmless
@@ -98,7 +115,7 @@ export default function PoolWorkspace({ pool, api, session, onBack, onPoolChange
     setAdding(true);
     try {
       const bm = await fetchBeatmap(beatmapId, mod, session?.access_token);
-      const res = await api("createPoolMap", {
+      const res = await apiTimed("createPoolMap", {
         data: {
           ...bm,
           mappool_id: pool.id,
@@ -115,6 +132,7 @@ export default function PoolWorkspace({ pool, api, session, onBack, onPoolChange
       addRow(res?.row);
     } catch (e) {
       alert(e?.response?.data?.error || "Falha ao buscar beatmap.");
+      loadMaps(true);
     } finally {
       setAdding(false);
     }
@@ -131,7 +149,7 @@ export default function PoolWorkspace({ pool, api, session, onBack, onPoolChange
     for (const id of unique) {
       try {
         const bm = await fetchBeatmap(id, mod, session?.access_token);
-        const res = await api("createPoolMap", {
+        const res = await apiTimed("createPoolMap", {
           data: { ...bm, mappool_id: pool.id, slot: "", skillset: "", secondary_skillset: "", mod, notes: "", suggestor_name: suggestorName, suggestor_id: suggestorId, weights: {} },
         });
         addRow(res?.row);
@@ -140,7 +158,10 @@ export default function PoolWorkspace({ pool, api, session, onBack, onPoolChange
       }
     }
     setAdding(false);
-    if (failed.length) alert(`Falha ao buscar: ${failed.join(", ")}`);
+    if (failed.length) {
+      alert(`Falha ao buscar: ${failed.join(", ")}`);
+      loadMaps(true);
+    }
   };
 
   // When a map's mod changes, re-fetch its mod-adjusted attributes from osu!
@@ -174,7 +195,7 @@ export default function PoolWorkspace({ pool, api, session, onBack, onPoolChange
         // adds) fall back to the formula and get a real SR resolved in the bg.
         const modded = it.modded_attrs || computeModdedAttrs(baseAttrs, modArr, it.modded_sr ?? null);
         const modded_sr = it.modded_sr != null ? it.modded_sr : modded.sr;
-        const res = await api("createPoolMap", {
+        const res = await apiTimed("createPoolMap", {
           data: {
             beatmap_id: it.beatmap_id, title: it.title, artist: it.artist, version: it.version,
             base_sr: it.base_sr, modded_sr,
@@ -195,7 +216,10 @@ export default function PoolWorkspace({ pool, api, session, onBack, onPoolChange
     if (needResolve.length) {
       api("resolveAttrs", { items: needResolve.map((id) => ({ beatmap_id: id, mod })), pool_id: pool.id }).catch(() => {});
     }
-    if (failed.length) alert(`Falha ao adicionar: ${failed.join(", ")}`);
+    if (failed.length) {
+      alert(`Falha ao adicionar: ${failed.join(", ")}`);
+      loadMaps(true);
+    }
   };
 
   const updateMap = async (id, data) => {
@@ -205,7 +229,7 @@ export default function PoolWorkspace({ pool, api, session, onBack, onPoolChange
         setRecalcId(id);
         try {
           const bm = await fetchBeatmap(existing.beatmap_id, data.mod, session?.access_token);
-          const res = await api("updatePoolMap", {
+          const res = await apiTimed("updatePoolMap", {
             id,
             data: {
               ...data,
@@ -219,19 +243,20 @@ export default function PoolWorkspace({ pool, api, session, onBack, onPoolChange
           return;
         } catch (e) {
           alert(e?.response?.data?.error || "Falha ao recalcular atributos do mod.");
+          loadMaps(true);
           return;
         } finally {
           setRecalcId(null);
         }
       }
     }
-    const res = await api("updatePoolMap", { id, data });
+    const res = await apiTimed("updatePoolMap", { id, data });
     applyRow(res?.row);
   };
 
   const removeMap = async (m) => {
     if (!window.confirm(`Remover "${m.title || m.beatmap_id}"?`)) return;
-    await api("deletePoolMap", { id: m.id });
+    await apiTimed("deletePoolMap", { id: m.id });
     removeRowById(m.id);
   };
 
@@ -257,11 +282,11 @@ export default function PoolWorkspace({ pool, api, session, onBack, onPoolChange
       if (existing) {
         const data = { slot: slot.label };
         if (!existing.skillset) data.skillset = slot.skillset;
-        const res = await api("updatePoolMap", { id: existing.id, data });
+        const res = await apiTimed("updatePoolMap", { id: existing.id, data });
         applyRow(res?.row);
       } else {
         const bm = await fetchBeatmap(beatmapId, "NM", session?.access_token);
-        const res = await api("createPoolMap", {
+        const res = await apiTimed("createPoolMap", {
           data: {
             ...bm,
             mappool_id: pool.id,
@@ -279,13 +304,14 @@ export default function PoolWorkspace({ pool, api, session, onBack, onPoolChange
       }
     } catch (e) {
       alert(e?.response?.data?.error || "Falha ao carregar o beatmap.");
+      loadMaps(true);
     } finally {
       setLoadingSlot(null);
     }
   };
 
   const onClearSlot = async (map) => {
-    const res = await api("updatePoolMap", { id: map.id, data: { slot: "" } });
+    const res = await apiTimed("updatePoolMap", { id: map.id, data: { slot: "" } });
     applyRow(res?.row);
   };
 
@@ -309,11 +335,11 @@ export default function PoolWorkspace({ pool, api, session, onBack, onPoolChange
       if (existing) {
         const data = { slot: slotLabel };
         if (!existing.skillset) data.skillset = skillset;
-        const res = await api("updatePoolMap", { id: existing.id, data });
+        const res = await apiTimed("updatePoolMap", { id: existing.id, data });
         applyRow(res?.row);
       } else {
         const bm = await fetchBeatmap(id, "NM", session?.access_token);
-        const res = await api("createPoolMap", {
+        const res = await apiTimed("createPoolMap", {
           data: {
             ...bm,
             mappool_id: pool.id,
@@ -331,6 +357,7 @@ export default function PoolWorkspace({ pool, api, session, onBack, onPoolChange
       }
     } catch (e) {
       alert(e?.response?.data?.error || "Falha ao carregar o beatmap.");
+      loadMaps(true);
     } finally {
       setLoadingDanId(null);
     }
@@ -342,10 +369,11 @@ export default function PoolWorkspace({ pool, api, session, onBack, onPoolChange
     try {
       const data = { slot: target.label };
       if (!suggestion.skillset) data.skillset = target.skillset;
-      const res = await api("updatePoolMap", { id: suggestion.id, data });
+      const res = await apiTimed("updatePoolMap", { id: suggestion.id, data });
       applyRow(res?.row);
     } catch (e) {
       alert(e?.response?.data?.error || "Falha ao atribuir.");
+      loadMaps(true);
     } finally {
       setLoadingAssignId(null);
     }
@@ -362,7 +390,7 @@ export default function PoolWorkspace({ pool, api, session, onBack, onPoolChange
     }));
     setBusy(true);
     try {
-      await api("reorderPoolMaps", { updates });
+      await apiTimed("reorderPoolMaps", { updates });
       const updById = new Map(updates.map((u) => [u.id, u]));
       setMaps((prev) => prev.map((m) => {
         const u = updById.get(m.id);
@@ -370,6 +398,7 @@ export default function PoolWorkspace({ pool, api, session, onBack, onPoolChange
       }));
     } catch (e) {
       alert("Falha ao reordenar.");
+      loadMaps(true);
     } finally {
       setBusy(false);
     }
@@ -383,17 +412,17 @@ export default function PoolWorkspace({ pool, api, session, onBack, onPoolChange
     // visible alongside status so no separate "Visível publicamente" toggle
     // is needed.
     if (pool.dan_mode) data.visible = next === "released";
-    await api("updatePool", { id: pool.id, data });
+    await apiTimed("updatePool", { id: pool.id, data });
     onPoolChanged();
   };
 
   const toggleWebsite = async (val) => {
-    await api("updatePool", { id: pool.id, data: { website_tournament: val } });
+    await apiTimed("updatePool", { id: pool.id, data: { website_tournament: val } });
     onPoolChanged();
   };
 
   const toggleVisible = async () => {
-    await api("updatePool", { id: pool.id, data: { visible: !(pool.visible === true) } });
+    await apiTimed("updatePool", { id: pool.id, data: { visible: !(pool.visible === true) } });
     onPoolChanged();
   };
 
@@ -401,7 +430,7 @@ export default function PoolWorkspace({ pool, api, session, onBack, onPoolChange
     if (!window.confirm(`Apagar o pool "${pool.name}" e todos os seus ${maps.length} mapa(s)? Isso não pode ser desfeito.`)) return;
     setBusy(true);
     try {
-      await api("deletePool", { id: pool.id });
+      await apiTimed("deletePool", { id: pool.id });
       onBack();
     } finally {
       setBusy(false);
@@ -409,7 +438,7 @@ export default function PoolWorkspace({ pool, api, session, onBack, onPoolChange
   };
 
   const saveConfig = async (cfg) => {
-    await api("updatePool", { id: pool.id, data: { config: cfg } });
+    await apiTimed("updatePool", { id: pool.id, data: { config: cfg } });
     onPoolChanged();
   };
 

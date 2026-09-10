@@ -72,12 +72,22 @@ export async function fetchBeatmap(beatmapId, mod, accessToken) {
   if (!id) throw new Error("ID inválido.");
   const cacheKey = `${id}:${mod || "NM"}`;
   if (_beatmapCache.has(cacheKey)) return _beatmapCache.get(cacheKey);
-  const res = await base44.functions.invoke("osu_api", {
+  // Bounded wait: a stalled gateway/osu! response would otherwise hang every
+  // caller forever (spinner eterno ao adicionar/recalcular um mod). The losing
+  // promise gets a no-op catch so its late rejection never turns unhandled.
+  const req = base44.functions.invoke("osu_api", {
     action: "beatmap",
     beatmap_id: id,
     mods: modToArray(mod || "NM"),
     access_token: accessToken,
   });
+  req.catch(() => {});
+  const res = await Promise.race([
+    req,
+    new Promise((_, reject) =>
+      setTimeout(() => reject(new Error("O osu! demorou demais para responder. Tente novamente.")), 20000)
+    ),
+  ]);
   const bm = res.data;
   const baseAttrs = bm.base_attrs || {};
   const modded = computeModdedAttrs(

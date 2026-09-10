@@ -62,7 +62,7 @@ async function fetchWithRoutes(routes, path, init, tries, waitMs) {
   let res = null;
   for (const base of routes) {
     for (let attempt = 0; attempt < tries; attempt++) {
-      res = await fetch(base + path, init);
+      res = await fetch(base + path, { ...init, signal: AbortSignal.timeout(15000) });
       if (res.status !== 429) return res;
       await new Promise((r) => setTimeout(r, waitMs * (attempt + 1)));
     }

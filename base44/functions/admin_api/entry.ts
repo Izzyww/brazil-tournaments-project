@@ -477,6 +477,14 @@ export default async function (req) {
       return Response.json({ ok: true });
     }
     if (action === "createPoolMap") {
+      // Idempotência: um retry depois de um timeout não deve duplicar o mapa no
+      // pool (o mesmo beatmap só pode existir uma vez por pool).
+      const poolId = body.data?.mappool_id;
+      const bid = body.data?.beatmap_id != null ? String(body.data.beatmap_id) : "";
+      if (poolId && bid) {
+        const existing = await svc.entities.PoolMap.filter({ mappool_id: poolId, beatmap_id: bid });
+        if (existing && existing.length > 0) return Response.json({ ok: true, row: existing[0], existing: true });
+      }
       const row = await svc.entities.PoolMap.create(body.data);
       return Response.json({ ok: true, row });
     }

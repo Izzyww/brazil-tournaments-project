@@ -1,5 +1,5 @@
-import { useState } from "react";
-import { Loader2, Plus, Trash2, Download, X, AlertTriangle } from "lucide-react";
+import { useMemo, useState } from "react";
+import { Loader2, Plus, Trash2, Download, X, AlertTriangle, ChevronDown, ChevronUp } from "lucide-react";
 import { MODS, resolveModdedAttrs, fmtSr, fmtAttr1, fmtBpm, fmtLength } from "@/lib/poolConstants";
 import {
   AlertDialog, AlertDialogContent, AlertDialogHeader, AlertDialogFooter,
@@ -20,8 +20,49 @@ export default function SuggestionsSheet({ pool, config, suggestions, onAdd, onA
   const [showImport, setShowImport] = useState(false);
   const [confirm, setConfirm] = useState(null);
 
+  const [sortKey, setSortKey] = useState(null);
+  const [sortDir, setSortDir] = useState("desc");
+
   const srRange = getSrRange(config);
-  const sorted = [...suggestions].sort((a, b) => new Date(b.created_date || 0) - new Date(a.created_date || 0));
+
+  // Ordenação clicável: sem coluna ativa, mantém a ordem original (mais
+  // recentes primeiro). Os valores ordenados são os mesmos exibidos na linha
+  // (com o mod aplicado), com nulls por último nas duas direções.
+  const sorted = useMemo(() => {
+    const rows = [...suggestions];
+    if (!sortKey) {
+      rows.sort((a, b) => new Date(b.created_date || 0) - new Date(a.created_date || 0));
+      return rows;
+    }
+    const valueOf = (m) => {
+      if (sortKey === "beatmap_id") return Number(m.beatmap_id) || null;
+      if (sortKey === "sr") return m.modded_sr ?? m.base_sr;
+      const { modded, base } = resolveModdedAttrs(m);
+      if (sortKey === "bpm") return modded?.bpm ?? base.bpm;
+      if (sortKey === "len") return modded?.length ?? base.length;
+      if (sortKey === "cs") return modded?.cs ?? base.cs;
+      if (sortKey === "ar") return modded?.ar ?? base.ar;
+      if (sortKey === "od") return modded?.od ?? base.od;
+      return null;
+    };
+    rows.sort((a, b) => {
+      const av = valueOf(a);
+      const bv = valueOf(b);
+      if (av == null && bv == null) return 0;
+      if (av == null) return 1;
+      if (bv == null) return -1;
+      return sortDir === "asc" ? av - bv : bv - av;
+    });
+    return rows;
+  }, [suggestions, sortKey, sortDir]);
+
+  const toggleSort = (key) => {
+    if (sortKey === key) setSortDir(sortDir === "asc" ? "desc" : "asc");
+    else { setSortKey(key); setSortDir("desc"); }
+  };
+
+  const sortIcon = (key) =>
+    sortKey === key ? (sortDir === "asc" ? <ChevronUp className="h-3 w-3" /> : <ChevronDown className="h-3 w-3" />) : null;
 
   const unfit = sorted.filter((m) => isOutOfSrRange(m, config) || m.disallowed);
   const runUnfit = () => { onBulkRemove?.(unfit); setConfirm(null); };
@@ -102,19 +143,33 @@ export default function SuggestionsSheet({ pool, config, suggestions, onAdd, onA
           <thead className="bg-secondary/60 text-left text-[10px] uppercase tracking-wide text-muted-foreground">
             <tr>
               <th className="px-2 py-1.5">Cover</th>
-              <th className="px-2 py-1.5">Map ID</th>
+              <th className="px-2 py-1.5">
+                <button type="button" onClick={() => toggleSort("beatmap_id")} className="inline-flex items-center gap-0.5 hover:text-foreground">Map ID {sortIcon("beatmap_id")}</button>
+              </th>
               <th className="px-2 py-1.5 text-center">osu!</th>
               <th className="min-w-[200px] px-2 py-1.5">Beatmap</th>
               <th className="px-2 py-1.5">Skillset</th>
               <th className="px-2 py-1.5">Mod</th>
               {!pool.dan_mode && <th className="px-2 py-1.5">Values</th>}
-              <th className="px-2 py-1.5 text-right">SR</th>
-              <th className="px-2 py-1.5 text-right">BPM</th>
-              <th className="px-2 py-1.5 text-right">Len</th>
+              <th className="px-2 py-1.5 text-right">
+                <button type="button" onClick={() => toggleSort("sr")} className="inline-flex items-center gap-0.5 hover:text-foreground">SR {sortIcon("sr")}</button>
+              </th>
+              <th className="px-2 py-1.5 text-right">
+                <button type="button" onClick={() => toggleSort("bpm")} className="inline-flex items-center gap-0.5 hover:text-foreground">BPM {sortIcon("bpm")}</button>
+              </th>
+              <th className="px-2 py-1.5 text-right">
+                <button type="button" onClick={() => toggleSort("len")} className="inline-flex items-center gap-0.5 hover:text-foreground">Len {sortIcon("len")}</button>
+              </th>
               <th className="px-2 py-1.5 text-right">Combo</th>
-              <th className="px-2 py-1.5 text-right">CS</th>
-              <th className="px-2 py-1.5 text-right">AR</th>
-              <th className="px-2 py-1.5 text-right">OD</th>
+              <th className="px-2 py-1.5 text-right">
+                <button type="button" onClick={() => toggleSort("cs")} className="inline-flex items-center gap-0.5 hover:text-foreground">CS {sortIcon("cs")}</button>
+              </th>
+              <th className="px-2 py-1.5 text-right">
+                <button type="button" onClick={() => toggleSort("ar")} className="inline-flex items-center gap-0.5 hover:text-foreground">AR {sortIcon("ar")}</button>
+              </th>
+              <th className="px-2 py-1.5 text-right">
+                <button type="button" onClick={() => toggleSort("od")} className="inline-flex items-center gap-0.5 hover:text-foreground">OD {sortIcon("od")}</button>
+              </th>
               <th className="px-2 py-1.5 text-center"></th>
             </tr>
           </thead>

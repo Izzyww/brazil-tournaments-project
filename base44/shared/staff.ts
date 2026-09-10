@@ -12,6 +12,9 @@ export async function osuMe(accessToken) {
   if (!accessToken) return null;
   const meRes = await fetch("https://osu.ppy.sh/api/v2/me", {
     headers: { Authorization: "Bearer " + accessToken, Accept: "application/json" },
+    // Sem timeout, uma resposta pendurada do osu! trava TODAS as ações do admin
+    // (verifyStaff roda em cima de cada chamada do admin_api).
+    signal: AbortSignal.timeout(12000),
   });
   if (!meRes.ok) return null;
   return await meRes.json();
@@ -37,6 +40,7 @@ export async function verifyOsu(accessToken) {
   if (!accessToken) return null;
   const meRes = await fetch("https://osu.ppy.sh/api/v2/me", {
     headers: { Authorization: "Bearer " + accessToken, Accept: "application/json" },
+    signal: AbortSignal.timeout(12000),
   });
   if (!meRes.ok) return null;
   return await meRes.json();
