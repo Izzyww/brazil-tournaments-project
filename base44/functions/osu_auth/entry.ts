@@ -63,12 +63,10 @@ async function buildLoginPayload(req, code, redirectUri, createSignup) {
   const clientId = secrets.get("OSU_CLIENT_ID");
   const clientSecret = secrets.get("OSU_CLIENT_SECRET");
 
-  // On a 429 the code was NOT consumed, so a bounded retry is safe. osu!
-  // throttles the shared server IP in short windows; waiting them out (with
-  // longer, adaptive delays) lets most logins through instead of failing.
+  // On a 429 the code was NOT consumed, so a short bounded retry is safe.
   // Anything else fails for good — the code is single-use.
   let tokenRes = null;
-  for (let attempt = 0; attempt < 4; attempt++) {
+  for (let attempt = 0; attempt < 3; attempt++) {
     tokenRes = await fetch("https://osu.ppy.sh/oauth/token", {
       method: "POST",
       headers: { "Content-Type": "application/json", Accept: "application/json" },
@@ -81,11 +79,7 @@ async function buildLoginPayload(req, code, redirectUri, createSignup) {
       }),
     });
     if (tokenRes.status !== 429) break;
-    const retryAfter = parseInt(tokenRes.headers.get("Retry-After") || "", 10);
-    const waitSec = Number.isFinite(retryAfter) && retryAfter > 0 && retryAfter <= 15
-      ? retryAfter
-      : 2 * (attempt + 1);
-    await new Promise((r) => setTimeout(r, waitSec * 1000));
+    await new Promise((r) => setTimeout(r, 1500 * (attempt + 1)));
   }
   if (!tokenRes || !tokenRes.ok) {
     const detail = tokenRes ? await tokenRes.text().catch(() => "") : "";
