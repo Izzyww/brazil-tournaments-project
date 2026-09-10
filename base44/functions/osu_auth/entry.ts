@@ -55,6 +55,21 @@ function exchangeFailureReason(status, detail) {
   return "osu! token exchange failed";
 }
 
+// Walk a list of osu! route origins (direct + proxy worker), retrying each
+// briefly on 429. Any non-429 response is definitive and returns at once; if
+// every route stays throttled, the last 429 response is returned.
+async function fetchWithRoutes(routes, path, init, tries, waitMs) {
+  let res = null;
+  for (const base of routes) {
+    for (let attempt = 0; attempt < tries; attempt++) {
+      res = await fetch(base + path, init);
+      if (res.status !== 429) return res;
+      await new Promise((r) => setTimeout(r, waitMs * (attempt + 1)));
+    }
+  }
+  return res;
+}
+
 // Exchange the single-use authorization code, load the profile, resolve staff
 // roles and (optionally) create/update the tryout signup. Shared by the
 // browser GET callback and the legacy POST callback action. Throws errors
@@ -63,24 +78,35 @@ async function buildLoginPayload(req, code, redirectUri, createSignup) {
   const clientId = secrets.get("OSU_CLIENT_ID");
   const clientSecret = secrets.get("OSU_CLIENT_SECRET");
 
-  // On a 429 the code was NOT consumed, so a short bounded retry is safe.
-  // Anything else fails for good — the code is single-use.
-  let tokenRes = null;
-  for (let attempt = 0; attempt < 3; attempt++) {
-    tokenRes = await fetch("https://osu.ppy.sh/oauth/token", {
-      method: "POST",
-      headers: { "Content-Type": "application/json", Accept: "application/json" },
-      body: JSON.stringify({
-        client_id: clientId,
-        client_secret: clientSecret,
-        code,
-        grant_type: "authorization_code",
-        redirect_uri: redirectUri,
-      }),
-    });
-    if (tokenRes.status !== 429) break;
-    await new Promise((r) => setTimeout(r, 1500 * (attempt + 1)));
-  }
+  // osu! 429-throttles egress IPs in long, bursty windows: the shared backend
+  // IP gets caught in them often, and the proxy worker can be throttled on its
+  // own. Retrying a single route can't outlast a window, so the exchange walks
+  // every available route — direct, then the OSU_PROXY_URL worker (when
+  // configured), then direct once more. A 429 never consumes the single-use
+  // code, so switching routes is safe; any other status is a definitive
+  // answer (success or hard failure) and stops the walk immediately.
+  let proxyUrl = "";
+  try {
+    proxyUrl = (secrets.get("OSU_PROXY_URL") || "")
+      .trim()
+      .replace(/\/+$/, "")
+      .replace(/\/api\/v2\/?$/, "");
+  } catch (_) {}
+  const tokenRoutes = proxyUrl
+    ? ["https://osu.ppy.sh", proxyUrl, "https://osu.ppy.sh"]
+    : ["https://osu.ppy.sh"];
+
+  const tokenRes = await fetchWithRoutes(tokenRoutes, "/oauth/token", {
+    method: "POST",
+    headers: { "Content-Type": "application/json", Accept: "application/json" },
+    body: JSON.stringify({
+      client_id: clientId,
+      client_secret: clientSecret,
+      code,
+      grant_type: "authorization_code",
+      redirect_uri: redirectUri,
+    }),
+  }, 3, 1200);
   if (!tokenRes || !tokenRes.ok) {
     const detail = tokenRes ? await tokenRes.text().catch(() => "") : "";
     const err = new Error(exchangeFailureReason(tokenRes ? tokenRes.status : 0, detail));
@@ -89,14 +115,12 @@ async function buildLoginPayload(req, code, redirectUri, createSignup) {
   }
   const token = await tokenRes.json();
 
-  let meRes = null;
-  for (let attempt = 0; attempt < 4; attempt++) {
-    meRes = await fetch("https://osu.ppy.sh/api/v2/me", {
-      headers: { Authorization: "Bearer " + token.access_token, Accept: "application/json" },
-    });
-    if (meRes.status !== 429) break;
-    await new Promise((r) => setTimeout(r, 800 * (attempt + 1)));
-  }
+  const meRoutes = proxyUrl
+    ? ["https://osu.ppy.sh/api/v2", proxyUrl + "/api/v2", "https://osu.ppy.sh/api/v2"]
+    : ["https://osu.ppy.sh/api/v2"];
+  const meRes = await fetchWithRoutes(meRoutes, "/me", {
+    headers: { Authorization: "Bearer " + token.access_token, Accept: "application/json" },
+  }, 4, 800);
   if (!meRes || !meRes.ok) {
     const reason =
       meRes && meRes.status === 429
