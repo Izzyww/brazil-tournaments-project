@@ -106,11 +106,12 @@ export default function AdminMappool({ api }) {
           playtesters: [],
         };
       }
-      const created = (await api("createPool", { data })).row;
+      const res = await api("createPool", { data });
+      const created = (res?.data ?? res)?.row;
       setShowNew(false);
       setNewPool({ name: "", tournament: "Tryouts 2026", pool_number: 1, website_tournament: true, dan_mode: false, dan_id: "", dan_skillset: "SPEED" });
       await loadPools();
-      setSelectedId(created.id);
+      if (created?.id) setSelectedId(created.id);
     } finally {
       setCreating(false);
     }

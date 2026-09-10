@@ -1,11 +1,12 @@
 import { useMemo, useState } from "react";
-import { Loader2, Plus, Trash2, Download, X, Star, AlertTriangle } from "lucide-react";
+import { Loader2, Plus, Trash2, Download, X, Star, AlertTriangle, ChevronDown, ChevronUp } from "lucide-react";
 import { Image } from "@/components/ui/image";
 import {
   AlertDialog, AlertDialogContent, AlertDialogHeader, AlertDialogFooter,
   AlertDialogTitle, AlertDialogDescription, AlertDialogAction, AlertDialogCancel,
 } from "@/components/ui/alert-dialog";
 import { MODS, resolveModdedAttrs, fmtSr, fmtBpm, fmtLength } from "@/lib/poolConstants";
+import useSuggestionSort, { SORT_KEYS } from "@/components/admin/pool/useSuggestionSort";
 import PlayableBanner from "@/components/pool/PlayableBanner";
 import CollectionImport from "@/components/admin/pool/CollectionImport";
 import SkillsetCell from "@/components/admin/pool/SkillsetCell";
@@ -77,8 +78,7 @@ export default function SuggestionsBeta({ pool, config, suggestions, onAdd, onAd
   const [showImport, setShowImport] = useState(false);
   const [confirm, setConfirm] = useState(null);
   const srRange = getSrRange(config);
-
-  const sorted = [...suggestions].sort((a, b) => new Date(b.created_date || 0) - new Date(a.created_date || 0));
+  const { sorted, sortKey, sortDir, toggleSort } = useSuggestionSort(suggestions);
 
   const unfit = sorted.filter((m) => isOutOfSrRange(m, config) || m.disallowed);
   const runUnfit = () => { onBulkRemove?.(unfit); setConfirm(null); };
@@ -118,6 +118,29 @@ export default function SuggestionsBeta({ pool, config, suggestions, onAdd, onAd
       </div>
 
       {showImport && <CollectionImport session={session} onImportMany={onImportMany} adding={adding} srRange={srRange} />}
+
+      {/* Ordenação — a visão Beta não tem cabeçalho de tabela, então os campos
+          viram chips clicáveis (mesma lógica da visão Padrão). */}
+      <div className="flex flex-wrap items-center gap-1.5">
+        <span className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">Ordenar</span>
+        {SORT_KEYS.map((k) => {
+          const active = sortKey === k.id;
+          return (
+            <button
+              key={k.id}
+              type="button"
+              onClick={() => toggleSort(k.id)}
+              className={
+                "inline-flex items-center gap-0.5 rounded-md px-2 py-1 text-[11px] font-semibold transition-colors " +
+                (active ? "bg-primary text-primary-foreground" : "border border-border text-muted-foreground hover:bg-secondary")
+              }
+            >
+              {k.label}
+              {active && (sortDir === "asc" ? <ChevronUp className="h-3 w-3" /> : <ChevronDown className="h-3 w-3" />)}
+            </button>
+          );
+        })}
+      </div>
 
       <div className="rounded-xl border border-border bg-card/40 p-3">
         <div className="flex flex-col gap-2 sm:flex-row sm:items-end">

@@ -59,8 +59,12 @@ export default function PoolWorkspace({ pool, api, session, onBack, onPoolChange
   // error and frees the spinner; the reconcile (loadMaps(true) no catch) ou a
   // subscription trás o estado de volta.
   const API_TIMEOUT_MS = 30000;
+  // O invoke devolve a resposta HTTP embrulhada — o payload real ({ ok, row })
+  // vive em `.data`. Sem desembrulhar, `res.row` é sempre undefined e nenhuma
+  // atualização otimista chega na tela (era isso que forçava sair e voltar).
+  const unwrap = (r) => (r && typeof r === "object" && r.data !== undefined ? r.data : r);
   const apiTimed = (action, payload) => {
-    const p = api(action, payload);
+    const p = api(action, payload).then(unwrap);
     p.catch(() => {}); // evita unhandled rejection se a corrida já terminou
     return Promise.race([
       p,

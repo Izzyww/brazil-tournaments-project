@@ -1,4 +1,5 @@
-import { useMemo, useState } from "react";
+import { useState } from "react";
+import useSuggestionSort from "@/components/admin/pool/useSuggestionSort";
 import { Loader2, Plus, Trash2, Download, X, AlertTriangle, ChevronDown, ChevronUp } from "lucide-react";
 import { MODS, resolveModdedAttrs, fmtSr, fmtAttr1, fmtBpm, fmtLength } from "@/lib/poolConstants";
 import {
@@ -20,46 +21,8 @@ export default function SuggestionsSheet({ pool, config, suggestions, onAdd, onA
   const [showImport, setShowImport] = useState(false);
   const [confirm, setConfirm] = useState(null);
 
-  const [sortKey, setSortKey] = useState(null);
-  const [sortDir, setSortDir] = useState("desc");
-
   const srRange = getSrRange(config);
-
-  // Ordenação clicável: sem coluna ativa, mantém a ordem original (mais
-  // recentes primeiro). Os valores ordenados são os mesmos exibidos na linha
-  // (com o mod aplicado), com nulls por último nas duas direções.
-  const sorted = useMemo(() => {
-    const rows = [...suggestions];
-    if (!sortKey) {
-      rows.sort((a, b) => new Date(b.created_date || 0) - new Date(a.created_date || 0));
-      return rows;
-    }
-    const valueOf = (m) => {
-      if (sortKey === "beatmap_id") return Number(m.beatmap_id) || null;
-      if (sortKey === "sr") return m.modded_sr ?? m.base_sr;
-      const { modded, base } = resolveModdedAttrs(m);
-      if (sortKey === "bpm") return modded?.bpm ?? base.bpm;
-      if (sortKey === "len") return modded?.length ?? base.length;
-      if (sortKey === "cs") return modded?.cs ?? base.cs;
-      if (sortKey === "ar") return modded?.ar ?? base.ar;
-      if (sortKey === "od") return modded?.od ?? base.od;
-      return null;
-    };
-    rows.sort((a, b) => {
-      const av = valueOf(a);
-      const bv = valueOf(b);
-      if (av == null && bv == null) return 0;
-      if (av == null) return 1;
-      if (bv == null) return -1;
-      return sortDir === "asc" ? av - bv : bv - av;
-    });
-    return rows;
-  }, [suggestions, sortKey, sortDir]);
-
-  const toggleSort = (key) => {
-    if (sortKey === key) setSortDir(sortDir === "asc" ? "desc" : "asc");
-    else { setSortKey(key); setSortDir("desc"); }
-  };
+  const { sorted, sortKey, sortDir, toggleSort } = useSuggestionSort(suggestions);
 
   const sortIcon = (key) =>
     sortKey === key ? (sortDir === "asc" ? <ChevronUp className="h-3 w-3" /> : <ChevronDown className="h-3 w-3" />) : null;
