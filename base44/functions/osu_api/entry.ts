@@ -6,7 +6,7 @@
 
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.40';
 import { computeModdedAttrs, getBeatmapAttrs, getBeatmap, getBeatmapsBatch, getAppToken, getMatch, getUser, modToArray } from "../../shared/osuApi.ts";
-// Bundle shared osu! transport revision 2026-09-12.4: hard 60/minute request budget.
+// Bundle shared osu! transport revision 2026-09-12.5: strict rolling 30/minute, global cooldown.
 import { verifyStaff, sessionToken } from "../../shared/staff.ts";
 
 export default async function (req) {

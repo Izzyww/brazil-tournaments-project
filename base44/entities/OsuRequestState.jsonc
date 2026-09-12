@@ -16,12 +16,23 @@
     "count": {
       "type": "number",
       "default": 0,
-      "description": "Usage counter for the row's budget window (hard 60/minute osu! request budget when key is 'osu-minute-budget')."
+      "description": "Conservative rolling-window request count; maximum 30 for osu-minute-budget."
     },
     "reset_at": {
       "type": "number",
       "default": 0,
-      "description": "Epoch ms when the usage counter resets (end of the current 60-second budget window)."
+      "description": "Epoch milliseconds when the oldest retained reservation expires."
+    },
+    "budget_revision": {
+      "type": "number",
+      "description": "Atomic compare-and-swap version for the request ledger."
+    },
+    "request_times": {
+      "type": "array",
+      "items": {
+        "type": "number"
+      },
+      "description": "Request reservation timestamps retained for 61 seconds, including abandoned requests."
     }
   },
   "required": [

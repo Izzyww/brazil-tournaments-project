@@ -5,7 +5,7 @@
 // endpoint. No user auth: this runs on a schedule (no app user), service role
 // handles the admin-locked OsuTokenCache write. The token is never returned.
 import { createClientFromRequest } from "npm:@base44/sdk@0.8.44";
-// Bundle shared osu! transport revision 2026-09-12.4: hard 60/minute request budget.
+// Bundle shared osu! transport revision 2026-09-12.5: strict rolling 30/minute, global cooldown.
 import { getAppToken, readCachedToken } from "../../shared/osuApi.ts";
 
 // Shared secret: only the scheduled "osu! Token Warmer" workflow knows this

@@ -3,7 +3,7 @@ import { secrets } from 'base44:runtime';
 import { readCookie, sessionCookie, clearSessionCookie, sessionToken, osuMe } from "../../shared/staff.ts";
 import { cacheIdentity, forgetIdentity, readIdentity } from "../../shared/osuIdentityCache.ts";
 import { saveRefreshCredential, renewOsuCredential } from "../../shared/osuTokenRefresh.ts";
-// Bundle shared osu! transport revision 2026-09-12.4: hard 60/minute request budget.
+// Bundle shared osu! transport revision 2026-09-12.5: strict rolling 30/minute, global cooldown.
 import { queuedOsuFetch } from "../../shared/osuTransport.ts";
 
 // Server-side osu! OAuth login, browser-redirect style:

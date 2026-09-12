@@ -1,54 +1,13 @@
-// Transport revision 2026-09-12.4: one request per two seconds globally; endpoint cooldowns
-// remain separate so a data-endpoint rejection does not stop token renewal.
-// A hard per-minute budget (MINUTE_BUDGET = 60) caps total outbound requests per
-// rolling 60-second window across ALL callers — once exhausted, every request is
-// refused until the window rolls over, no matter who or what triggered it.
+// Revision 2026-09-12.5: 30 outbound requests per rolling minute, fail closed.
+// All callers share the ledger and cooldown; redirects/retries cannot bypass it.
+import { claimMinuteBudget } from "./osuRequestBudget.ts";
 const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
 export function osuUnavailable(seconds = 30, reason = "temporary_unavailability", message = "Serviço temporariamente indisponível.") {
   const retryAfter = Math.max(1, Math.ceil(seconds));
   return Object.assign(new Error(`${message} Tente novamente em ${retryAfter} segundos.`), { status: 503, retryAfter, reason, handled: true });
 }
 
-// Hard osu! request budget: at most MINUTE_BUDGET requests per rolling
-// 60-second window, shared by every caller and enforced before any outbound
-// request fires. Atomic database increments make it impossible to exceed,
-// even with concurrent function instances.
-const MINUTE_BUDGET = 60;
-const BUDGET_KEY = "osu-minute-budget";
-const WINDOW_MS = 60_000;
 
-async function claimMinuteBudget(svc) {
-  for (let attempt = 0; attempt < 20; attempt++) {
-    const now = Date.now();
-    let [row] = await svc.entities.OsuRequestState.filter({ key: BUDGET_KEY }, "created_date", 1);
-    if (!row) {
-      try { await svc.entities.OsuRequestState.create({ key: BUDGET_KEY, next_start: 0, blocked_until: 0, count: 0, reset_at: 0 }); } catch (_) {}
-      await sleep(50);
-      continue;
-    }
-    // Start (or roll over) a fresh 60-second window.
-    if (!row.reset_at || row.reset_at <= now) {
-      const reset = await svc.entities.OsuRequestState.updateMany(
-        { id: row.id, reset_at: row.reset_at }, { $set: { count: 1, reset_at: now + WINDOW_MS } }
-      );
-      if (reset.updated === 1) return;
-      await sleep(50);
-      continue;
-    }
-    // Atomically consume one unit; fails once the window's budget is spent.
-    const claim = await svc.entities.OsuRequestState.updateMany(
-      { id: row.id, count: { $lt: MINUTE_BUDGET } }, { $inc: { count: 1 } }
-    );
-    if (claim.updated === 1) return;
-    const [fresh] = await svc.entities.OsuRequestState.filter({ key: BUDGET_KEY }, "created_date", 1);
-    if (fresh && fresh.reset_at > now && (fresh.count || 0) >= MINUTE_BUDGET) {
-      throw osuUnavailable((fresh.reset_at - now) / 1000, "minute_budget_exhausted",
-        "O limite de 60 requisições por minuto ao osu! foi atingido; aguarde alguns segundos.");
-    }
-    await sleep(50);
-  }
-  throw osuUnavailable(10, "local_queue_busy", "O contador de requisições do site está ocupado; tente novamente em instantes.");
-}
 export async function queuedOsuFetch(svc, url, init = {}, lane = "osu-api") {
   if (!svc) throw osuUnavailable(30, "local_configuration", "Não foi possível inicializar a conexão do site.");
   const deadline = Date.now() + 10000;
@@ -57,7 +16,8 @@ export async function queuedOsuFetch(svc, url, init = {}, lane = "osu-api") {
     [gate] = await svc.entities.OsuRequestState.filter({ key: "osu-api" }, "created_date", 1);
     [cooldown] = lane === "osu-api" ? [gate] : await svc.entities.OsuRequestState.filter({ key: lane }, "created_date", 1);
     if (!gate || !cooldown) throw osuUnavailable(30, "local_configuration", "A fila de conexão do site não está configurada.");
-    if (cooldown.blocked_until > Date.now()) throw osuUnavailable((cooldown.blocked_until - Date.now()) / 1000, "upstream_cooldown", "A conexão está em pausa após uma resposta HTTP 429 do osu!.");
+    const blockedUntil = Math.max(gate.blocked_until || 0, cooldown.blocked_until || 0);
+    if (blockedUntil > Date.now()) throw osuUnavailable((blockedUntil - Date.now()) / 1000, "upstream_cooldown", "As conexões estão em pausa após uma resposta HTTP 429 do osu!.");
     const start = Math.max(Date.now(), gate.next_start || 0);
     if (start > deadline) throw osuUnavailable((start - Date.now()) / 1000, "local_queue_busy", "A fila de requisições do site está ocupada; sua sessão não expirou.");
     const claim = await svc.entities.OsuRequestState.updateMany(
@@ -69,14 +29,17 @@ export async function queuedOsuFetch(svc, url, init = {}, lane = "osu-api") {
     break;
   }
   if (!reserved) throw osuUnavailable(10, "local_queue_busy", "A fila de requisições do site está ocupada; sua sessão não expirou.");
-  // Hard per-minute budget — consumed only when a request will actually fire.
-  await claimMinuteBudget(svc);
-  const current = await svc.entities.OsuRequestState.get(cooldown.id);
-  if (current.blocked_until > Date.now()) throw osuUnavailable((current.blocked_until - Date.now()) / 1000, "upstream_cooldown", "A conexão está em pausa após uma resposta HTTP 429 do osu!.");
+  const states = await svc.entities.OsuRequestState.filter({ key: { $in: ["osu-api", "osu-oauth"] } }, "created_date", 3);
+  if (states.length !== 2) throw osuUnavailable(60, "local_configuration");
+  const blockedUntil = Math.max(...states.map(s => s.blocked_until || 0));
+  if (blockedUntil > Date.now()) throw osuUnavailable((blockedUntil - Date.now()) / 1000, "upstream_cooldown", "As conexões estão em pausa após uma resposta HTTP 429 do osu!.");
   const headers = new Headers(init.headers);
   headers.set("User-Agent", "BrazilOsuTryouts/1.0 (+https://osubraziltournaments.base44.app)");
+  const dispatchUntil = await claimMinuteBudget(svc, osuUnavailable);
+  // A delayed worker must discard its grant, not burst later with stale permits.
+  if (Date.now() >= dispatchUntil) throw osuUnavailable(2, "stale_reservation");
   let response;
-  try { response = await fetch(url, { ...init, headers, signal: AbortSignal.timeout(12000) }); }
+  try { response = await fetch(url, { ...init, headers, redirect: "manual", signal: AbortSignal.timeout(12000) }); }
   catch (error) {
     const timeout = error.name === "TimeoutError" || error.name === "AbortError";
     console.warn("osu_transport_failure", { lane, reason: timeout ? "timeout" : "network" });
@@ -86,8 +49,8 @@ export async function queuedOsuFetch(svc, url, init = {}, lane = "osu-api") {
     const raw = response.headers.get("Retry-After");
     const delay = raw && Number.isFinite(Number(raw)) ? Number(raw) * 1000 : Date.parse(raw || "") - Date.now();
     const until = Date.now() + Math.max(300000, Number.isFinite(delay) ? delay : 300000);
-    await svc.entities.OsuRequestState.updateMany({ id: cooldown.id }, { $max: { blocked_until: until } });
-    console.warn("osu_http_429", { lane, transport_revision: "2026-09-12.2", cf_ray: response.headers.get("CF-Ray"), retry_after: Math.ceil((until - Date.now()) / 1000),
+    await svc.entities.OsuRequestState.updateMany({ key: { $in: ["osu-api", "osu-oauth"] } }, { $max: { blocked_until: until } });
+    console.warn("osu_http_429", { lane, transport_revision: "2026-09-12.5", cf_ray: response.headers.get("CF-Ray"), retry_after: Math.ceil((until - Date.now()) / 1000),
       content_type: response.headers.get("Content-Type"), server: response.headers.get("Server"),
       quota_limit: response.headers.get("X-RateLimit-Limit"), quota_remaining: response.headers.get("X-RateLimit-Remaining") });
     await response.body?.cancel();
