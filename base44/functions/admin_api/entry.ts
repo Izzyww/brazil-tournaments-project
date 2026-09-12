@@ -36,7 +36,7 @@ export default async function (req) {
 
     // ---- Public lobby signup (any authenticated osu! user) ----
     if (action === "lobbySignup") {
-      const osuUser = await verifyOsu(token);
+      const osuUser = await verifyOsu(token, svc);
       if (!osuUser)
         return Response.json({ error: "Entre com o osu! para se inscrever." }, { status: 401 });
       if (!body.lobby_id)
@@ -59,7 +59,7 @@ export default async function (req) {
     // own statement. Membership is verified server-side against the stored
     // roster (avatar_url match survives renames; username match is the fallback).
     if (action === "playerCommentary") {
-      const me = await verifyOsu(token);
+      const me = await verifyOsu(token, svc);
       if (!me) return Response.json({ error: "Entre com o osu! para adicionar um depoimento." }, { status: 401 });
       if (!body.edition || !body.text || !String(body.text).trim())
         return Response.json({ error: "edition e text são obrigatórios." }, { status: 400 });
@@ -829,6 +829,6 @@ export default async function (req) {
 
     return Response.json({ error: "Unknown action" }, { status: 400 });
   } catch (error) {
-    return Response.json({ error: error.message }, { status: 500 });
+    return Response.json({ error: error.message }, { status: error.status === 503 ? 503 : 500 });
   }
 }

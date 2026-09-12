@@ -1,6 +1,7 @@
 import { createContext, useContext, useState, useCallback, useEffect, useRef } from "react";
 import { base44 } from "@/api/base44Client";
 import { PLAYER_ALIASES } from "@/lib/owcEditions";
+import useOsuSessionCheck from "@/hooks/useOsuSessionCheck";
 
 const OsuAuthContext = createContext(null);
 const KEY = "browc-osu-session";
@@ -42,7 +43,7 @@ function computeIsOwcPlayer(username, osuUserId, rosterSet) {
 // back to this copy when the cookie can't reach it (e.g. the app is served
 // from a different host than the OAuth callback).
 export function sessionFromLoginPayload(payload) {
-  const { profile, isAdmin, roles, isStaff, access_token } = payload;
+  const { profile, isAdmin, roles, isStaff, access_token, expires_at } = payload;
   return {
     osu_user_id: profile.osu_user_id,
     username: profile.username,
@@ -58,6 +59,7 @@ export function sessionFromLoginPayload(payload) {
     roles: roles || (isAdmin ? ["admin"] : []),
     isStaff: isStaff ?? isAdmin,
     access_token,
+    expires_at,
   };
 }
 
@@ -81,13 +83,15 @@ export function OsuAuthProvider({ children }) {
 
   // Wipe the local profile copy and ask the backend to drop the session cookie.
   const logout = useCallback(() => {
+    const access_token = session?.access_token;
     setSession(null);
-    base44.functions.invoke("osu_auth", { action: "logout" }).catch(() => {});
-  }, [setSession]);
+    base44.functions.invoke("osu_auth", { action: "logout", access_token }).catch(() => {});
+  }, [setSession, session?.access_token]);
 
   const [lastLogin, setLastLogin] = useState(null);
   const [loginError, setLoginError] = useState("");
   const clearLoginError = useCallback(() => setLoginError(""), []);
+  useOsuSessionCheck(session, setSession, setLoginError);
 
   // The osu_auth backend callback redirects back with the login payload (or
   // an error) in the URL fragment — that's a full page load, so consume it

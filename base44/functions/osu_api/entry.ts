@@ -216,6 +216,6 @@ export default async function (req) {
 
     return Response.json({ error: "Unknown action (use 'user', 'beatmap', 'match' or 'collection')" }, { status: 400 });
   } catch (error) {
-    return Response.json({ error: error.message }, { status: 500 });
+    return Response.json({ error: error.message }, { status: error.status === 503 ? 503 : 500 });
   }
 }

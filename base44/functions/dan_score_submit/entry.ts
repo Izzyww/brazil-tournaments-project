@@ -186,7 +186,7 @@ export default async function (req: any) {
     const body = await req.json().catch(() => ({}));
 
     // 1. Verify the caller is a real osu! user (identity from osu /me).
-    const p = await osuMe(sessionToken(req, body));
+    const p = await osuMe(sessionToken(req, body), svc);
     if (!p || !p.id) {
       return Response.json({ error: "Sessão osu! inválida — entre novamente." }, { status: 401 });
     }
@@ -297,6 +297,6 @@ export default async function (req: any) {
 
     return Response.json({ ok: true, row });
   } catch (error) {
-    return Response.json({ error: error.message }, { status: 500 });
+    return Response.json({ error: error.message }, { status: error.status === 503 ? 503 : 500 });
   }
 }

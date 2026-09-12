@@ -17,7 +17,7 @@ export default async function (req) {
     const svc = base44.asServiceRole;
     const body = await req.json().catch(() => ({}));
 
-    const me = await osuMe(sessionToken(req, body));
+    const me = await osuMe(sessionToken(req, body), svc);
     if (!me) return Response.json({ error: "Sessão osu! inválida" }, { status: 401 });
 
     const id = String(me.id);
@@ -64,6 +64,6 @@ export default async function (req) {
 
     return Response.json({ live, ok: true });
   } catch (e) {
-    return Response.json({ error: e.message }, { status: 500 });
+    return Response.json({ error: e.message }, { status: e.status === 503 ? 503 : 500 });
   }
 }

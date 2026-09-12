@@ -1,6 +1,7 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.40';
 import { secrets } from 'base44:runtime';
 import { readCookie, sessionCookie, clearSessionCookie, sessionToken, osuMe } from "../../shared/staff.ts";
+import { cacheIdentity, forgetIdentity, readIdentity } from "../../shared/osuIdentityCache.ts";
 
 // Server-side osu! OAuth login, browser-redirect style:
 //   1. The SPA calls (POST) action=authorize to get the osu! authorize URL.
@@ -109,6 +110,11 @@ async function buildLoginPayload(req, code, redirectUri, createSignup) {
     throw err;
   }
   const token = await tokenRes.json();
+  const expiresIn = Number(token.expires_in);
+  if (!token.access_token || !Number.isFinite(expiresIn) || expiresIn <= 0) {
+    throw Object.assign(new Error("O osu! retornou uma autorização incompleta. Tente novamente."), { handled: true });
+  }
+  const expiresAt = new Date(Date.now() + expiresIn * 1000).toISOString();
 
   const meRoutes = proxyUrl
     ? ["https://osu.ppy.sh/api/v2", proxyUrl + "/api/v2", "https://osu.ppy.sh/api/v2"]
@@ -138,6 +144,7 @@ async function buildLoginPayload(req, code, redirectUri, createSignup) {
     client = createClientFromRequest(req);
   } catch (_) {}
   if (client) {
+    await cacheIdentity(client.asServiceRole, token.access_token, p, expiresAt);
     try {
       const staffRows = await client.asServiceRole.entities.AdminUser.filter({ osu_user_id: String(p.id) });
       if (staffRows && staffRows.length > 0 && Array.isArray(staffRows[0].roles)) roles = staffRows[0].roles;
@@ -186,6 +193,7 @@ async function buildLoginPayload(req, code, redirectUri, createSignup) {
     isStaff,
     signup,
     access_token: token.access_token,
+    expires_at: expiresAt,
   };
 }
 
@@ -247,7 +255,7 @@ export default async function (req) {
       // different host than this callback, where the cookie can't ride along.
       return redirectTo(
         base + "#osu_login=" + encodeURIComponent(JSON.stringify(payload)),
-        [clearReturn, sessionCookie(payload.access_token)]
+        [clearReturn, sessionCookie(payload.access_token, (Date.parse(payload.expires_at) - Date.now()) / 1000)]
       );
     }
 
@@ -255,6 +263,7 @@ export default async function (req) {
 
     // Clear the session cookie (the SPA wipes its local profile copy itself).
     if (body.action === "logout") {
+      await forgetIdentity(createClientFromRequest(req).asServiceRole, sessionToken(req, body));
       return Response.json({ ok: true }, { headers: { "Set-Cookie": clearSessionCookie() } });
     }
 
@@ -262,8 +271,10 @@ export default async function (req) {
     if (body.action === "whoami") {
       const tok = sessionToken(req, body);
       if (!tok) return Response.json({ ok: true, authenticated: false, has_cookie: false });
-      const p = await osuMe(tok);
-      return Response.json({ ok: true, has_cookie: !!readCookie(req, "osu_token"), authenticated: !!p, osu_user_id: p ? String(p.id) : null });
+      const svc = createClientFromRequest(req).asServiceRole;
+      const p = await osuMe(tok, svc);
+      const cached = p ? await readIdentity(svc, tok) : null;
+      return Response.json({ ok: true, has_cookie: !!readCookie(req, "osu_token"), authenticated: !!p, osu_user_id: p ? String(p.id) : null, expires_at: cached?.token_expires_at || null });
     }
 
     if (body.action === "authorize") {
@@ -292,7 +303,7 @@ export default async function (req) {
 
       // Verify the caller's osu! session matches the profile being edited —
       // only the owner can set their own playstyle.
-      const p = await osuMe(access_token);
+      const p = await osuMe(access_token, createClientFromRequest(req).asServiceRole);
       if (!p) return Response.json({ error: "Sessão osu! inválida" }, { status: 401 });
       if (String(p.id) !== String(osu_user_id))
         return Response.json({ error: "Sessão não corresponde a este jogador" }, { status: 403 });
@@ -312,6 +323,6 @@ export default async function (req) {
       { status: 400 }
     );
   } catch (error) {
-    return Response.json({ error: error.message }, { status: 500 });
+    return Response.json({ error: error.message }, { status: error.status === 503 ? 503 : 500 });
   }
 }

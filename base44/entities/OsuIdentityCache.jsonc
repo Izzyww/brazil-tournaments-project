@@ -1,0 +1,48 @@
+{
+  "name": "OsuIdentityCache",
+  "type": "object",
+  "properties": {
+    "token_hash": {
+      "type": "string"
+    },
+    "profile": {
+      "type": "object",
+      "description": "Identity obtained from osu!, never supplied by the browser."
+    },
+    "verified_until": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "token_expires_at": {
+      "type": "string",
+      "format": "date-time"
+    }
+  },
+  "required": [
+    "token_hash",
+    "profile",
+    "verified_until"
+  ],
+  "rls": {
+    "read": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

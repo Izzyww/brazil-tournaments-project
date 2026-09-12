@@ -6,17 +6,11 @@ import { createClientFromRequest } from "npm:@base44/sdk@0.8.40";
 import { getMatch } from "../../shared/osuApi.ts";
 import { calculateResults } from "../../shared/ranking.ts";
 
-const ADMIN_OSU_IDS = ["15225729"];
+import { ADMIN_OSU_IDS, osuMe, sessionToken } from "../../shared/staff.ts";
 
-async function verifyAdmin(accessToken) {
-  if (!accessToken) return null;
-  const meRes = await fetch("https://osu.ppy.sh/api/v2/me", {
-    headers: { Authorization: "Bearer " + accessToken, Accept: "application/json" },
-  });
-  if (!meRes.ok) return null;
-  const p = await meRes.json();
-  if (!ADMIN_OSU_IDS.includes(String(p.id))) return null;
-  return p;
+async function verifyAdmin(accessToken, svc) {
+  const p = await osuMe(accessToken, svc);
+  return p && ADMIN_OSU_IDS.includes(String(p.id)) ? p : null;
 }
 
 export default async function (req) {
@@ -25,7 +19,7 @@ export default async function (req) {
     const svc = base44.asServiceRole;
     const body = await req.json().catch(() => ({}));
 
-    const admin = await verifyAdmin(body.access_token);
+    const admin = await verifyAdmin(sessionToken(req, body), svc);
     if (!admin) return Response.json({ error: "Admin only" }, { status: 401 });
 
     // Pure ranking calc over reviewed scores (no DB).
@@ -138,7 +132,7 @@ export default async function (req) {
 
     return Response.json({ error: "Unknown action (calc|fetch-and-calc|publish)" }, { status: 400 });
   } catch (error) {
-    return Response.json({ error: error.message }, { status: 500 });
+    return Response.json({ error: error.message }, { status: error.status === 503 ? 503 : 500 });
   }
 }
 

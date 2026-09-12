@@ -11,10 +11,16 @@ export default function useSitePresence() {
 
   useEffect(() => {
     if (!uid) return;
-    const ping = () =>
-      base44.functions
-        .invoke("site_presence", { access_token: session.access_token })
-        .catch(() => {});
+    let pending = false;
+    const ping = async () => {
+      if (pending || document.hidden) return;
+      pending = true;
+      try {
+        await base44.functions.invoke("site_presence", { access_token: session.access_token });
+      } catch {
+        // Presence is best-effort and never changes login state.
+      } finally { pending = false; }
+    };
     ping();
     const t = setInterval(ping, 60000);
     const onVis = () => {
