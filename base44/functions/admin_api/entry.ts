@@ -1,5 +1,5 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.40';
-// Bundle shared osu! transport revision 2026-09-12.2.
+// Bundle shared osu! transport revision 2026-09-12.3: hard daily request budget.
 import { getAppToken, getUser } from "../../shared/osuApi.ts";
 import { ADMIN_OSU_IDS, VALID_ROLES, verifyStaff, verifyOsu, sessionToken } from "../../shared/staff.ts";
 

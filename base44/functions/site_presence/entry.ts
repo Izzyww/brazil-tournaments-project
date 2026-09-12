@@ -6,7 +6,7 @@
 // presence row (and only its own). Service-role only — the entity itself is
 // admin-locked, so the count comes from here.
 import { createClientFromRequest } from "npm:@base44/sdk@0.8.44";
-// Bundle shared osu! transport revision 2026-09-12.2.
+// Bundle shared osu! transport revision 2026-09-12.3: hard daily request budget.
 import { osuMe, sessionToken } from "../../shared/staff.ts";
 
 const LIVE_MS = 90_000;
