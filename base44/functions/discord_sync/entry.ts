@@ -8,6 +8,7 @@
 //   name or id (for people whose Discord name differs from their osu! name).
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.44';
 import { secrets } from "base44:runtime";
+// Bundle shared osu! transport revision 2026-09-12.2.
 import { verifyStaff, sessionToken } from "../../shared/staff.ts";
 
 // Shared secret: only the scheduled "Discord Sync" workflow knows this value.

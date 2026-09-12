@@ -11,6 +11,7 @@
 // writes via the service role.
 
 import { createClientFromRequest } from "npm:@base44/sdk@0.8.44";
+// Bundle shared osu! transport revision 2026-09-12.2.
 import { getAppToken, getBeatmapRaw } from "../../shared/osuApi.ts";
 import { osuMe, sessionToken } from "../../shared/staff.ts";
 

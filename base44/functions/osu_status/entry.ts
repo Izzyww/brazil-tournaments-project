@@ -1,11 +1,10 @@
-// Public osu! API status probe. Debounced to one real probe per minute (shared
-// across all callers) so it never adds load to the very API it monitors —
-// important while osu! is throttling. Records the latest result in ApiStatus
-// and rolls it into a per-day ApiStatusDay aggregate for the uptime bars.
+// Public status probe: at most one run per five minutes across all callers.
+// A database reservation prevents simultaneous visitors duplicating probes.
+// Bundle shared osu! transport revision 2026-09-12.2.
 import { createClientFromRequest } from "npm:@base44/sdk@0.8.44";
-import { readCachedToken, getUser, getBeatmap } from "../../shared/osuApi.ts";
+import { readCachedToken, getUser, getBeatmapRaw } from "../../shared/osuApi.ts";
 
-const DEBOUNCE_MS = 60_000;
+const DEBOUNCE_MS = 300_000;
 const PROBE_USER = "2"; // peppy — stable, always exists
 const PROBE_BEATMAP = "1";
 
@@ -41,7 +40,11 @@ export default async function (req) {
       : Infinity;
     const fresh = ageMs < DEBOUNCE_MS;
 
-    if (!fresh) {
+    const reservation = !fresh ? await svc.entities.OsuRequestState.updateMany(
+      { key: "osu-status-probe", next_start: { $lte: Date.now() } },
+      { $set: { next_start: Date.now() + DEBOUNCE_MS } }
+    ) : null;
+    if (reservation?.updated === 1) {
       // --- Probe osu! ---
       // Read the cached token ONLY — the probe must never mint. Minting hits
       // /oauth/token, which is exactly what osu! 429-throttles, so a probing
@@ -71,7 +74,7 @@ export default async function (req) {
         ? await timed(() => getUser(token, PROBE_USER, svc))
         : { status: "down", latency_ms: 0, error: "no auth token" };
       const beatmaps = token
-        ? await timed(() => getBeatmap(token, PROBE_BEATMAP, [], svc, true))
+        ? await timed(() => getBeatmapRaw(token, PROBE_BEATMAP, svc, true))
         : { status: "down", latency_ms: 0, error: "no auth token" };
 
       const comps = { auth, users, beatmaps };
