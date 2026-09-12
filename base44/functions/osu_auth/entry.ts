@@ -242,11 +242,12 @@ export default async function (req) {
         const reason = e && e.handled ? e.message : "Falha ao sincronizar seu perfil do osu!.";
         return redirectTo(base + "#osu_error=" + encodeURIComponent(reason), [clearReturn]);
       }
-      // Token → HttpOnly cookie; everything else → fragment for the SPA.
-      const { access_token, ...publicPayload } = payload;
+      // Token goes into the HttpOnly cookie (preferred by the backend) and
+      // stays in the fragment as a fallback for when the app is served from a
+      // different host than this callback, where the cookie can't ride along.
       return redirectTo(
-        base + "#osu_login=" + encodeURIComponent(JSON.stringify(publicPayload)),
-        [clearReturn, sessionCookie(access_token)]
+        base + "#osu_login=" + encodeURIComponent(JSON.stringify(payload)),
+        [clearReturn, sessionCookie(payload.access_token)]
       );
     }
 

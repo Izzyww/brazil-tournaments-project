@@ -36,12 +36,13 @@ function computeIsOwcPlayer(username, osuUserId, rosterSet) {
   return false;
 }
 
-// Maps an osu_auth login payload (profile + roles) to the session object
-// stored in localStorage. The osu! access token is NOT part of it: the login
-// callback puts it in an HttpOnly cookie that only the backend can read, so
-// nothing secret ever sits in localStorage.
+// Maps an osu_auth login payload (profile + roles + token) to the session
+// object stored in localStorage. The login callback also sets an HttpOnly
+// cookie with the same token; the backend prefers that cookie and only falls
+// back to this copy when the cookie can't reach it (e.g. the app is served
+// from a different host than the OAuth callback).
 export function sessionFromLoginPayload(payload) {
-  const { profile, isAdmin, roles, isStaff } = payload;
+  const { profile, isAdmin, roles, isStaff, access_token } = payload;
   return {
     osu_user_id: profile.osu_user_id,
     username: profile.username,
@@ -56,6 +57,7 @@ export function sessionFromLoginPayload(payload) {
     isAdmin,
     roles: roles || (isAdmin ? ["admin"] : []),
     isStaff: isStaff ?? isAdmin,
+    access_token,
   };
 }
 
