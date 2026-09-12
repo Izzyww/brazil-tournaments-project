@@ -1,6 +1,6 @@
 // Public status probe: at most one run per five minutes across all callers.
 // A database reservation prevents simultaneous visitors duplicating probes.
-// Bundle shared osu! transport revision 2026-09-12.3: hard daily request budget.
+// Bundle shared osu! transport revision 2026-09-12.4: hard 60/minute request budget.
 import { createClientFromRequest } from "npm:@base44/sdk@0.8.44";
 import { readCachedToken, getUser, getBeatmapRaw } from "../../shared/osuApi.ts";
 

@@ -3,7 +3,7 @@
 // Results page. Admin-only — verified by the caller's osu! access token.
 
 import { createClientFromRequest } from "npm:@base44/sdk@0.8.40";
-// Bundle shared osu! transport revision 2026-09-12.3: hard daily request budget.
+// Bundle shared osu! transport revision 2026-09-12.4: hard 60/minute request budget.
 import { getMatch } from "../../shared/osuApi.ts";
 import { calculateResults } from "../../shared/ranking.ts";
 

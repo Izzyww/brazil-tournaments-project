@@ -1,22 +1,23 @@
-// Transport revision 2026-09-12.3: one request per two seconds globally; endpoint cooldowns
+// Transport revision 2026-09-12.4: one request per two seconds globally; endpoint cooldowns
 // remain separate so a data-endpoint rejection does not stop token renewal.
-// A hard daily budget (DAILY_BUDGET) caps total outbound requests per rolling 24h
-// window across ALL callers — once exhausted, every request is refused until the
-// window resets, no matter who or what triggered it.
+// A hard per-minute budget (MINUTE_BUDGET = 60) caps total outbound requests per
+// rolling 60-second window across ALL callers — once exhausted, every request is
+// refused until the window rolls over, no matter who or what triggered it.
 const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
 export function osuUnavailable(seconds = 30, reason = "temporary_unavailability", message = "Serviço temporariamente indisponível.") {
   const retryAfter = Math.max(1, Math.ceil(seconds));
   return Object.assign(new Error(`${message} Tente novamente em ${retryAfter} segundos.`), { status: 503, retryAfter, reason, handled: true });
 }
 
-// Hard daily osu! request budget, shared by every caller and enforced before any
-// outbound request fires. Atomic database increments make it impossible to
-// exceed, even with concurrent function instances.
-const DAILY_BUDGET = 5000;
-const BUDGET_KEY = "osu-daily-budget";
-const DAY_MS = 86_400_000;
+// Hard osu! request budget: at most MINUTE_BUDGET requests per rolling
+// 60-second window, shared by every caller and enforced before any outbound
+// request fires. Atomic database increments make it impossible to exceed,
+// even with concurrent function instances.
+const MINUTE_BUDGET = 60;
+const BUDGET_KEY = "osu-minute-budget";
+const WINDOW_MS = 60_000;
 
-async function claimDailyBudget(svc) {
+async function claimMinuteBudget(svc) {
   for (let attempt = 0; attempt < 20; attempt++) {
     const now = Date.now();
     let [row] = await svc.entities.OsuRequestState.filter({ key: BUDGET_KEY }, "created_date", 1);
@@ -25,10 +26,10 @@ async function claimDailyBudget(svc) {
       await sleep(50);
       continue;
     }
-    // Start (or roll over) a fresh 24h window.
+    // Start (or roll over) a fresh 60-second window.
     if (!row.reset_at || row.reset_at <= now) {
       const reset = await svc.entities.OsuRequestState.updateMany(
-        { id: row.id, reset_at: row.reset_at }, { $set: { count: 1, reset_at: now + DAY_MS } }
+        { id: row.id, reset_at: row.reset_at }, { $set: { count: 1, reset_at: now + WINDOW_MS } }
       );
       if (reset.updated === 1) return;
       await sleep(50);
@@ -36,13 +37,13 @@ async function claimDailyBudget(svc) {
     }
     // Atomically consume one unit; fails once the window's budget is spent.
     const claim = await svc.entities.OsuRequestState.updateMany(
-      { id: row.id, count: { $lt: DAILY_BUDGET } }, { $inc: { count: 1 } }
+      { id: row.id, count: { $lt: MINUTE_BUDGET } }, { $inc: { count: 1 } }
     );
     if (claim.updated === 1) return;
     const [fresh] = await svc.entities.OsuRequestState.filter({ key: BUDGET_KEY }, "created_date", 1);
-    if (fresh && fresh.reset_at > now && (fresh.count || 0) >= DAILY_BUDGET) {
-      throw osuUnavailable((fresh.reset_at - now) / 1000, "daily_budget_exhausted",
-        "O limite diário de requisições ao osu! foi atingido; tente novamente amanhã.");
+    if (fresh && fresh.reset_at > now && (fresh.count || 0) >= MINUTE_BUDGET) {
+      throw osuUnavailable((fresh.reset_at - now) / 1000, "minute_budget_exhausted",
+        "O limite de 60 requisições por minuto ao osu! foi atingido; aguarde alguns segundos.");
     }
     await sleep(50);
   }
@@ -68,8 +69,8 @@ export async function queuedOsuFetch(svc, url, init = {}, lane = "osu-api") {
     break;
   }
   if (!reserved) throw osuUnavailable(10, "local_queue_busy", "A fila de requisições do site está ocupada; sua sessão não expirou.");
-  // Hard daily budget — consumed only when a request will actually fire.
-  await claimDailyBudget(svc);
+  // Hard per-minute budget — consumed only when a request will actually fire.
+  await claimMinuteBudget(svc);
   const current = await svc.entities.OsuRequestState.get(cooldown.id);
   if (current.blocked_until > Date.now()) throw osuUnavailable((current.blocked_until - Date.now()) / 1000, "upstream_cooldown", "A conexão está em pausa após uma resposta HTTP 429 do osu!.");
   const headers = new Headers(init.headers);

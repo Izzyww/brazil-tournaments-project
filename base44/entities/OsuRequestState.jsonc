@@ -16,12 +16,12 @@
     "count": {
       "type": "number",
       "default": 0,
-      "description": "Usage counter for the row's budget window (hard daily osu! request budget when key is 'osu-daily-budget')."
+      "description": "Usage counter for the row's budget window (hard 60/minute osu! request budget when key is 'osu-minute-budget')."
     },
     "reset_at": {
       "type": "number",
       "default": 0,
-      "description": "Epoch ms when the usage counter resets (start of the current 24h budget window)."
+      "description": "Epoch ms when the usage counter resets (end of the current 60-second budget window)."
     }
   },
   "required": [
