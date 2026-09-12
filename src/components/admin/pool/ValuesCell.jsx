@@ -1,6 +1,21 @@
 import { useEffect, useState } from "react";
 import { SlidersHorizontal } from "lucide-react";
 import { Popover, PopoverTrigger, PopoverContent } from "@/components/ui/popover";
+import { DEFAULT_SKILLSETS } from "@/lib/poolDefaults";
+
+// Todos os skillsets padrão sempre aparecem aqui, mesmo que o pool só use
+// alguns deles no assembly — os do Config vêm primeiro, na ordem definida lá.
+function allSkillsets(config) {
+  const out = [];
+  const seen = new Set();
+  for (const s of [...(config?.skillsets || []), ...DEFAULT_SKILLSETS]) {
+    const id = String(s.id || "").toUpperCase();
+    if (!id || seen.has(id)) continue;
+    seen.add(id);
+    out.push({ id: s.id, name: s.name || s.id });
+  }
+  return out;
+}
 
 // A per-skillset weight editor for one map. Opens a portaled popover (not
 // clipped by the table's overflow) with a numeric input per config skillset.
@@ -53,10 +68,7 @@ export default function ValuesCell({ map, config, onSave }) {
           </div>
         )}
         <div className="max-h-60 space-y-1.5 overflow-y-auto">
-          {config.skillsets.length === 0 && (
-            <div className="text-xs text-muted-foreground">Nenhum skillset definido no Config.</div>
-          )}
-          {config.skillsets.map((s) => (
+          {allSkillsets(config).map((s) => (
             <div key={s.id} className="flex items-center gap-2">
               <span className="w-28 truncate text-xs" title={s.name}>{s.name}</span>
               <input
