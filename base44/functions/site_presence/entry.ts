@@ -6,25 +6,10 @@
 // presence row (and only its own). Service-role only — the entity itself is
 // admin-locked, so the count comes from here.
 import { createClientFromRequest } from "npm:@base44/sdk@0.8.44";
+import { osuMe, sessionToken } from "../../shared/staff.ts";
 
 const LIVE_MS = 90_000;
 const STALE_MS = 3_600_000;
-
-// Verify the caller's osu! session and return the live /me profile, or null.
-// Retries 429 with backoff (osu! throttles the shared backend IP).
-async function osuMe(accessToken) {
-  if (!accessToken) return null;
-  let meRes = null;
-  for (let attempt = 0; attempt < 4; attempt++) {
-    meRes = await fetch("https://osu.ppy.sh/api/v2/me", {
-      headers: { Authorization: "Bearer " + accessToken, Accept: "application/json" },
-    });
-    if (meRes.status !== 429) break;
-    await new Promise((r) => setTimeout(r, 800 * (attempt + 1)));
-  }
-  if (!meRes || !meRes.ok) return null;
-  return await meRes.json();
-}
 
 export default async function (req) {
   try {
@@ -32,7 +17,7 @@ export default async function (req) {
     const svc = base44.asServiceRole;
     const body = await req.json().catch(() => ({}));
 
-    const me = await osuMe(body.access_token);
+    const me = await osuMe(sessionToken(req, body));
     if (!me) return Response.json({ error: "Sessão osu! inválida" }, { status: 401 });
 
     const id = String(me.id);

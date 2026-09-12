@@ -1,6 +1,6 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.40';
 import { getAppToken, getUser } from "../../shared/osuApi.ts";
-import { ADMIN_OSU_IDS, VALID_ROLES, verifyStaff, verifyOsu } from "../../shared/staff.ts";
+import { ADMIN_OSU_IDS, VALID_ROLES, verifyStaff, verifyOsu, sessionToken } from "../../shared/staff.ts";
 
 // Look up any public osu! profile by id or username. Uses the app's server-side
 // token (client_credentials, "public" scope) — NOT the admin's personal OAuth
@@ -31,10 +31,12 @@ export default async function (req) {
     const base44 = createClientFromRequest(req);
     const svc = base44.asServiceRole;
     const action = body.action;
+    // osu! session token: HttpOnly cookie (legacy sessions: body.access_token).
+    const token = sessionToken(req, body);
 
     // ---- Public lobby signup (any authenticated osu! user) ----
     if (action === "lobbySignup") {
-      const osuUser = await verifyOsu(body.access_token);
+      const osuUser = await verifyOsu(token);
       if (!osuUser)
         return Response.json({ error: "Entre com o osu! para se inscrever." }, { status: 401 });
       if (!body.lobby_id)
@@ -57,7 +59,7 @@ export default async function (req) {
     // own statement. Membership is verified server-side against the stored
     // roster (avatar_url match survives renames; username match is the fallback).
     if (action === "playerCommentary") {
-      const me = await verifyOsu(body.access_token);
+      const me = await verifyOsu(token);
       if (!me) return Response.json({ error: "Entre com o osu! para adicionar um depoimento." }, { status: 401 });
       if (!body.edition || !body.text || !String(body.text).trim())
         return Response.json({ error: "edition e text são obrigatórios." }, { status: 400 });
@@ -100,7 +102,7 @@ export default async function (req) {
       return Response.json({ ok: true, roles, isAdmin: roles.includes("admin"), isStaff: roles.length > 0 });
     }
 
-    const staff = await verifyStaff(body.access_token, svc);
+    const staff = await verifyStaff(token, svc);
     if (!staff) {
       return Response.json({ error: "Unauthorized — not staff or session expired." }, { status: 401 });
     }

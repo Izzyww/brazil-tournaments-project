@@ -36,11 +36,12 @@ function computeIsOwcPlayer(username, osuUserId, rosterSet) {
   return false;
 }
 
-// Maps an osu_auth login payload (profile + roles + token) to the session
-// object stored in localStorage. Shared by the OAuth handoff consumption and
-// the legacy /signup?code fallback.
+// Maps an osu_auth login payload (profile + roles) to the session object
+// stored in localStorage. The osu! access token is NOT part of it: the login
+// callback puts it in an HttpOnly cookie that only the backend can read, so
+// nothing secret ever sits in localStorage.
 export function sessionFromLoginPayload(payload) {
-  const { profile, isAdmin, roles, isStaff, access_token } = payload;
+  const { profile, isAdmin, roles, isStaff } = payload;
   return {
     osu_user_id: profile.osu_user_id,
     username: profile.username,
@@ -55,7 +56,6 @@ export function sessionFromLoginPayload(payload) {
     isAdmin,
     roles: roles || (isAdmin ? ["admin"] : []),
     isStaff: isStaff ?? isAdmin,
-    access_token,
   };
 }
 
@@ -77,7 +77,11 @@ export function OsuAuthProvider({ children }) {
     });
   }, []);
 
-  const logout = useCallback(() => setSession(null), [setSession]);
+  // Wipe the local profile copy and ask the backend to drop the session cookie.
+  const logout = useCallback(() => {
+    setSession(null);
+    base44.functions.invoke("osu_auth", { action: "logout" }).catch(() => {});
+  }, [setSession]);
 
   const [lastLogin, setLastLogin] = useState(null);
   const [loginError, setLoginError] = useState("");

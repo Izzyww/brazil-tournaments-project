@@ -6,33 +6,7 @@
 
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.40';
 import { computeModdedAttrs, getBeatmapAttrs, getBeatmap, getBeatmapsBatch, getAppToken, getMatch, getUser, modToArray } from "../../shared/osuApi.ts";
-
-const ADMIN_OSU_IDS = ["15225729"];
-
-async function osuMe(accessToken) {
-  if (!accessToken) return null;
-  const meRes = await fetch("https://osu.ppy.sh/api/v2/me", {
-    headers: { Authorization: "Bearer " + accessToken, Accept: "application/json" },
-    signal: AbortSignal.timeout(12000),
-  });
-  if (!meRes.ok) return null;
-  return await meRes.json();
-}
-
-// Verify the caller is staff with at least one role. Returns roles + profile.
-async function verifyStaff(accessToken, svc) {
-  const p = await osuMe(accessToken);
-  if (!p) return null;
-  const osuId = String(p.id);
-  let roles = [];
-  try {
-    const rows = await svc.entities.AdminUser.filter({ osu_user_id: osuId });
-    if (rows && rows.length > 0 && Array.isArray(rows[0].roles)) roles = rows[0].roles;
-  } catch (_) {}
-  if (ADMIN_OSU_IDS.includes(osuId) && !roles.includes("admin")) roles = [...roles, "admin"];
-  if (!roles.length) return null;
-  return { profile: p, roles, osuId };
-}
+import { verifyStaff, sessionToken } from "../../shared/staff.ts";
 
 export default async function (req) {
   try {
@@ -48,7 +22,7 @@ export default async function (req) {
       const data = await getUser(token, body.osu_user_id);
       return Response.json(data);
     }
-    const staff = await verifyStaff(body.access_token, svc);
+    const staff = await verifyStaff(sessionToken(req, body), svc);
     if (!staff) return Response.json({ error: "Unauthorized — not staff or session expired." }, { status: 401 });
     // beatmap + match are pooling tools — admin or pooler role required.
     if (!staff.roles.includes("admin") && !staff.roles.includes("pooler")) {

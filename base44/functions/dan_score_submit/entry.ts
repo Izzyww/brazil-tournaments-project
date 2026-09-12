@@ -12,6 +12,7 @@
 
 import { createClientFromRequest } from "npm:@base44/sdk@0.8.44";
 import { getAppToken } from "../../shared/osuApi.ts";
+import { osuMe, sessionToken } from "../../shared/staff.ts";
 
 const SCORE_CAP = 1_400_000;
 const SV2_BIT = 536_870_912;
@@ -141,20 +142,6 @@ function expectedGameplayMods(mod: string): string[] | null {
   return Array.from(set).sort();
 }
 
-async function osuMe(accessToken: string) {
-  if (!accessToken) return null;
-  let res = null;
-  for (let attempt = 0; attempt < 4; attempt++) {
-    res = await fetch("https://osu.ppy.sh/api/v2/me", {
-      headers: { Authorization: "Bearer " + accessToken, Accept: "application/json" },
-    });
-    if (res.status !== 429) break;
-    await new Promise((r) => setTimeout(r, 800 * (attempt + 1)));
-  }
-  if (!res || !res.ok) return null;
-  return await res.json();
-}
-
 // Fetch the live beatmap's .osu md5 (checksum) to confirm the replay was
 // recorded on the current ranked version of this beatmap. Retries 429 so a
 // transient throttle doesn't block a legit submission; a genuine mismatch
@@ -199,7 +186,7 @@ export default async function (req: any) {
     const body = await req.json().catch(() => ({}));
 
     // 1. Verify the caller is a real osu! user (identity from osu /me).
-    const p = await osuMe(body.access_token);
+    const p = await osuMe(sessionToken(req, body));
     if (!p || !p.id) {
       return Response.json({ error: "Sessão osu! inválida — entre novamente." }, { status: 401 });
     }

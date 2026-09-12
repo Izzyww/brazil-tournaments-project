@@ -1,5 +1,6 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.40';
 import { secrets } from 'base44:runtime';
+import { readCookie, sessionCookie, clearSessionCookie, sessionToken, osuMe } from "../../shared/staff.ts";
 
 // Server-side osu! OAuth login, browser-redirect style:
 //   1. The SPA calls (POST) action=authorize to get the osu! authorize URL.
@@ -9,8 +10,12 @@ import { secrets } from 'base44:runtime';
 //      We exchange the code exactly once (bounded 429 backoff — the code is
 //      single-use, so no client retry loop can re-hammer the token endpoint),
 //      load the profile, and 302 the user back to where they started with
-//      the login payload in the URL fragment (never sent to a server/log).
-//   3. The SPA consumes the fragment on load and stores the session.
+//      the profile payload in the URL fragment (never sent to a server/log).
+//      The osu! access token itself is NOT in the fragment: it goes into an
+//      HttpOnly cookie (shared/staff.ts SESSION_COOKIE) that page scripts
+//      can't read and that rides along on every same-origin /functions call.
+//   3. The SPA consumes the fragment on load and stores the (non-secret)
+//      profile/roles locally.
 
 const RETURN_COOKIE = "osu_return_to";
 
@@ -19,16 +24,6 @@ const RETURN_COOKIE = "osu_return_to";
 // identity), never by nickname or any client-supplied value. This is the
 // single source of truth shared by both callback paths.
 const ADMIN_OSU_IDS = ["15225729"];
-
-function getCookie(req, name) {
-  const raw = req.headers.get("Cookie") || "";
-  for (const part of raw.split(";")) {
-    const idx = part.indexOf("=");
-    if (idx === -1) continue;
-    if (part.slice(0, idx).trim() === name) return part.slice(idx + 1).trim();
-  }
-  return null;
-}
 
 function redirectTo(target, setCookies) {
   const headers = new Headers({ Location: target });
@@ -217,7 +212,7 @@ export default async function (req) {
       const denied = url.searchParams.get("error");
 
       let saved = null;
-      const rawReturn = getCookie(req, RETURN_COOKIE);
+      const rawReturn = readCookie(req, RETURN_COOKIE);
       if (rawReturn) {
         try {
           saved = JSON.parse(decodeURIComponent(rawReturn));
@@ -247,10 +242,28 @@ export default async function (req) {
         const reason = e && e.handled ? e.message : "Falha ao sincronizar seu perfil do osu!.";
         return redirectTo(base + "#osu_error=" + encodeURIComponent(reason), [clearReturn]);
       }
-      return redirectTo(base + "#osu_login=" + encodeURIComponent(JSON.stringify(payload)), [clearReturn]);
+      // Token → HttpOnly cookie; everything else → fragment for the SPA.
+      const { access_token, ...publicPayload } = payload;
+      return redirectTo(
+        base + "#osu_login=" + encodeURIComponent(JSON.stringify(publicPayload)),
+        [clearReturn, sessionCookie(access_token)]
+      );
     }
 
     const body = await req.json().catch(() => ({}));
+
+    // Clear the session cookie (the SPA wipes its local profile copy itself).
+    if (body.action === "logout") {
+      return Response.json({ ok: true }, { headers: { "Set-Cookie": clearSessionCookie() } });
+    }
+
+    // Does this request carry a session cookie? Never returns the token.
+    if (body.action === "whoami") {
+      const tok = sessionToken(req, body);
+      if (!tok) return Response.json({ ok: true, authenticated: false, has_cookie: false });
+      const p = await osuMe(tok);
+      return Response.json({ ok: true, has_cookie: !!readCookie(req, "osu_token"), authenticated: !!p, osu_user_id: p ? String(p.id) : null });
+    }
 
     if (body.action === "authorize") {
       const redirectUri = body.redirect_uri;
@@ -269,24 +282,17 @@ export default async function (req) {
     }
 
     if (body.action === "setPlaystyle") {
-      const { osu_user_id, playstyle, access_token } = body;
+      const { osu_user_id, playstyle } = body;
+      const access_token = sessionToken(req, body);
       if (!osu_user_id || !access_token)
-        return Response.json({ error: "osu_user_id and access_token are required" }, { status: 400 });
+        return Response.json({ error: "osu_user_id and session are required" }, { status: 400 });
       if (!["mouse", "tablet"].includes(playstyle))
         return Response.json({ error: "playstyle must be 'mouse' or 'tablet'" }, { status: 400 });
 
       // Verify the caller's osu! session matches the profile being edited —
       // only the owner can set their own playstyle.
-      let meRes = null;
-      for (let attempt = 0; attempt < 4; attempt++) {
-        meRes = await fetch("https://osu.ppy.sh/api/v2/me", {
-          headers: { Authorization: "Bearer " + access_token, Accept: "application/json" },
-        });
-        if (meRes.status !== 429) break;
-        await new Promise((r) => setTimeout(r, 800 * (attempt + 1)));
-      }
-      if (!meRes || !meRes.ok) return Response.json({ error: "Sessão osu! inválida" }, { status: 401 });
-      const p = await meRes.json();
+      const p = await osuMe(access_token);
+      if (!p) return Response.json({ error: "Sessão osu! inválida" }, { status: 401 });
       if (String(p.id) !== String(osu_user_id))
         return Response.json({ error: "Sessão não corresponde a este jogador" }, { status: 403 });
 
@@ -301,7 +307,7 @@ export default async function (req) {
     }
 
     return Response.json(
-      { error: "Unknown action. Use 'authorize' or 'setPlaystyle'." },
+      { error: "Unknown action. Use 'authorize', 'setPlaystyle', 'whoami' or 'logout'." },
       { status: 400 }
     );
   } catch (error) {

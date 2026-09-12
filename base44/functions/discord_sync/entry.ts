@@ -8,7 +8,7 @@
 //   name or id (for people whose Discord name differs from their osu! name).
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.44';
 import { secrets } from "base44:runtime";
-import { verifyStaff } from "../../shared/staff.ts";
+import { verifyStaff, sessionToken } from "../../shared/staff.ts";
 
 // Shared secret: only the scheduled "Discord Sync" workflow knows this value.
 const SYNC_SECRET = "brazil_owc_discord_7c2e9a4d1b6f8e3a";
@@ -114,7 +114,7 @@ export default async function (req) {
     if (body.secret === SYNC_SECRET) {
       if (action !== "sync") return Response.json({ error: "Forbidden" }, { status: 403 });
     } else {
-      const staff = await verifyStaff(body.access_token, svc);
+      const staff = await verifyStaff(sessionToken(req, body), svc);
       if (!staff) return Response.json({ error: "Unauthorized — not staff or session expired." }, { status: 401 });
       if (!staff.roles.includes("admin")) return Response.json({ error: "Forbidden" }, { status: 403 });
     }
