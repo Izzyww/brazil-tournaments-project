@@ -28,5 +28,17 @@ export async function cacheIdentity(svc, token, profile, expiresAt, existing) {
 }
 
 export async function forgetIdentity(svc, token) {
-  if (svc && token) await svc.entities.OsuIdentityCache.deleteMany({ token_hash: await identityHash(token) });
+  if (!svc || !token) return;
+  let hash = await identityHash(token);
+  // Mark revoked rather than deleting: an in-flight renewal cannot resurrect it.
+  for (let i = 0; hash && i < 3; i++) {
+    const [row] = await svc.entities.OsuIdentityCache.filter({ token_hash: hash }, "-created_date", 1);
+    if (!row) break;
+    await svc.entities.OsuIdentityCache.updateMany({ id: row.id }, { $set: {
+      revoked: true, refresh_encrypted: "", rotation_encrypted: "", rotation_until: 0,
+      token_expires_at: new Date(0).toISOString(), verified_until: new Date(0).toISOString(),
+    } });
+    const latest = await svc.entities.OsuIdentityCache.get(row.id);
+    hash = latest.rotated_hash || null;
+  }
 }

@@ -13,7 +13,7 @@ async function fetchOsuUser(id, svc) {
   // Route through the shared osuApi helper so it uses the cached token + the
   // proxy (direct osu.ppy.sh hits get 429'd on the shared backend IP).
   try {
-    const p = await getUser(token, id);
+    const p = await getUser(token, id, svc);
     return {
       osu_user_id: p.id,
       username: p.username,

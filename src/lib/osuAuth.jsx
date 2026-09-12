@@ -43,7 +43,7 @@ function computeIsOwcPlayer(username, osuUserId, rosterSet) {
 // back to this copy when the cookie can't reach it (e.g. the app is served
 // from a different host than the OAuth callback).
 export function sessionFromLoginPayload(payload) {
-  const { profile, isAdmin, roles, isStaff, access_token, expires_at } = payload;
+  const { profile, isAdmin, roles, isStaff, access_token, expires_at, refresh_available } = payload;
   return {
     osu_user_id: profile.osu_user_id,
     username: profile.username,
@@ -60,6 +60,7 @@ export function sessionFromLoginPayload(payload) {
     isStaff: isStaff ?? isAdmin,
     access_token,
     expires_at,
+    refresh_available: !!refresh_available,
   };
 }
 
@@ -79,6 +80,16 @@ export function OsuAuthProvider({ children }) {
       else localStorage.removeItem(KEY);
       return next;
     });
+  }, []);
+
+  // Keep token rotations and logout consistent across open tabs.
+  useEffect(() => {
+    const sync = event => {
+      if (event.key !== KEY) return;
+      try { setSessionState(JSON.parse(event.newValue || "null")); } catch { /* ignore malformed storage */ }
+    };
+    window.addEventListener("storage", sync);
+    return () => window.removeEventListener("storage", sync);
   }, []);
 
   // Wipe the local profile copy and ask the backend to drop the session cookie.

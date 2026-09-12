@@ -1,8 +1,10 @@
 // Shared osu! API v2 helpers — app-token (client_credentials) only.
-// Used by the mappool/recalc backend functions. Token is fetched fresh per
-// invocation (function runtime is ephemeral, so no cross-request cache).
+// Database-backed token/map caching and atomic request pacing are shared
+// across backend function instances; warm-process memory is only an optimization.
 
 import { secrets } from "base44:runtime";
+import { queuedOsuFetch, osuUnavailable } from "./osuTransport.ts";
+import { cachedMapData, storeMapBatch } from "./osuMapCache.ts";
 
 // When OSU_PROXY_URL is set (a deployed Cloudflare Worker reverse-proxying
 // osu.ppy.sh), all token + API calls route through it to dodge the shared
@@ -39,7 +41,14 @@ function withProxy(headers) {
 // egress) rate-limited. `svc` is the service-role base44 client; pass it from
 // each backend function so the cache is shared across invocations. Without
 // `svc` we fall back to a per-call fetch (old behaviour, no caching).
+let appTokenPending = null;
 export async function getAppToken(svc) {
+  if (appTokenPending) return appTokenPending;
+  const pending = loadAppToken(svc);
+  appTokenPending = pending;
+  try { return await pending; } finally { if (appTokenPending === pending) appTokenPending = null; }
+}
+async function loadAppToken(svc) {
   const clientId = secrets.get("OSU_CLIENT_ID");
   const clientSecret = secrets.get("OSU_CLIENT_SECRET");
   if (!clientId || !clientSecret) {
@@ -64,39 +73,26 @@ export async function getAppToken(svc) {
     return cached.access_token;
   }
 
-  let attempt = 0;
-  let res = null;
-  while (attempt < 4) {
-    res = await fetch(TOKEN_URL, {
+  let res;
+  try {
+    res = await queuedOsuFetch(svc, TOKEN_URL, {
       method: "POST",
       headers: withProxy({ "Content-Type": "application/json", Accept: "application/json" }),
-      signal: AbortSignal.timeout(12000),
-      body: JSON.stringify({
-        client_id: parseInt(clientId, 10),
-        client_secret: clientSecret,
-        grant_type: "client_credentials",
-        scope: "public",
-      }),
-    });
-    if (res.status === 429) {
-      await new Promise((r) => setTimeout(r, 1000 * (attempt + 1)));
-      attempt++;
-      continue;
-    }
-    break;
+      body: JSON.stringify({ client_id: parseInt(clientId, 10), client_secret: clientSecret, grant_type: "client_credentials", scope: "public" }),
+    }, "osu-oauth");
+  } catch (error) {
+    if (cached && cached.expires_at > Date.now()) return cached.access_token;
+    throw error;
   }
-
-  if (!res || !res.ok) {
-    // Stale-while-error: if the fresh fetch failed (transient 429/5xx) but we
-    // still hold a token — even past expiry — return it. osu! usually honours
-    // a token for a short grace window, which beats taking the whole site down.
-    if (cached && cached.access_token) return cached.access_token;
-    throw new Error("osu! token fetch failed: " + (res ? res.status : "no response"));
+  if (!res.ok) {
+    if (cached && cached.expires_at > Date.now()) return cached.access_token;
+    throw osuUnavailable();
   }
   const data = await res.json();
   const token = data.access_token;
-  const expiresIn = Number(data.expires_in) || 3600;
-  const expiresAt = new Date(Date.now() + (expiresIn - 120) * 1000).toISOString();
+  const expiresIn = Number(data.expires_in);
+  if (!token || !Number.isFinite(expiresIn) || expiresIn <= 0) throw osuUnavailable();
+  const expiresAt = new Date(Date.now() + expiresIn * 1000).toISOString();
   const fetchedAt = new Date().toISOString();
 
   if (svc) {
@@ -128,9 +124,10 @@ export async function readCachedToken(svc) {
   return null;
 }
 
-function authHeaders(token) {
+async function authHeaders(token) {
+  const value = typeof token === "function" ? await token() : token;
   return withProxy({
-    Authorization: "Bearer " + token,
+    Authorization: "Bearer " + value,
     Accept: "application/json",
     "Content-Type": "application/json",
   });
@@ -140,46 +137,22 @@ function authHeaders(token) {
 // `mods` is an array of mod acronyms, e.g. ["HD"], ["DT","HR"], or [] for NM.
 // The attributes endpoint returns the official modded star_rating — correct for
 // the post-pp-rework values and the new HD-affects-SR behavior.
-export async function getBeatmap(token, beatmapId, mods = []) {
+export async function getBeatmapRaw(token, beatmapId, svc, fresh = false) {
   const id = String(beatmapId).replace(/\D/g, "");
-  const body = { ruleset: "osu", mods: mods.map((acronym) => ({ acronym })) };
-
-  // Parallel: beatmap metadata (GET) + modded attributes (POST) — the POST
-  // only needs the id, so it runs alongside the GET and halves the latency.
-  // Both retry 429 with backoff (the shared backend IP gets throttled).
-  const fetchRetry = async (url, opts) => {
-    let attempt = 0;
-    while (attempt < 4) {
-      const r = await fetch(url, { ...opts, headers: authHeaders(token), signal: AbortSignal.timeout(12000) });
-      if (r.status === 429) {
-        await new Promise((rr) => setTimeout(rr, 800 * (attempt + 1)));
-        attempt++;
-        continue;
-      }
-      return r;
-    }
-    return null;
+  const load = async () => {
+    const response = await queuedOsuFetch(svc, `${API}/beatmaps/${id}`, { headers: await authHeaders(token) });
+    if (!response.ok) throw new Error(`Beatmap ${id} não encontrado (${response.status}).`);
+    return response.json();
   };
+  return fresh ? load() : cachedMapData(svc, `map:${id}`, load);
+}
 
-  const [bmRes, attrRes] = await Promise.all([
-    fetchRetry(`${API}/beatmaps/${id}`, {}),
-    fetchRetry(`${API}/beatmaps/${id}/attributes`, { method: "POST", body: JSON.stringify(body) }),
+export async function getBeatmap(token, beatmapId, mods = [], svc, fresh = false) {
+  const id = String(beatmapId).replace(/\D/g, "");
+  const [beatmap, attributes] = await Promise.all([
+    getBeatmapRaw(token, id, svc, fresh),
+    getBeatmapAttrs(token, id, mods, svc, fresh),
   ]);
-  if (!bmRes || !bmRes.ok) {
-    const t = bmRes ? await bmRes.text().catch(() => "") : "no response";
-    throw new Error(`beatmap ${id} fetch failed: ${t}`);
-  }
-  const beatmap = await bmRes.json();
-  let attributes = null;
-  if (attrRes && attrRes.ok) {
-    try {
-      const attrJson = await attrRes.json();
-      attributes = attrJson.attributes || null;
-    } catch (_) {
-      // attributes are best-effort; base beatmap still usable
-    }
-  }
-
   const set = beatmap.beatmapset || {};
   const avail = set.availability || {};
   const disallowed = avail.download_disabled === true || !!avail.more_information;
@@ -235,31 +208,19 @@ export async function getBeatmap(token, beatmapId, mods = []) {
 // Fetch only the mod-adjusted attributes (star_rating + AR/OD) for one beatmap
 // with a given mod set. Retries 429 with backoff. Used by the bulk resolveAttrs
 // action to fill in real modded SR for imported maps without a full beatmap GET.
-export async function getBeatmapAttrs(token, beatmapId, mods = []) {
+export async function getBeatmapAttrs(token, beatmapId, mods = [], svc, fresh = false) {
   const id = String(beatmapId).replace(/\D/g, "");
-  const body = { ruleset: "osu", mods: mods.map((acronym) => ({ acronym })) };
-  let attempt = 0;
-  while (attempt < 4) {
-    try {
-      const r = await fetch(`${API}/beatmaps/${id}/attributes`, {
-        method: "POST",
-        headers: authHeaders(token),
-        body: JSON.stringify(body),
-        signal: AbortSignal.timeout(12000),
-      });
-      if (r.status === 429) {
-        await new Promise((rr) => setTimeout(rr, 900 * (attempt + 1)));
-        attempt++;
-        continue;
-      }
-      if (!r.ok) return null;
-      const j = await r.json();
-      return j.attributes || null;
-    } catch (_) {
-      return null;
-    }
-  }
-  return null;
+  const normalized = [...new Set(mods.map(mod => String(mod).toUpperCase()))].sort();
+  const load = async () => {
+    const response = await queuedOsuFetch(svc, `${API}/beatmaps/${id}/attributes`, {
+      method: "POST", headers: await authHeaders(token),
+      body: JSON.stringify({ ruleset: "osu", mods: normalized.map(acronym => ({ acronym })) }),
+    });
+    if (!response.ok) throw new Error(`Não foi possível consultar os atributos do mapa ${id} (${response.status}).`);
+    const json = await response.json();
+    return json.attributes || null;
+  };
+  return fresh ? load() : cachedMapData(svc, `attrs:osu:${id}:${normalized.join("+") || "NM"}`, load);
 }
 
 // Mod acronym helpers + mod-adjusted attribute math (osu! standard). Mirrors
@@ -309,33 +270,31 @@ export function computeModdedAttrs(base, mods) {
 // the full beatmap objects (with beatmapset + availability embedded). Used by
 // the collection import to filter a whole osu!collector collection by SR/BPM/
 // AR/CS ranges without one API call per map. Retries 429 with backoff.
-export async function getBeatmapsBatch(token, ids) {
+export async function getBeatmapsBatch(token, ids, svc) {
+  const uniqueIds = [...new Set(ids.map(String))];
   const out = [];
-  const chunk = 50;
-  for (let i = 0; i < ids.length; i += chunk) {
-    const batch = ids.slice(i, i + chunk);
-    const q = batch.map((x) => "ids[]=" + encodeURIComponent(String(x))).join("&");
-    let attempt = 0;
-    let bms = null;
-    while (attempt < 3 && bms == null) {
-      const res = await fetch(`${API}/beatmaps?${q}`, { headers: authHeaders(token), signal: AbortSignal.timeout(12000) });
-      if (res.status === 429) {
-        await new Promise((r) => setTimeout(r, 1200 * (attempt + 1)));
-        attempt++;
-        continue;
-      }
-      if (!res.ok) { bms = []; break; }
-      const j = await res.json();
-      bms = Array.isArray(j.beatmaps) ? j.beatmaps : [];
+  for (let i = 0; i < uniqueIds.length; i += 50) {
+    const batch = uniqueIds.slice(i, i + 50);
+    const rows = svc ? await svc.entities.OsuMapCache.filter({ cache_key: { $in: batch.map(id => `map:${id}`) } }, "-updated_date", 100) : [];
+    const fresh = new Map();
+    for (const row of rows) if (Date.parse(row.expires_at) > Date.now() && !fresh.has(row.cache_key)) fresh.set(row.cache_key, row.payload);
+    const missing = batch.filter(id => !fresh.has(`map:${id}`));
+    if (missing.length) {
+      const query = missing.map(id => "ids[]=" + encodeURIComponent(id)).join("&");
+      const response = await queuedOsuFetch(svc, `${API}/beatmaps?${query}`, { headers: await authHeaders(token) });
+      if (!response.ok) throw new Error(`Falha ao buscar mapas (${response.status}).`);
+      const json = await response.json();
+      const beatmaps = Array.isArray(json.beatmaps) ? json.beatmaps : [];
+      await storeMapBatch(svc, beatmaps, rows);
+      for (const map of beatmaps) fresh.set(`map:${map.id}`, map);
     }
-    if (bms) out.push(...bms);
-    if (i + chunk < ids.length) await new Promise((r) => setTimeout(r, 250));
+    for (const id of batch) if (fresh.has(`map:${id}`)) out.push(fresh.get(`map:${id}`));
   }
   return out;
 }
 
 // Fetch a multiplayer match (lobby) with all events/scores. Paginates up to the match end.
-export async function getMatch(token, matchId) {
+export async function getMatch(token, matchId, svc) {
   const id = String(matchId).replace(/\D/g, "");
   let url = `${API}/matches/${id}`;
   const events = [];
@@ -347,7 +306,7 @@ export async function getMatch(token, matchId) {
 
   while (url && guard < 50) {
     const u = cursor ? `${url}?cursor_string=${cursor}` : url;
-    const res = await fetch(u, { headers: authHeaders(token) });
+    const res = await queuedOsuFetch(svc, u, { headers: await authHeaders(token) });
     if (!res.ok) {
       const t = await res.text().catch(() => "");
       throw new Error(`match ${id} fetch failed (${res.status}): ${t}`);
@@ -410,11 +369,11 @@ export async function getMatch(token, matchId) {
 // Fetch a public osu! user profile by id (app token / client_credentials).
 // Returns the fields the player profile page renders. Statistics may be null
 // for restricted/inactive accounts.
-export async function getUser(token, osuUserId) {
+export async function getUser(token, osuUserId, svc) {
   const raw = String(osuUserId);
   const id = encodeURIComponent(raw);
   const key = /^\d+$/.test(raw) ? "id" : "username";
-  const res = await fetch(`${API}/users/${id}?key=${key}`, { headers: authHeaders(token), signal: AbortSignal.timeout(12000) });
+  const res = await queuedOsuFetch(svc, `${API}/users/${id}?key=${key}`, { headers: await authHeaders(token) });
   if (!res.ok) {
     const t = await res.text().catch(() => "");
     throw new Error(`user ${id} fetch failed (${res.status}): ${t}`);

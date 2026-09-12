@@ -2,6 +2,8 @@ import { createClientFromRequest } from 'npm:@base44/sdk@0.8.40';
 import { secrets } from 'base44:runtime';
 import { readCookie, sessionCookie, clearSessionCookie, sessionToken, osuMe } from "../../shared/staff.ts";
 import { cacheIdentity, forgetIdentity, readIdentity } from "../../shared/osuIdentityCache.ts";
+import { saveRefreshCredential, renewOsuCredential } from "../../shared/osuTokenRefresh.ts";
+import { queuedOsuFetch } from "../../shared/osuTransport.ts";
 
 // Server-side osu! OAuth login, browser-redirect style:
 //   1. The SPA calls (POST) action=authorize to get the osu! authorize URL.
@@ -51,19 +53,12 @@ function exchangeFailureReason(status, detail) {
   return "osu! token exchange failed";
 }
 
-// Walk a list of osu! route origins (direct + proxy worker), retrying each
-// briefly on 429. Any non-429 response is definitive and returns at once; if
-// every route stays throttled, the last 429 response is returned.
-async function fetchWithRoutes(routes, path, init, tries, waitMs) {
-  let res = null;
-  for (const base of routes) {
-    for (let attempt = 0; attempt < tries; attempt++) {
-      res = await fetch(base + path, { ...init, signal: AbortSignal.timeout(15000) });
-      if (res.status !== 429) return res;
-      await new Promise((r) => setTimeout(r, waitMs * (attempt + 1)));
-    }
-  }
-  return res;
+// OAuth requests use the same pacing/cooldown as other function instances.
+// Never automatically replay a potentially consumed authorization code.
+async function fetchWithRoutes(routes, path, init, svc) {
+  // One bounded attempt. Respect the shared cooldown instead of replaying an
+  // authorization code or immediately routing around a Retry-After response.
+  return queuedOsuFetch(svc, routes[0] + path, init, path === "/oauth/token" ? "osu-oauth" : "osu-api");
 }
 
 // Exchange the single-use authorization code, load the profile, resolve staff
@@ -102,7 +97,7 @@ async function buildLoginPayload(req, code, redirectUri, createSignup) {
       grant_type: "authorization_code",
       redirect_uri: redirectUri,
     }),
-  }, 3, 1200);
+  }, createClientFromRequest(req).asServiceRole);
   if (!tokenRes || !tokenRes.ok) {
     const detail = tokenRes ? await tokenRes.text().catch(() => "") : "";
     const err = new Error(exchangeFailureReason(tokenRes ? tokenRes.status : 0, detail));
@@ -121,7 +116,7 @@ async function buildLoginPayload(req, code, redirectUri, createSignup) {
     : ["https://osu.ppy.sh/api/v2"];
   const meRes = await fetchWithRoutes(meRoutes, "/me", {
     headers: { Authorization: "Bearer " + token.access_token, Accept: "application/json" },
-  }, 4, 800);
+  }, createClientFromRequest(req).asServiceRole);
   if (!meRes || !meRes.ok) {
     const reason =
       meRes && meRes.status === 429
@@ -145,6 +140,7 @@ async function buildLoginPayload(req, code, redirectUri, createSignup) {
   } catch (_) {}
   if (client) {
     await cacheIdentity(client.asServiceRole, token.access_token, p, expiresAt);
+    await saveRefreshCredential(client.asServiceRole, token.access_token, token.refresh_token);
     try {
       const staffRows = await client.asServiceRole.entities.AdminUser.filter({ osu_user_id: String(p.id) });
       if (staffRows && staffRows.length > 0 && Array.isArray(staffRows[0].roles)) roles = staffRows[0].roles;
@@ -194,6 +190,7 @@ async function buildLoginPayload(req, code, redirectUri, createSignup) {
     signup,
     access_token: token.access_token,
     expires_at: expiresAt,
+    refresh_available: !!token.refresh_token,
   };
 }
 
@@ -267,14 +264,26 @@ export default async function (req) {
       return Response.json({ ok: true }, { headers: { "Set-Cookie": clearSessionCookie() } });
     }
 
+    // Renewal requires possession of the current OAuth bearer; the refresh
+    // credential stays encrypted on the server. Existing sessions without it
+    // continue through the ordinary identity check until their next login.
+    if (body.action === "renew") {
+      const tok = body.access_token ? String(body.access_token) : sessionToken(req, body);
+      const result = await renewOsuCredential(createClientFromRequest(req).asServiceRole, tok);
+      if (result) {
+        const headers = { "Cache-Control": "no-store" };
+        if (result.access_token) headers["Set-Cookie"] = sessionCookie(result.access_token, (Date.parse(result.expires_at) - Date.now()) / 1000);
+        return Response.json({ ok: true, ...result }, { headers });
+      }
+    }
     // Does this request carry a session cookie? Never returns the token.
-    if (body.action === "whoami") {
-      const tok = sessionToken(req, body);
+    if (body.action === "whoami" || body.action === "renew") {
+      const tok = body.action === "renew" && body.access_token ? String(body.access_token) : sessionToken(req, body);
       if (!tok) return Response.json({ ok: true, authenticated: false, has_cookie: false });
       const svc = createClientFromRequest(req).asServiceRole;
       const p = await osuMe(tok, svc);
       const cached = p ? await readIdentity(svc, tok) : null;
-      return Response.json({ ok: true, has_cookie: !!readCookie(req, "osu_token"), authenticated: !!p, osu_user_id: p ? String(p.id) : null, expires_at: cached?.token_expires_at || null });
+      return Response.json({ ok: true, has_cookie: !!readCookie(req, "osu_token"), authenticated: !!p, osu_user_id: p ? String(p.id) : null, expires_at: cached?.token_expires_at || null, refresh_available: !!cached?.refresh_encrypted });
     }
 
     if (body.action === "authorize") {
@@ -323,6 +332,6 @@ export default async function (req) {
       { status: 400 }
     );
   } catch (error) {
-    return Response.json({ error: error.message }, { status: error.status === 503 ? 503 : 500 });
+    return Response.json({ error: error.message, retry_after: error.retryAfter || null }, { status: error.status === 503 ? 503 : 500, headers: { "Cache-Control": "no-store", ...(error.retryAfter ? { "Retry-After": String(error.retryAfter) } : {}) } });
   }
 }

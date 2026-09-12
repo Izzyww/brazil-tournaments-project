@@ -18,8 +18,8 @@ export default async function (req) {
     // Public: osu! profile lookup by id (used by the player profile page).
     if (body.action === "user") {
       if (!body.osu_user_id) return Response.json({ error: "osu_user_id required" }, { status: 400 });
-      const token = await getAppToken(svc);
-      const data = await getUser(token, body.osu_user_id);
+      const token = () => getAppToken(svc);
+      const data = await getUser(token, body.osu_user_id, svc);
       return Response.json(data);
     }
     const staff = await verifyStaff(sessionToken(req, body), svc);
@@ -32,17 +32,17 @@ export default async function (req) {
     if (body.action === "beatmap") {
       if (!body.beatmap_id)
         return Response.json({ error: "beatmap_id required" }, { status: 400 });
-      const token = await getAppToken(svc);
+      const token = () => getAppToken(svc);
       const mods = Array.isArray(body.mods) ? body.mods : [];
-      const data = await getBeatmap(token, body.beatmap_id, mods);
+      const data = await getBeatmap(token, body.beatmap_id, mods, svc);
       return Response.json(data);
     }
 
     if (body.action === "match") {
       if (!body.match_id)
         return Response.json({ error: "match_id required" }, { status: 400 });
-      const token = await getAppToken(svc);
-      const data = await getMatch(token, body.match_id);
+      const token = () => getAppToken(svc);
+      const data = await getMatch(token, body.match_id, svc);
       return Response.json(data);
     }
 
@@ -66,8 +66,8 @@ export default async function (req) {
       if (!ids.length) return Response.json({ error: "Coleção vazia." }, { status: 400 });
       if (ids.length > 2000) return Response.json({ error: "Coleção muito grande (máx 2000 mapas)." }, { status: 400 });
 
-      const token = await getAppToken(svc);
-      const bms = await getBeatmapsBatch(token, ids);
+      const token = () => getAppToken(svc);
+      const bms = await getBeatmapsBatch(token, ids, svc);
 
       const modStr = String(body.mod || "NM");
       const modArr = modToArray(modStr);
@@ -126,7 +126,7 @@ export default async function (req) {
           while (i < survivors.length) {
             const idx = i++;
             const s = survivors[idx];
-            const a = await getBeatmapAttrs(token, s.beatmap_id, modArr);
+            const a = await getBeatmapAttrs(token, s.beatmap_id, modArr, svc);
             if (a && a.star_rating != null) srMap.set(s.beatmap_id, a.star_rating);
           }
         };
@@ -187,12 +187,12 @@ export default async function (req) {
     // client fires it fire-and-forget; the PoolMap subscription refreshes the UI.
     if (body.action === "resolveAttrs") {
       const items = Array.isArray(body.items) ? body.items : [];
-      const token = await getAppToken(svc);
+      const token = () => getAppToken(svc);
       const out = [];
       for (const it of items) {
         const modStr = String(it.mod || "NM");
         const mods = modToArray(modStr);
-        const attrs = await getBeatmapAttrs(token, it.beatmap_id, mods);
+        const attrs = await getBeatmapAttrs(token, it.beatmap_id, mods, svc);
         if (attrs && attrs.star_rating != null) {
           out.push({ beatmap_id: String(it.beatmap_id), mod: modStr, modded_sr: attrs.star_rating, attrs });
         }
@@ -216,6 +216,6 @@ export default async function (req) {
 
     return Response.json({ error: "Unknown action (use 'user', 'beatmap', 'match' or 'collection')" }, { status: 400 });
   } catch (error) {
-    return Response.json({ error: error.message }, { status: error.status === 503 ? 503 : 500 });
+    return Response.json({ error: error.message, retry_after: error.retryAfter || null }, { status: error.status === 503 ? 503 : 500, headers: error.retryAfter ? { "Retry-After": String(error.retryAfter) } : {} });
   }
 }

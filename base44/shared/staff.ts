@@ -15,6 +15,7 @@
 // session flag cannot grant access — only the real osu! identity passes.
 
 import { cacheIdentity, readIdentity } from "./osuIdentityCache.ts";
+import { queuedOsuFetch } from "./osuTransport.ts";
 
 export const ADMIN_OSU_IDS = ["15225729"];
 export const VALID_ROLES = ["admin", "news", "pooler", "ref"];
@@ -57,15 +58,17 @@ export function sessionToken(req, body) {
 export async function osuMe(accessToken, svc) {
   if (!accessToken || typeof accessToken !== "string" || accessToken.length > 16384) return null;
   const cached = await readIdentity(svc, accessToken);
+  if (cached?.revoked) return null;
   if (cached?.token_expires_at && Date.parse(cached.token_expires_at) <= Date.now()) return null;
   if (cached?.profile?.id && Date.parse(cached.verified_until) > Date.now()) return cached.profile;
   let res;
   try {
-    res = await fetch("https://osu.ppy.sh/api/v2/me", {
+    res = await queuedOsuFetch(svc, "https://osu.ppy.sh/api/v2/me", {
       headers: { Authorization: "Bearer " + accessToken, Accept: "application/json" },
       signal: AbortSignal.timeout(12000),
     });
-  } catch {
+  } catch (error) {
+    if (error.status === 503) throw error;
     console.warn("osu_identity_unavailable", { reason: "network_or_timeout" });
     throw Object.assign(new Error("Não foi possível verificar sua sessão junto ao osu! agora. Aguarde e tente novamente; não é necessário sair da conta."), { status: 503 });
   }

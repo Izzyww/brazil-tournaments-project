@@ -54,8 +54,8 @@ export default async function (req) {
       try {
         const cache = await readCachedToken(svc);
         if (cache) {
-          token = cache.access_token;
           if (cache.expires_at > Date.now()) {
+            token = cache.access_token;
             auth = { status: "operational", latency_ms: Date.now() - tAuth, error: "" };
           } else {
             auth = { status: "degraded", latency_ms: Date.now() - tAuth, error: "cached token expired (warmer pending)" };
@@ -68,10 +68,10 @@ export default async function (req) {
       }
 
       const users = token
-        ? await timed(() => getUser(token, PROBE_USER))
+        ? await timed(() => getUser(token, PROBE_USER, svc))
         : { status: "down", latency_ms: 0, error: "no auth token" };
       const beatmaps = token
-        ? await timed(() => getBeatmap(token, PROBE_BEATMAP, []))
+        ? await timed(() => getBeatmap(token, PROBE_BEATMAP, [], svc, true))
         : { status: "down", latency_ms: 0, error: "no auth token" };
 
       const comps = { auth, users, beatmaps };

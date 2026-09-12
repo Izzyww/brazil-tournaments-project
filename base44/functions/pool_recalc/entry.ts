@@ -41,7 +41,7 @@ export default async function (req) {
         return Response.json({ error: "No maps found for mappool" }, { status: 400 });
 
       const token = await getAppTokenSafe(svc);
-      const match = await getMatch(token, body.match_id);
+      const match = await getMatch(token, body.match_id, svc);
 
       const byBeatmap = {};
       for (const m of maps) byBeatmap[String(m.beatmap_id)] = m;

@@ -16,6 +16,33 @@
     "token_expires_at": {
       "type": "string",
       "format": "date-time"
+    },
+    "refresh_encrypted": {
+      "type": "string",
+      "description": "AES-GCM encrypted osu! refresh credential; server use only."
+    },
+    "refresh_lock": {
+      "type": "string",
+      "default": ""
+    },
+    "refresh_lock_until": {
+      "type": "number",
+      "default": 0
+    },
+    "rotation_encrypted": {
+      "type": "string",
+      "description": "Encrypted token handoff for concurrent requests; usable for at most two minutes."
+    },
+    "rotation_until": {
+      "type": "number",
+      "default": 0
+    },
+    "rotated_hash": {
+      "type": "string"
+    },
+    "revoked": {
+      "type": "boolean",
+      "default": false
     }
   },
   "required": [

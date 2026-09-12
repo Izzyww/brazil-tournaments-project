@@ -11,7 +11,7 @@
 // writes via the service role.
 
 import { createClientFromRequest } from "npm:@base44/sdk@0.8.44";
-import { getAppToken } from "../../shared/osuApi.ts";
+import { getAppToken, getBeatmapRaw } from "../../shared/osuApi.ts";
 import { osuMe, sessionToken } from "../../shared/staff.ts";
 
 const SCORE_CAP = 1_400_000;
@@ -147,24 +147,9 @@ function expectedGameplayMods(mod: string): string[] | null {
 // transient throttle doesn't block a legit submission; a genuine mismatch
 // (replay recorded on a different/older beatmap) rejects.
 async function fetchBeatmapChecksum(svc: any, beatmapId: string) {
-  const token = await getAppToken(svc);
-  for (let attempt = 0; attempt < 3; attempt++) {
-    try {
-      const res = await fetch(`https://osu.ppy.sh/api/v2/beatmaps/${beatmapId}`, {
-        headers: { Authorization: "Bearer " + token, Accept: "application/json" },
-      });
-      if (res.status === 429) {
-        await new Promise((r) => setTimeout(r, 900 * (attempt + 1)));
-        continue;
-      }
-      if (!res.ok) return { ok: false };
-      const j = await res.json();
-      return { ok: true, checksum: (j.checksum || "").toLowerCase() };
-    } catch (_) {
-      return { ok: false };
-    }
-  }
-  return { ok: false };
+  // Preserve live checksum validation; never accept a replay using stale data.
+  const map = await getBeatmapRaw(() => getAppToken(svc), beatmapId, svc, true);
+  return { ok: !!map.checksum, checksum: (map.checksum || "").toLowerCase() };
 }
 
 // Mirrors src/lib/danRanking.js meetsRequirement — enforced server-side.
