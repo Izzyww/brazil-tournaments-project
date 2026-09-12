@@ -532,7 +532,7 @@ export default function PoolWorkspace({ pool, api, session, onBack, onPoolChange
                 <SuggestionsSheet
                   pool={pool}
                   config={config}
-                  suggestions={suggestions}
+                  suggestions={maps}
                   onAdd={addSuggestion}
                   onAddMany={addSuggestions}
                   onImportMany={importMany}
@@ -547,7 +547,7 @@ export default function PoolWorkspace({ pool, api, session, onBack, onPoolChange
                 <SuggestionsBeta
                   pool={pool}
                   config={config}
-                  suggestions={suggestions}
+                  suggestions={maps}
                   onAdd={addSuggestion}
                   onAddMany={addSuggestions}
                   onImportMany={importMany}

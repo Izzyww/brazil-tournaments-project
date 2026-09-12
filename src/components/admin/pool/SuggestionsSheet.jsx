@@ -97,7 +97,7 @@ export default function SuggestionsSheet({ pool, config, suggestions, onAdd, onA
           </div>
         </div>
         <div className="mt-2 text-xs text-muted-foreground">
-          {suggestions.length} sugestões{srRange ? ` · ${sorted.filter((m) => isOutOfSrRange(m, config)).length} fora da faixa` : ""}
+          {suggestions.length} mapas · {suggestions.filter((m) => m.slot).length} no master pool{srRange ? ` · ${sorted.filter((m) => isOutOfSrRange(m, config)).length} fora da faixa` : ""}
         </div>
       </div>
 
@@ -170,6 +170,11 @@ export default function SuggestionsSheet({ pool, config, suggestions, onAdd, onA
                     <div className="max-w-[240px] truncate font-medium" title={`${m.artist} - ${m.title}`}>{m.artist} — {m.title}</div>
                     <div className="flex items-center gap-1 text-[10px] text-muted-foreground">
                       <span className="truncate" title={m.version}>[{m.version}]</span>
+                      {m.slot && (
+                        <span className="inline-flex items-center rounded bg-accent/20 px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-wide text-accent-foreground dark:text-accent">
+                          master pool · {m.slot}
+                        </span>
+                      )}
                       {(m.disallowed || out) && (
                         <span className="inline-flex items-center rounded bg-destructive/15 px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-wide text-destructive">
                           {m.disallowed ? "disallowed artist" : "outside sr range"}

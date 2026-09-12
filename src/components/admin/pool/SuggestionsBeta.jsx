@@ -40,6 +40,11 @@ function DiffRow({ m, pool, config, onUpdate, onRemove, recalcId }) {
         <Badge tone="bpm">{fmtBpm(modded?.bpm ?? base.bpm)} bpm</Badge>
         <Badge tone="sr"><Star className="h-2.5 w-2.5 fill-current" /> {fmtSr(m.modded_sr ?? m.base_sr)}</Badge>
         <span className="min-w-0 flex-1 truncate text-xs font-semibold text-foreground" title={m.version}>[{m.version}]</span>
+        {m.slot && (
+          <span className="shrink-0 rounded bg-accent/20 px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-wide text-accent-foreground dark:text-accent" title="Já está no master pool">
+            {m.slot}
+          </span>
+        )}
         <button onClick={() => onRemove(m)} title="Remover" className="rounded-md p-1 text-muted-foreground hover:bg-destructive/10 hover:text-destructive">
           <Trash2 className="h-3 w-3" />
         </button>
@@ -166,7 +171,7 @@ export default function SuggestionsBeta({ pool, config, suggestions, onAdd, onAd
           </div>
         </div>
         <div className="mt-2 text-xs text-muted-foreground">
-          {suggestions.length} sugestões{srRange ? ` · ${sorted.filter((m) => isOutOfSrRange(m, config)).length} fora da faixa` : ""}
+          {suggestions.length} mapas · {suggestions.filter((m) => m.slot).length} no master pool{srRange ? ` · ${sorted.filter((m) => isOutOfSrRange(m, config)).length} fora da faixa` : ""}
         </div>
       </div>
 
