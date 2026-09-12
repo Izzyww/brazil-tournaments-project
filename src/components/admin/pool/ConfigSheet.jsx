@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Plus, Trash2, Save, Check, Rocket, Loader2 } from "lucide-react";
+import { Plus, Trash2, Save, Check, Rocket, Loader2, ChevronUp, ChevronDown } from "lucide-react";
 import { Switch } from "@/components/ui/switch";
 import { DEFAULT_MODS } from "@/lib/poolDefaults";
 
@@ -49,6 +49,18 @@ export default function ConfigSheet({ pool, config, onSave, onToggleRelease, onT
       const slot_counts = { ...d.slot_counts };
       if (removed?.id) delete slot_counts[removed.id];
       return { ...d, skillsets, slot_counts };
+    });
+  };
+
+  // A ordem dos skillsets aqui define a ordem dos slots no assembly do Master
+  // Pool (buildSlots percorre config.skillsets na ordem).
+  const moveSkillset = (idx, dir) => {
+    setDraft((d) => {
+      const to = idx + dir;
+      if (to < 0 || to >= d.skillsets.length) return d;
+      const skillsets = [...d.skillsets];
+      [skillsets[idx], skillsets[to]] = [skillsets[to], skillsets[idx]];
+      return { ...d, skillsets };
     });
   };
 
@@ -208,7 +220,27 @@ export default function ConfigSheet({ pool, config, onSave, onToggleRelease, onT
           </div>
           <div className="space-y-2">
             {draft.skillsets.map((s, idx) => (
-              <div key={idx} className="grid grid-cols-[60px_100px_1fr_60px_28px] items-center gap-1.5">
+              <div key={idx} className="grid grid-cols-[20px_60px_100px_1fr_60px_28px] items-center gap-1.5">
+                <div className="flex flex-col">
+                  <button
+                    type="button"
+                    onClick={() => moveSkillset(idx, -1)}
+                    disabled={idx === 0}
+                    title="Subir"
+                    className="rounded text-muted-foreground hover:bg-secondary hover:text-foreground disabled:opacity-30"
+                  >
+                    <ChevronUp className="h-3 w-3" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => moveSkillset(idx, 1)}
+                    disabled={idx === draft.skillsets.length - 1}
+                    title="Descer"
+                    className="rounded text-muted-foreground hover:bg-secondary hover:text-foreground disabled:opacity-30"
+                  >
+                    <ChevronDown className="h-3 w-3" />
+                  </button>
+                </div>
                 <input
                   value={s.id}
                   onChange={(e) => updateSkillset(idx, "id", e.target.value.toUpperCase())}
@@ -251,6 +283,7 @@ export default function ConfigSheet({ pool, config, onSave, onToggleRelease, onT
             )}
           </div>
           <p className="mt-3 text-[11px] text-muted-foreground">
+            Use as setas para reordenar — a ordem aqui é a ordem dos slots no assembly.
             O número à direita define quantos slots (<span className="font-mono">ID1, ID2…</span>) dessa skillset aparecem no assembly do Master Pool.
           </p>
         </div>

@@ -30,6 +30,7 @@ export default function BeatmapSearch({ suggestions, config, slots, filledSlots,
     const used = new Set();
     for (const m of suggestions) {
       for (const [k, v] of Object.entries(m.weights || {})) if (Number(v) > 0) used.add(k);
+      if (m.skillset) used.add(m.skillset);
     }
     return [
       { value: "all", label: "Todas as sugestões" },
@@ -49,7 +50,13 @@ export default function BeatmapSearch({ suggestions, config, slots, filledSlots,
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
     return suggestions.filter((m) => {
-      if (filter !== "all" && !(Number(m.weights?.[filter]) > 0)) return false;
+      if (
+        filter !== "all" &&
+        !(Number(m.weights?.[filter]) > 0) &&
+        String(m.skillset || "").toUpperCase() !== filter.toUpperCase() &&
+        String(m.secondary_skillset || "").toUpperCase() !== filter.toUpperCase()
+      )
+        return false;
       if (modFilter !== "all" && (m.mod || "NM") !== modFilter) return false;
       if (q) {
         const hay = `${m.artist} ${m.title} ${m.version} ${m.beatmap_id}`.toLowerCase();
@@ -59,8 +66,21 @@ export default function BeatmapSearch({ suggestions, config, slots, filledSlots,
     });
   }, [suggestions, filter, modFilter, query]);
 
-  const nextEmptySlot = (skillset) =>
-    slots.find((sl) => sl.skillset === skillset && !filledSlots.includes(sl.label));
+  // Alvo do "mover para o assembly": o primeiro slot vazio da skillset do mapa
+  // (pelos valores, ou pela tag de skillset), caindo para o primeiro slot vazio
+  // qualquer — assim um clique sempre move o mapa, como no pool de Dan.
+  const nextEmptySlot = (m) => {
+    const free = slots.filter((sl) => !filledSlots.includes(sl.label));
+    if (!free.length) return null;
+    const wanted = [topSkill(m), m.skillset, m.secondary_skillset]
+      .filter(Boolean)
+      .map((s) => String(s).toUpperCase());
+    for (const w of wanted) {
+      const hit = free.find((sl) => String(sl.skillset).toUpperCase() === w);
+      if (hit) return hit;
+    }
+    return free[0];
+  };
 
   return (
     <div className="flex h-full flex-col">
@@ -112,7 +132,7 @@ export default function BeatmapSearch({ suggestions, config, slots, filledSlots,
                 const { modded, base } = resolveModdedAttrs(m);
                 const bpm = modded?.bpm ?? base.bpm;
                 const len = modded?.length ?? base.length;
-                const target = nextEmptySlot(topSkill(m));
+                const target = nextEmptySlot(m);
                 const chips = Object.entries(m.weights || {}).filter(([, v]) => Number(v) > 0).slice(0, 3);
                 return (
                   <tr key={m.id} className="border-b border-border/50 hover:bg-secondary/30">
@@ -174,7 +194,7 @@ export default function BeatmapSearch({ suggestions, config, slots, filledSlots,
                           type="button"
                           disabled={!target || loadingAssignId === m.id}
                           onClick={() => onAssign(m, target)}
-                          title={target ? `Atribuir ao slot ${target.label}` : `Nenhum slot vazio para ${topSkill(m) || "essa skillset"} — defina valores na aba Sugestões`}
+                          title={target ? `Atribuir ao slot ${target.label}` : "Nenhum slot vazio — aumente os slots na aba Config"}
                           className="inline-flex items-center gap-1 rounded-md border border-border px-2 py-1 text-[11px] font-medium hover:bg-primary hover:text-primary-foreground disabled:opacity-40"
                         >
                           {loadingAssignId === m.id ? "…" : <>{target ? target.label : "sem slot"} <ArrowRightToLine className="h-3 w-3" /></>}
