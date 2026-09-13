@@ -12,8 +12,7 @@ import PlayerBanner from "@/components/player/PlayerBanner";
 import PlayerDanHero from "@/components/player/PlayerDanHero";
 import PlayerBio from "@/components/player/PlayerBio";
 import PlayerBottomStats from "@/components/player/PlayerBottomStats";
-import PlayerDanProgress from "@/components/player/PlayerDanProgress";
-import PlayerDanRank from "@/components/player/PlayerDanRank";
+import PlayerSkillBars from "@/components/player/PlayerSkillBars";
 
 // Public player profile. The osu! info and the site's Dans progress are shown
 // together in a single flow (no tabs), with a player-chosen playstyle.
@@ -26,7 +25,7 @@ export default function Player() {
   const [playstyle, setPlaystyle] = useState("mouse");
   const [hasProfile, setHasProfile] = useState(false);
   const [savingStyle, setSavingStyle] = useState(false);
-  const { progress, badges, loading: loadingDans } = useDanProgress(user?.id);
+  const { skills, badges, loading: loadingDans, error: skillsError } = useDanProgress(user?.id);
   const danRank = useDanRank(user?.id);
 
   const editable = !!session?.osu_user_id && String(session.osu_user_id) === String(playerRef);
@@ -112,20 +111,7 @@ export default function Player() {
               <PlayerBottomStats user={user} badges={badges} />
             </div>
 
-            <div className="space-y-6">
-              <div>
-                <h2 className="font-heading text-lg font-bold tracking-tight">Dans</h2>
-                <p className="text-sm text-muted-foreground">Ranking cross-Dan, leaderboards e progresso por skillset.</p>
-              </div>
-              <PlayerDanRank osuUserId={user?.id} danRank={danRank} />
-              <div>
-                <h3 className="font-heading text-base font-bold tracking-tight">Progresso nos Dans</h3>
-                <p className="text-sm text-muted-foreground">Dans completados e score por skillset.</p>
-                <div className="mt-4">
-                  <PlayerDanProgress progress={progress} loading={loadingDans} />
-                </div>
-              </div>
-            </div>
+            <PlayerSkillBars skills={skills} loading={loadingDans} error={skillsError} />
           </div>
         )}
       </main>

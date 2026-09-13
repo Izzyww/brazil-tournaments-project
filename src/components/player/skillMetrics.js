@@ -1,0 +1,45 @@
+import { DEFAULT_SKILLSETS } from "@/lib/poolDefaults";
+
+const normalize = value => String(value || "").trim().toUpperCase();
+const validNumber = value => value != null && value !== "" && Number.isFinite(Number(value));
+
+// One best enabled score per distinct beatmap, across all published Dans.
+// The average and star rating always describe the same selected plays.
+export function computeSkillMetrics(pools = [], maps = {}, scores = []) {
+  const groups = new Map(DEFAULT_SKILLSETS.map(s => [s.id, { id: s.id, plays: new Map(), hasPool: false }]));
+  const ensure = value => {
+    const id = normalize(value);
+    if (id && !groups.has(id)) groups.set(id, { id, plays: new Map(), hasPool: false });
+    return groups.get(id);
+  };
+  const mapIndex = new Map();
+  for (const pool of pools) {
+    for (const skill of pool.config?.skillsets || []) ensure(skill.id);
+    const group = ensure(pool.dan_skillset);
+    if (!group) continue;
+    group.hasPool = true;
+    for (const map of maps[pool.id] || []) {
+      if (map.slot) mapIndex.set(map.id, { map, pool, group });
+    }
+  }
+  for (const score of scores) {
+    if (score.enabled === false || !validNumber(score.score) || Number(score.score) < 0) continue;
+    const item = mapIndex.get(score.pool_map_id);
+    if (!item || score.mappool_id !== item.pool.id || score.dan_id !== item.pool.dan_id) continue;
+    const key = String(item.map.beatmap_id || item.map.id);
+    const previous = item.group.plays.get(key);
+    if (!previous || Number(score.score) > previous.score) {
+      const map = item.map;
+      const rawSr = map.modded_sr ?? map.modded_attrs?.sr ?? ((!map.mod || map.mod === "NM") ? map.base_sr : null);
+      item.group.plays.set(key, { score: Number(score.score), sr: validNumber(rawSr) && Number(rawSr) > 0 ? Number(rawSr) : null });
+    }
+  }
+  return [...groups.values()].map(({ id, plays, hasPool }) => {
+    const values = [...plays.values()], count = values.length;
+    const available = count >= 10;
+    const average = count ? values.reduce((sum, p) => sum + p.score, 0) / count : 0;
+    const starRating = count && values.every(p => p.sr != null) ? values.reduce((sum, p) => sum + p.sr, 0) / count : null;
+    return { id, count, available, average, starRating,
+      reason: !hasPool ? "Sem Dan disponível" : !count ? "Nenhum mapa jogado" : `${count}/10 mapas jogados` };
+  });
+}
