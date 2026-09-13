@@ -1,5 +1,5 @@
 import { useEffect, useState, useCallback, useMemo } from "react";
-import { Loader2, Lock, Map, BarChart2, BookOpen, ChevronRight, Layers } from "lucide-react";
+import { Loader2, Lock, Map as MapIcon, BarChart2, BookOpen, ChevronRight, Layers } from "lucide-react";
 import { Link } from "react-router-dom";
 import { base44 } from "@/api/base44Client";
 import { applyGlobalRequirement } from "@/lib/danRequirements";
@@ -10,7 +10,7 @@ import DanLeaderboard from "./DanLeaderboard";
 import DanMapLeaderboard from "./DanMapLeaderboard";
 
 const TABS = [
-  { id: "mappool", label: "Mappool", icon: Map },
+  { id: "mappool", label: "Mappool", icon: MapIcon },
   { id: "leaderboard", label: "Leaderboard", icon: BarChart2 },
   { id: "permap", label: "Por mapa", icon: Layers },
 ];
