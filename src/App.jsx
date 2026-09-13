@@ -1,3 +1,4 @@
+import { lazy } from "react";
 import { Toaster } from "@/components/ui/toaster"
 import { QueryClientProvider } from '@tanstack/react-query'
 import { queryClientInstance } from '@/lib/query-client'
@@ -13,7 +14,8 @@ import { LoginGate, NotBrazilianGate, MaintenanceScreen } from '@/components/Acc
 import Home from '@/pages/Home';
 import Signup from '@/pages/Signup';
 import Rosters from '@/pages/Rosters';
-import Admin from '@/pages/Admin';
+import StaffRoute from '@/components/admin/StaffRoute';
+const Admin = lazy(() => import('@/pages/Admin'));
 import History from '@/pages/History';
 import YearDetail from '@/pages/YearDetail';
 import News from '@/pages/News';
@@ -22,7 +24,7 @@ import Schedule from '@/pages/Schedule';
 import Mappool from '@/pages/Mappool';
 import Dans from '@/pages/Dans';
 import Docs from '@/pages/Docs';
-import TryoutWorkspace from '@/pages/TryoutWorkspace';
+const TryoutWorkspace = lazy(() => import('@/pages/TryoutWorkspace'));
 import AudioBar from '@/components/pool/AudioBar';
 // Add page imports here
 import Player from '@/pages/Player';
@@ -58,8 +60,9 @@ const AuthenticatedApp = () => {
 
   // Maintenance takes precedence — the public site is down. Staff can still
   // reach /admin (their own console); every other page is hidden.
-  const isStaff = session?.isAdmin || session?.isStaff;
-  const adminOnAdmin = isStaff && location.pathname.startsWith('/admin');
+  // Admin URLs always reach the server-verified guard, including during maintenance.
+  // Browser-stored staff flags never authorize access to the panel.
+  const adminOnAdmin = /^\/admin(?:\/|$)/.test(location.pathname);
   if (maintenance && !adminOnAdmin) {
     return (
       <div className="min-h-screen">
@@ -73,7 +76,7 @@ const AuthenticatedApp = () => {
   if (!session) return <LoginGate />;
 
   // ...and a Brazilian flag on the osu! profile (staff bypass).
-  if (!session.isAdmin && !session.isStaff && session.country_code !== 'BR') {
+  if (!adminOnAdmin && !session.isAdmin && !session.isStaff && session.country_code !== 'BR') {
     return <NotBrazilianGate session={session} onLogout={logout} />;
   }
 
@@ -96,8 +99,12 @@ const AuthenticatedApp = () => {
       <Route path="/player/:osuUserId" element={<Player />} />
       <Route path="/dans-math" element={<DansMath />} />
       <Route path="/tryouts-math" element={<TryoutsMath />} />
-      <Route path="/admin" element={<Admin />} />
-      <Route path="/admin/tryouts/:year" element={<TryoutWorkspace />} />
+      <Route element={<StaffRoute />}>
+        <Route path="/admin" element={<Admin />} />
+      </Route>
+      <Route element={<StaffRoute requiredRole="admin" />}>
+        <Route path="/admin/tryouts/:year" element={<TryoutWorkspace />} />
+      </Route>
       <Route path="/docs" element={<Docs />} />
       <Route path="*" element={<PageNotFound />} />
     </Routes>
