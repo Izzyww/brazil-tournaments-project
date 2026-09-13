@@ -10,8 +10,7 @@ const chartScore = (score, mod) => {
 
 // One best enabled score per distinct beatmap, across all published Dans.
 // The average and star rating always describe the same selected plays.
-export function computeSkillMetrics(pools = [], maps = {}, scores = [], progress = []) {
-  const completed = new Set(progress.flatMap(dan => dan.skillsets.filter(skill => skill.done).map(skill => normalize(skill.skillset))));
+export function computeSkillMetrics(pools = [], maps = {}, scores = []) {
   const groups = new Map(DEFAULT_SKILLSETS.map(s => [s.id, { id: s.id, plays: new Map(), hasPool: false }]));
   const ensure = value => {
     const id = normalize(value);
@@ -48,5 +47,6 @@ export function computeSkillMetrics(pools = [], maps = {}, scores = [], progress
     const starRating = count && values.every(p => p.sr != null) ? values.reduce((sum, p) => sum + p.sr, 0) / count : null;
     return { id, count, available, average, starRating,
       reason: !hasPool ? "Sem Dan disponível" : !count ? "Nenhum mapa jogado" : `${count}/10 mapas jogados` };
-  }).sort((a, b) => Number(completed.has(b.id)) - Number(completed.has(a.id)));
+  // Group visible metrics first; stable sorting preserves the original skillset order in both groups.
+  }).sort((a, b) => Number(b.available) - Number(a.available));
 }
