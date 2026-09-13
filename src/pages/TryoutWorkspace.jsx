@@ -11,7 +11,7 @@ import HuskWorkspace from "@/components/admin/tryouts/HuskWorkspace";
 export default function TryoutWorkspace() {
   const { year } = useParams();
   const navigate = useNavigate();
-  const { session, beginOsu } = useOsuAuth();
+  const { session } = useOsuAuth();
   const [husk, setHusk] = useState(undefined); // undefined = loading, null = not found
 
   const api = (action, payload = {}) =>
@@ -21,15 +21,8 @@ export default function TryoutWorkspace() {
       ...payload,
     });
 
-  const myRoles =
-    Array.isArray(session?.roles) && session.roles.length
-      ? session.roles
-      : session?.isAdmin
-      ? ["admin"]
-      : [];
-
+  // The parent StaffRoute has already confirmed the admin role on the server.
   useEffect(() => {
-    if (!myRoles.includes("admin")) return;
     (async () => {
       try {
         const r = await api("listTryoutYears");
@@ -42,24 +35,6 @@ export default function TryoutWorkspace() {
     })();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [year, session]);
-
-  if (!myRoles.includes("admin")) {
-    return (
-      <div className="flex min-h-screen flex-col items-center justify-center gap-4 px-4 text-center">
-        <ShieldAlert className="h-10 w-10 text-primary" />
-        <h1 className="font-heading text-2xl font-extrabold">Acesso restrito</h1>
-        <p className="max-w-sm text-muted-foreground">
-          Entre com uma conta de administrador para gerenciar as tryouts.
-        </p>
-        <button
-          onClick={() => beginOsu("login").catch(() => {})}
-          className="rounded-md bg-primary px-5 py-2 text-sm font-semibold text-primary-foreground"
-        >
-          Entrar com osu!
-        </button>
-      </div>
-    );
-  }
 
   if (husk === undefined) {
     return (

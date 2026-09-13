@@ -1,5 +1,4 @@
-import { useEffect, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useOutletContext } from "react-router-dom";
 import { base44 } from "@/api/base44Client";
 import { useOsuAuth } from "@/lib/osuAuth";
 import { Loader2, ShieldAlert, ArrowLeft, House, Newspaper, Users, Trophy, LayoutList, UserCog } from "lucide-react";
@@ -32,28 +31,10 @@ const SUBTITLES = {
   tryouts: "Importe e gerencie os dados das tryouts.",
 };
 
-function NoAccess({ onLogin, message }) {
-  return (
-    <div className="flex min-h-screen flex-col items-center justify-center gap-4 px-4 text-center">
-      <ShieldAlert className="h-10 w-10 text-primary" />
-      <h1 className="font-heading text-2xl font-extrabold">Acesso restrito</h1>
-      <p className="max-w-sm text-muted-foreground">
-        {message || "Entre com uma conta da equipe do osu! para acessar a Central de Comando."}
-      </p>
-      <button
-        onClick={onLogin}
-        className="rounded-md bg-primary px-5 py-2 text-sm font-semibold text-primary-foreground"
-      >
-        Entrar com osu!
-      </button>
-    </div>
-  );
-}
-
 export default function Admin() {
-  const { session, beginOsu } = useOsuAuth();
-  const [authed, setAuthed] = useState(null);
-  const [tab, setTab] = useRememberedView("admin-tab", "home");
+  const { session } = useOsuAuth();
+  const { roles: myRoles } = useOutletContext();
+  const [selectedTab, setTab] = useRememberedView("admin-tab", "home");
 
   const api = (action, payload = {}) =>
     base44.functions.invoke("admin_api", {
@@ -62,64 +43,13 @@ export default function Admin() {
       ...payload,
     });
 
-  // Roles for the current session (fall back to ["admin"] for legacy admins that
-  // logged in before roles existed, so the super-admin always sees everything).
-  const myRoles = Array.isArray(session?.roles) && session.roles.length
-    ? session.roles
-    : session?.isAdmin
-    ? ["admin"]
-    : [];
-
+  // Both navigation and content use only roles returned by the route's server check.
   const canSee = (t) => myRoles.some((r) => t.roles.includes(r));
   const allowedTabs = TABS.filter(canSee);
-
-  useEffect(() => {
-    if (!myRoles.length) {
-      setAuthed(false);
-      return;
-    }
-    (async () => {
-      try {
-        await api("staffPing");
-        setAuthed(true);
-      } catch {
-        setAuthed(false);
-      }
-    })();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [session]);
-
-  // Snap to the first allowed tab if the current one isn't visible to this user.
-  useEffect(() => {
-    if (authed && allowedTabs.length && !allowedTabs.some((t) => t.id === tab)) {
-      setTab(allowedTabs[0].id);
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [authed, allowedTabs, tab]);
+  const tab = allowedTabs.find(t => t.id === selectedTab)?.id || allowedTabs[0]?.id;
 
   const activity = TABS.find((t) => t.id === tab)?.label || "Admin";
   const { present, loading: presenceLoading } = useAdminPresence(api, session, activity);
-
-  if (!myRoles.length || authed === false) {
-    return (
-      <NoAccess
-        onLogin={() => beginOsu("login").catch(() => {})}
-        message={
-          authed === false && myRoles.length
-            ? "Sua sessão do osu! expirou. Por favor, entre novamente."
-            : undefined
-        }
-      />
-    );
-  }
-
-  if (authed === null) {
-    return (
-      <div className="flex h-screen items-center justify-center">
-        <Loader2 className="h-6 w-6 animate-spin text-primary" />
-      </div>
-    );
-  }
 
   const activeLabel = TABS.find((t) => t.id === tab)?.label || "";
   const groups = Array.from(new Set(TABS.map((t) => t.group)));

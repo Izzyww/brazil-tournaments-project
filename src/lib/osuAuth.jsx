@@ -160,37 +160,27 @@ export function OsuAuthProvider({ children }) {
     window.location.href = res.data.authUrl;
   }, []);
 
-  // Refresh staff roles on load so a newly-promoted non-Brazilian staff member
-  // is recognized without logging out and back in. The osu_user_id was
-  // verified at login (by osu_auth), so a service-role AdminUser lookup is
-  // safe — this never hits osu! and can't be forged by a client-side flag.
-  const rolesRefreshed = useRef(false);
+  // Refresh display flags from the credential-verified identity, never a supplied ID.
+  // These flags are cosmetic; administrative routes independently verify access.
   useEffect(() => {
-    if (rolesRefreshed.current) return;
     if (!session?.osu_user_id) return;
-    rolesRefreshed.current = true;
     let cancelled = false;
+    const token = session.access_token;
     base44.functions
-      .invoke("admin_api", { action: "lookupRoles", osu_user_id: String(session.osu_user_id) })
-      .then((res) => {
+      .invoke("admin_api", { action: "lookupRoles", access_token: token })
+      .then(({ data }) => {
         if (cancelled) return;
-        const d = res.data || {};
-        setSession((prev) =>
-          prev
-            ? {
-                ...prev,
-                roles: d.roles || [],
-                isAdmin: !!d.isAdmin,
-                isStaff: !!d.isStaff,
-              }
-            : prev
-        );
+        setSession(prev => prev && prev.access_token === token ? {
+          ...prev, roles: data.roles || [], isAdmin: !!data.isAdmin, isStaff: !!data.isStaff,
+        } : prev);
       })
-      .catch(() => {});
-    return () => {
-      cancelled = true;
-    };
-  }, [session?.osu_user_id, setSession]);
+      .catch(() => {
+        if (!cancelled) setSession(prev => prev && prev.access_token === token ? {
+          ...prev, roles: [], isAdmin: false, isStaff: false,
+        } : prev);
+      });
+    return () => { cancelled = true; };
+  }, [session?.osu_user_id, session?.access_token, setSession]);
 
   // Enrich the session with isOwcPlayer and alreadyRegistered once a user is logged in.
   useEffect(() => {

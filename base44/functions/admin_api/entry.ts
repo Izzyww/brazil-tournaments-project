@@ -87,20 +87,19 @@ export default async function (req) {
       return Response.json({ ok: true, row });
     }
 
-    // Public role lookup — refreshes a logged-in user's staff flags without
-    // hitting osu!. Trusts the osu_user_id (verified at login by osu_auth),
-    // so a newly-promoted non-Brazilian staff member bypasses the country gate
-    // on their next page load without having to log out and back in.
+    // Resolve roles only for the identity proven by the session credential.
+    // A browser-supplied osu_user_id or role flag is never proof of identity.
     if (action === "lookupRoles") {
-      const osuId = body.osu_user_id ? String(body.osu_user_id) : null;
-      if (!osuId) return Response.json({ error: "osu_user_id required" }, { status: 400 });
+      const me = await verifyOsu(token, svc);
+      if (!me) return Response.json({ error: "Sessão osu! inválida." }, { status: 401, headers: { "Cache-Control": "no-store" } });
+      const osuId = String(me.id);
       let roles = [];
       try {
         const rows = await svc.entities.AdminUser.filter({ osu_user_id: osuId });
         if (rows && rows.length > 0 && Array.isArray(rows[0].roles)) roles = rows[0].roles;
       } catch (_) {}
       if (ADMIN_OSU_IDS.includes(osuId) && !roles.includes("admin")) roles = [...roles, "admin"];
-      return Response.json({ ok: true, roles, isAdmin: roles.includes("admin"), isStaff: roles.length > 0 });
+      return Response.json({ ok: true, roles, isAdmin: roles.includes("admin"), isStaff: roles.length > 0 }, { headers: { "Cache-Control": "no-store" } });
     }
 
     const staff = await verifyStaff(token, svc);
@@ -663,7 +662,7 @@ export default async function (req) {
       return Response.json({ ok: true });
     }
     if (action === "staffPing") {
-      return Response.json({ ok: true, roles: staff.roles, username: staff.profile.username });
+      return Response.json({ ok: true, roles: staff.roles, username: staff.profile.username }, { headers: { "Cache-Control": "no-store" } });
     }
 
     // ---- Tryout year husks (TryoutYear entity) ----
