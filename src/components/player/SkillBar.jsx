@@ -1,4 +1,4 @@
-const formatScore = value => Math.round(value).toLocaleString("pt-BR");
+const formatScore = value => (Math.max(0, Math.min(1000000, value)) / 10000).toFixed(2);
 const formatSr = value => value.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
 export default function SkillBar({ skill }) {
@@ -13,10 +13,10 @@ export default function SkillBar({ skill }) {
       <div className="min-w-0">
         <div className="mb-1.5 flex justify-between gap-2 text-[11px] font-mono">
           <span>{available ? formatScore(average) : "Não disponível"}</span>
-          <span className="text-muted-foreground/60">/ 1.000.000</span>
+          <span className="text-muted-foreground/60">/ 100.00</span>
         </div>
-        <div role="progressbar" aria-label={`${id}: média de score`} aria-valuemin={0} aria-valuemax={1000000}
-          aria-valuenow={available ? value : undefined} aria-valuetext={available ? `${formatScore(average)} de 1.000.000` : `Não disponível: ${reason}`}
+        <div role="progressbar" aria-label={`${id}: média de score`} aria-valuemin={0} aria-valuemax={100}
+          aria-valuenow={available ? value / 10000 : undefined} aria-valuetext={available ? `${formatScore(average)} de 100.00` : `Não disponível: ${reason}`}
           className={`h-6 overflow-hidden border border-border ${available ? "bg-card/40" : "bg-muted/40"}`}>
           {available && <div className="h-full bg-primary" style={{ width: `${value / 10000}%` }} />}
         </div>
