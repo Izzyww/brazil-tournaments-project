@@ -1,3 +1,5 @@
+import { isPreferredDanScore } from "@/lib/danRanking";
+
 // Shared Dan-progress math. Used by the player profile (badges + Dans tab) so
 // the leaderboard gate logic lives in one place. A disabled submission never
 // counts toward completion.
@@ -16,10 +18,11 @@ function meets(rec, map) {
 // per-skillset (pool) done/score. `maps` is keyed by mappool id.
 export function computeDanProgress(dans, pools, maps, scores) {
   const bestByMap = new Map();
+  const mapById = new Map(Object.values(maps).flat().map(map => [String(map.id), map]));
   for (const s of scores) {
     if (s.enabled === false) continue;
     const prev = bestByMap.get(s.pool_map_id);
-    if (!prev || (s.score ?? 0) > (prev.score ?? 0)) bestByMap.set(s.pool_map_id, s);
+    if (isPreferredDanScore(s, prev, mapById.get(String(s.pool_map_id)))) bestByMap.set(s.pool_map_id, s);
   }
   return dans.map((d) => {
     const dp = pools.filter((p) => p.dan_id === d.id);

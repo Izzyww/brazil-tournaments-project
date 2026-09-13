@@ -5,7 +5,7 @@ import { Image } from "@/components/ui/image";
 import PlayableBanner from "@/components/pool/PlayableBanner";
 import RequirementBadge from "./RequirementBadge";
 import DanMapPicker from "./DanMapPicker";
-import { meetsRequirement } from "@/lib/danRanking";
+import { meetsRequirement, isPreferredDanScore } from "@/lib/danRanking";
 import { formatScore, formatAcc } from "@/lib/danFormat";
 import { MOD_TONES } from "@/lib/modColors";
 import { fmtSr, resolveModdedAttrs } from "@/lib/poolConstants";
@@ -22,12 +22,13 @@ export default function DanMapLeaderboard({ maps, scores, session }) {
   }, [maps]);
 
   const { rowsByMap } = useMemo(() => {
+    const mapById = new Map(maps.map(map => [String(map.id), map]));
     const best = new Map();
     for (const s of scores) {
       if (s.enabled === false) continue;
       const k = `${s.osu_user_id}|${s.pool_map_id}`;
       const prev = best.get(k);
-      if (!prev || (s.score ?? 0) > (prev.score ?? 0)) best.set(k, s);
+      if (isPreferredDanScore(s, prev, mapById.get(String(s.pool_map_id)))) best.set(k, s);
     }
     const rowsByMap = new Map();
     for (const s of best.values()) {
@@ -38,7 +39,7 @@ export default function DanMapLeaderboard({ maps, scores, session }) {
     for (const arr of rowsByMap.values())
       arr.sort((a, b) => (b.score ?? 0) - (a.score ?? 0) || (b.accuracy ?? 0) - (a.accuracy ?? 0));
     return { rowsByMap };
-  }, [scores]);
+  }, [scores, maps]);
 
   const counts = useMemo(
     () => new Map([...rowsByMap].map(([k, v]) => [k, v.length])),

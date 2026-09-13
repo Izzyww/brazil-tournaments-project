@@ -58,14 +58,26 @@ export function meetsRequirement(rec, map) {
   return true;
 }
 
+// Completion takes priority when choosing between one player's attempts.
+// Between attempts with the same requirement status, keep the higher score.
+export function isPreferredDanScore(candidate, previous, map = {}) {
+  if (!candidate || candidate.enabled === false) return false;
+  if (!previous || previous.enabled === false) return true;
+  const qualifies = meetsRequirement(candidate, map);
+  const previousQualifies = meetsRequirement(previous, map);
+  if (qualifies !== previousQualifies) return qualifies;
+  return (candidate.score ?? 0) > (previous.score ?? 0);
+}
+
 // Best submitted score per (player, map). Disabled submissions ignored.
-function bestPerPlayerMap(scores) {
+function bestPerPlayerMap(scores, maps) {
+  const mapById = new Map(maps.map(map => [String(map.id), map]));
   const m = new Map();
   for (const s of scores) {
     if (s.enabled === false) continue;
     const key = `${s.osu_user_id}|${s.pool_map_id}`;
     const prev = m.get(key);
-    if (!prev || (s.score ?? 0) > (prev.score ?? 0)) m.set(key, s);
+    if (isPreferredDanScore(s, prev, mapById.get(String(s.pool_map_id)))) m.set(key, s);
   }
   return m;
 }
@@ -75,7 +87,7 @@ function bestPerPlayerMap(scores) {
 // Completing the Dan still requires every map (row.done). Returns { rows, mapStats }.
 export function computePoolRanking(maps, scores) {
   if (!maps.length) return { rows: [], mapStats: [] };
-  const best = bestPerPlayerMap(scores);
+  const best = bestPerPlayerMap(scores, maps);
 
   // Field stats per map over each player's best score.
   const mapStats = maps.map((m) => {
@@ -167,7 +179,7 @@ export function computeCrossDanScore(skillsetResults) {
 // participation is allowed; `played`/`totalMaps` are exposed so breadth is
 // transparent. Returns [{ mod, rows, totalMaps }] ordered canonically.
 export function computeModRankings(maps, scores) {
-  const best = bestPerPlayerMap(scores);
+  const best = bestPerPlayerMap(scores, maps);
   const byMod = new Map();
   for (const m of maps) {
     const mod = m.mod || "NM";

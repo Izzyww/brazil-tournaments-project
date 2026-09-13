@@ -3,6 +3,7 @@ import { Loader2, Lock, Map, BarChart2, BookOpen, ChevronRight, Layers } from "l
 import { Link } from "react-router-dom";
 import { base44 } from "@/api/base44Client";
 import { applyGlobalRequirement } from "@/lib/danRequirements";
+import { isPreferredDanScore } from "@/lib/danRanking";
 import useRememberedView from "@/components/navigation/useRememberedView";
 import DanMapList from "./DanMapList";
 import DanLeaderboard from "./DanLeaderboard";
@@ -84,13 +85,15 @@ export default function DanWorkspace({ dan, unlocked, session }) {
 
   const myScores = useMemo(() => {
     const out = {};
+    const mapById = new Map(assembly.map(map => [String(map.id), map]));
     if (session?.osu_user_id) {
       for (const s of scores) {
-        if (String(s.osu_user_id) === String(session.osu_user_id)) out[s.pool_map_id] = s;
+        if (String(s.osu_user_id) === String(session.osu_user_id) &&
+            isPreferredDanScore(s, out[s.pool_map_id], mapById.get(String(s.pool_map_id)))) out[s.pool_map_id] = s;
       }
     }
     return out;
-  }, [scores, session?.osu_user_id]);
+  }, [scores, assembly, session?.osu_user_id]);
 
   if (!unlocked) {
     return (

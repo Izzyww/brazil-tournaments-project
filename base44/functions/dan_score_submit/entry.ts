@@ -193,6 +193,17 @@ export default async function (req: any) {
       return Response.json({ error: "Mapa não encontrado neste pool." }, { status: 404 });
     }
 
+    // Match the effective requirement displayed by the client: map override,
+    // otherwise the pool's global completion gate.
+    const pool = await svc.entities.Mappool.get(mappool_id);
+    if (!pool || String(pool.dan_id) !== String(dan_id)) {
+      return Response.json({ error: "Pool não encontrado neste Dan." }, { status: 404 });
+    }
+    const globalRequirement = pool.config?.global_requirement;
+    if ((!map.requirement_type || map.requirement_type === "none") && globalRequirement?.requirement_type && globalRequirement.requirement_type !== "none") {
+      map = { ...map, requirement_type: globalRequirement.requirement_type, min_score: Number(globalRequirement.min_score) || 0, min_acc: Number(globalRequirement.min_acc) || 0 };
+    }
+
     // 4. Fetch + parse the uploaded .osr replay.
     let buf: ArrayBuffer;
     try {
@@ -256,7 +267,8 @@ export default async function (req: any) {
     }
 
     // 9. Upsert: one DanScore per (player, pool_map). Identity fields stamped
-    // from the verified osu! profile; never overwrite a higher existing score.
+    // from the verified osu! profile. A qualifying replay replaces a higher
+    // score that fails the effective requirement; otherwise preserve the higher score.
     const payload = {
       dan_id, mappool_id, pool_map_id,
       beatmap_id: String(map.beatmap_id || ""),
@@ -273,7 +285,7 @@ export default async function (req: any) {
 
     let row;
     if (existing && existing.id) {
-      if (score < (existing.score ?? 0)) {
+      if (meetsRequirement(existing, map) && score < (existing.score ?? 0)) {
         return Response.json({ ok: true, row: existing, kept: true });
       }
       row = await svc.entities.DanScore.update(existing.id, payload);
