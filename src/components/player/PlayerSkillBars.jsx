@@ -7,7 +7,7 @@ export default function PlayerSkillBars({ skills, loading, error }) {
       <div>
         <h2 id="player-skills-heading" className="font-heading text-lg font-bold tracking-tight">Skillsets</h2>
         <p className="mt-1 text-sm text-muted-foreground">Média pessoal nos Dans · de 0 a 100.00.</p>
-        <p className="mt-1 text-xs text-muted-foreground">Melhor score válido por mapa, entre todos os Dans publicados. Mínimo de 10 mapas distintos por skillset; star rating médio dos mesmos mapas jogados.</p>
+        <p className="mt-1 text-xs text-muted-foreground">Melhor score normalizado por mapa, entre todos os Dans publicados. DT ÷ 1.12, HD e HR ÷ 1.06 (combinados multiplicam), com limite de 100.00 por mapa. Mínimo de 10 mapas distintos por skillset; star rating médio dos mesmos mapas jogados.</p>
       </div>
       {loading ? (
         <div role="status" className="flex items-center justify-center gap-2 py-12 text-sm text-muted-foreground">

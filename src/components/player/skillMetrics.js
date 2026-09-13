@@ -2,6 +2,11 @@ import { DEFAULT_SKILLSETS } from "@/lib/poolDefaults";
 
 const normalize = value => String(value || "").trim().toUpperCase();
 const validNumber = value => value != null && value !== "" && Number.isFinite(Number(value));
+const chartScore = (score, mod) => {
+  const mods = new Set(normalize(mod).match(/[A-Z]{2}/g) || []);
+  const multiplier = (mods.has("DT") || mods.has("NC") ? 1.12 : 1) * (mods.has("HD") ? 1.06 : 1) * (mods.has("HR") ? 1.06 : 1);
+  return Math.min(1000000, Math.max(0, Number(score) / multiplier));
+};
 
 // One best enabled score per distinct beatmap, across all published Dans.
 // The average and star rating always describe the same selected plays.
@@ -29,10 +34,11 @@ export function computeSkillMetrics(pools = [], maps = {}, scores = [], progress
     if (!item || score.mappool_id !== item.pool.id || score.dan_id !== item.pool.dan_id) continue;
     const key = String(item.map.beatmap_id || item.map.id);
     const previous = item.group.plays.get(key);
-    if (!previous || Number(score.score) > previous.score) {
+    const normalizedScore = chartScore(score.score, item.map.mod);
+    if (!previous || normalizedScore > previous.score) {
       const map = item.map;
       const rawSr = map.modded_sr ?? map.modded_attrs?.sr ?? ((!map.mod || map.mod === "NM") ? map.base_sr : null);
-      item.group.plays.set(key, { score: Number(score.score), sr: validNumber(rawSr) && Number(rawSr) > 0 ? Number(rawSr) : null });
+      item.group.plays.set(key, { score: normalizedScore, sr: validNumber(rawSr) && Number(rawSr) > 0 ? Number(rawSr) : null });
     }
   }
   return [...groups.values()].map(({ id, plays, hasPool }) => {
