@@ -3,6 +3,7 @@ import { Loader2, Lock, Map, BarChart2, BookOpen, ChevronRight, Layers } from "l
 import { Link } from "react-router-dom";
 import { base44 } from "@/api/base44Client";
 import { applyGlobalRequirement } from "@/lib/danRequirements";
+import useRememberedView from "@/components/navigation/useRememberedView";
 import DanMapList from "./DanMapList";
 import DanLeaderboard from "./DanLeaderboard";
 import DanMapLeaderboard from "./DanMapLeaderboard";
@@ -19,12 +20,12 @@ const TABS = [
 // and the leaderboard tab each fetched them independently.
 export default function DanWorkspace({ dan, unlocked, session }) {
   const [pools, setPools] = useState([]);
-  const [activePoolId, setActivePoolId] = useState(null);
+  const [activePoolId, setActivePoolId] = useRememberedView(`dan:${dan.id}:pool`, null);
   const [maps, setMaps] = useState([]);
   const [scores, setScores] = useState([]);
   const [loadingPools, setLoadingPools] = useState(true);
   const [loadingData, setLoadingData] = useState(false);
-  const [tab, setTab] = useState("mappool");
+  const [tab, setTab] = useRememberedView(`dan:${dan.id}:tab`, "mappool");
 
   useEffect(() => {
     setLoadingPools(true);
@@ -37,7 +38,7 @@ export default function DanWorkspace({ dan, unlocked, session }) {
           .filter((p) => p.status === "released" && p.visible === true)
           .sort((a, b) => (a.dan_skillset || a.name || "").localeCompare(b.dan_skillset || b.name || ""));
         setPools(vis);
-        setActivePoolId(vis[0]?.id ?? null);
+        setActivePoolId(previous => vis.some(pool => pool.id === previous) ? previous : vis[0]?.id ?? null);
       })
       .catch(() => { setPools([]); setActivePoolId(null); })
       .finally(() => setLoadingPools(false));

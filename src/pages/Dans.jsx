@@ -6,11 +6,12 @@ import Footer from "@/components/Footer";
 import DanRail from "@/components/dans/DanRail";
 import DanWorkspace from "@/components/dans/DanWorkspace";
 import { useOsuAuth } from "@/lib/osuAuth";
+import useRememberedView from "@/components/navigation/useRememberedView";
 
 export default function Dans() {
   const { session } = useOsuAuth();
   const [dans, setDans] = useState(null);
-  const [activeDanId, setActiveDanId] = useState(null);
+  const [activeDanId, setActiveDanId] = useRememberedView("active-dan", null);
 
   useEffect(() => {
     base44.entities.Dan
@@ -23,7 +24,7 @@ export default function Dans() {
   }, []);
 
   useEffect(() => {
-    if (!dans || activeDanId) return;
+    if (!dans || dans.some(d => d.id === activeDanId)) return;
     const firstUnlocked = dans.find(
       (d) => (session?.global_rank ?? 0) > 0 && session.global_rank <= (d.rank_cutoff ?? 0)
     );
@@ -68,7 +69,7 @@ export default function Dans() {
             <DanRail dans={dans} activeDanId={activeDanId} isUnlocked={isUnlocked} onSelect={setActiveDanId} />
             <div>
               {activeDan ? (
-                <DanWorkspace dan={activeDan} unlocked={isUnlocked(activeDan)} session={session} />
+                <DanWorkspace key={activeDan.id} dan={activeDan} unlocked={isUnlocked(activeDan)} session={session} />
               ) : (
                 <div className="rounded-xl border border-dashed border-border bg-card/40 px-6 py-12 text-center text-sm text-muted-foreground">
                   Selecione um Dan.

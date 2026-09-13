@@ -2,6 +2,9 @@ import { createContext, useContext, useState, useCallback, useEffect, useRef } f
 import { base44 } from "@/api/base44Client";
 import { PLAYER_ALIASES } from "@/lib/owcEditions";
 import useOsuSessionCheck from "@/hooks/useOsuSessionCheck";
+import { useNavigate } from "react-router-dom";
+import useRememberedPage from "@/components/navigation/useRememberedPage";
+import { saveLoginReturn, consumeLoginReturn } from "@/components/navigation/pageMemory";
 
 const OsuAuthContext = createContext(null);
 const KEY = "browc-osu-session";
@@ -65,6 +68,8 @@ export function sessionFromLoginPayload(payload) {
 }
 
 export function OsuAuthProvider({ children }) {
+  const navigate = useNavigate();
+  useRememberedPage();
   const [session, setSessionState] = useState(() => {
     try {
       return JSON.parse(localStorage.getItem(KEY) || "null");
@@ -117,11 +122,8 @@ export function OsuAuthProvider({ children }) {
     params.delete("osu_login");
     params.delete("osu_error");
     const rest = params.toString();
-    window.history.replaceState(
-      {},
-      "",
-      window.location.pathname + window.location.search + (rest ? `#${rest}` : "")
-    );
+    const returnTo = consumeLoginReturn();
+    navigate(returnTo || (window.location.pathname + window.location.search + (rest ? `#${rest}` : "")), { replace: true });
     if (errorRaw) {
       setLoginError(errorRaw);
       return;
@@ -135,9 +137,10 @@ export function OsuAuthProvider({ children }) {
     } catch {
       /* malformed handoff — ignore */
     }
-  }, [setSession]);
+  }, [setSession, navigate]);
 
   const beginOsu = useCallback(async (mode) => {
+    const returnTo = window.location.pathname + window.location.search + window.location.hash;
     const redirect_uri = window.location.origin + "/functions/osu_auth";
     const res = await base44.functions.invoke("osu_auth", {
       action: "authorize",
@@ -147,10 +150,11 @@ export function OsuAuthProvider({ children }) {
     // Temp 10-min cookie: the backend callback reads it to know where to send
     // the user back to and which redirect_uri the code was issued for. It is
     // cleared server-side on use and self-expires.
+    saveLoginReturn(returnTo);
     document.cookie =
       "osu_return_to=" +
       encodeURIComponent(
-        JSON.stringify({ location: window.location.pathname + window.location.search, redirect_uri })
+        JSON.stringify({ location: returnTo, redirect_uri })
       ) +
       "; Max-Age=600; Path=/; SameSite=Lax; Secure";
     window.location.href = res.data.authUrl;

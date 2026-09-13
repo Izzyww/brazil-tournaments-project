@@ -11,6 +11,7 @@ import AdminTryoutStudio from "@/components/admin/AdminTryoutStudio";
 import AdminUsers from "@/components/admin/AdminUsers";
 import useAdminPresence from "@/hooks/useAdminPresence";
 import PresenceStrip from "@/components/admin/PresenceStrip";
+import useRememberedView from "@/components/navigation/useRememberedView";
 
 // Each tab declares which roles may see it. The "admin" role sees everything.
 const TABS = [
@@ -52,7 +53,7 @@ function NoAccess({ onLogin, message }) {
 export default function Admin() {
   const { session, beginOsu } = useOsuAuth();
   const [authed, setAuthed] = useState(null);
-  const [tab, setTab] = useState("home");
+  const [tab, setTab] = useRememberedView("admin-tab", "home");
 
   const api = (action, payload = {}) =>
     base44.functions.invoke("admin_api", {

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import useRememberedView from "@/components/navigation/useRememberedView";
 import { LayoutList, Calculator, CalendarClock, Medal, ClipboardCheck } from "lucide-react";
 import AdminMappool from "./AdminMappool";
 import AdminPoolCalc from "./AdminPoolCalc";
@@ -19,7 +19,7 @@ const STUDIO_TABS = [
 export default function AdminTryoutStudio({ api, roles = [] }) {
   const myRoles = Array.isArray(roles) ? roles : [];
   const tabs = STUDIO_TABS.filter((t) => myRoles.some((r) => t.roles.includes(r)));
-  const [tab, setTab] = useState(tabs[0]?.id || "mappool");
+  const [tab, setTab] = useRememberedView("admin-studio-tab", tabs[0]?.id || "mappool");
 
   // If the active tab isn't allowed for the current roles, snap to the first one.
   const safeTab = tabs.some((t) => t.id === tab) ? tab : tabs[0]?.id;
