@@ -43,7 +43,7 @@ export function useDanProgress(osuUserId) {
 
         if (cancelled) return;
         const progress = computeDanProgress(dans, pools, maps, scores);
-        setData({ progress, badges: deriveBadges(progress), skills: computeSkillMetrics(pools, maps, scores), loading: false, error: null });
+        setData({ progress, badges: deriveBadges(progress), skills: computeSkillMetrics(pools, maps, scores, progress), loading: false, error: null });
       } catch {
         if (!cancelled) setData({ progress: [], badges: [], skills: computeSkillMetrics(), loading: false, error: "Não foi possível carregar os scores dos Dans. Recarregue a página para tentar novamente." });
       }
