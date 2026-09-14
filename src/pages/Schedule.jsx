@@ -205,7 +205,7 @@ export default function Schedule() {
                       const st = joinState(l);
 
                       return (
-                        <tr key={l.id} className={"border-t border-border/60 " + (l.status === "played" || (username && !st.inLobby && !st.ok) ? "bg-muted/30 text-muted-foreground opacity-50" : "")}>
+                        <tr key={l.id} className={"h-12 border-t border-border/60 " + (l.status === "played" ? "bg-muted/30 text-muted-foreground opacity-50" : username && !st.inLobby && !st.ok ? "bg-muted/30 text-muted-foreground" : "")}>
                           <td className="px-3 py-2 font-mono font-semibold">{l.lobby_id}</td>
                           <td className="px-3 py-2">{dateLabel}</td>
                           <td className="px-3 py-2 font-mono">{t || "—"}</td>
@@ -216,13 +216,14 @@ export default function Schedule() {
                             </button>
                           </td>
                           <td className="px-3 py-2 text-right">
+                            <div className="ml-auto flex h-8 w-36 items-center justify-end">
                             {username && (
                               st.inLobby ? (
-                                <button disabled={!!busy} onClick={() => leave(l)} className="inline-flex items-center gap-1.5 rounded-md border border-border px-3 py-1.5 text-xs font-medium hover:bg-secondary disabled:cursor-wait disabled:opacity-60">
+                                <button disabled={!!busy} onClick={() => leave(l)} className="inline-flex h-8 w-36 items-center justify-center gap-1.5 whitespace-nowrap rounded-md border border-border px-3 text-xs font-semibold hover:bg-secondary disabled:cursor-wait disabled:opacity-60">
                                                                    {busy === l.id ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Check className="h-3.5 w-3.5 text-accent" />} Inscrito · <span className="text-destructive">Sair</span>
                                 </button>
                               ) : st.ok ? (
-                                <button disabled={!!busy} onClick={() => join(l)} className="inline-flex items-center gap-1.5 rounded-md bg-primary px-3 py-1.5 text-xs font-semibold text-primary-foreground hover:opacity-90 disabled:cursor-wait disabled:opacity-60">
+                                <button disabled={!!busy} onClick={() => join(l)} className="inline-flex h-8 w-36 items-center justify-center gap-1.5 whitespace-nowrap rounded-md border border-transparent bg-primary px-3 text-xs font-semibold text-primary-foreground hover:opacity-90 disabled:cursor-wait disabled:opacity-60">
                                                                    {busy === l.id ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <UserCheck className="h-3.5 w-3.5" />} Entrar
                                 </button>
                               ) : st.reason ? (
@@ -231,6 +232,7 @@ export default function Schedule() {
                                 </span>
                               ) : null
                             )}
+                            </div>
                           </td>
                         </tr>
                       );
