@@ -31,6 +31,14 @@
       "type": "string",
       "description": "Referee username"
     },
+    "referee_osu_user_id": {
+      "type": "string",
+      "description": "Verified osu! identity of the assigned referee"
+    },
+    "referee_avatar_url": {
+      "type": "string",
+      "description": "Assigned referee avatar cached from osu!"
+    },
     "players": {
       "type": "array",
       "items": {

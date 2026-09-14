@@ -2,6 +2,7 @@ import { createClientFromRequest } from 'npm:@base44/sdk@0.8.40';
 // Bundle shared osu! transport revision 2026-09-12.5: strict rolling 30/minute, global cooldown.
 import { getAppToken, getUser } from "../../shared/osuApi.ts";
 import { ADMIN_OSU_IDS, VALID_ROLES, verifyStaff, verifyOsu, sessionToken } from "../../shared/staff.ts";
+import { claimLobbyReferee } from "../../shared/lobbyReferee.ts";
 
 // Look up any public osu! profile by id or username. Uses the app's server-side
 // token (client_credentials, "public" scope) — NOT the admin's personal OAuth
@@ -124,7 +125,7 @@ export default async function (req) {
       createPoolMap: "pooler", updatePoolMap: "pooler", deletePoolMap: "pooler", reorderPoolMaps: "pooler",
       listDans: "pooler", createDan: "pooler", updateDan: "pooler", deleteDan: "pooler",
       updateDanScore: "admin", deleteDanScore: "admin",
-      createLobby: "ref", updateLobby: "ref", deleteLobby: "ref",
+      createLobby: "ref", updateLobby: "ref", deleteLobby: "ref", claimLobbyReferee: "ref",
       createSchedule: "ref", updateSchedule: "ref", deleteSchedule: "ref", createScheduleFull: "ref",
       listStaff: "admin", addStaff: "admin", updateStaff: "admin", removeStaff: "admin",
       listTryoutYears: "admin", createTryoutHusk: "admin", deleteTryoutHusk: "admin", saveTryoutData: "admin",
@@ -506,12 +507,42 @@ export default async function (req) {
       );
       return Response.json({ ok: true });
     }
+    if (action === "claimLobbyReferee") {
+      return await claimLobbyReferee(svc, body.lobby_id, staff);
+    }
     if (action === "createLobby") {
       const row = await svc.entities.ScheduleLobby.create(body.data);
       return Response.json({ ok: true, row });
     }
     if (action === "updateLobby") {
-      const row = await svc.entities.ScheduleLobby.update(body.id, body.data);
+      const data = { ...body.data };
+      delete data.referee_osu_user_id;
+      delete data.referee_avatar_url;
+      if (Object.hasOwn(data, "referee")) {
+        if (typeof data.referee !== "string" || data.referee.length > 100) return Response.json({ error: "Juiz inválido." }, { status: 400 });
+        const lobby = await svc.entities.ScheduleLobby.get(body.id);
+        const next = data.referee.trim();
+        if (next !== (lobby.referee || "")) {
+          const occupied = !!(lobby.referee || lobby.referee_osu_user_id);
+          if (occupied && next) return Response.json({ error: "Este lobby já tem um juiz responsável." }, { status: 409 });
+          const owns = lobby.referee_osu_user_id ? String(lobby.referee_osu_user_id) === staff.osuId : lobby.referee === staff.profile.username;
+          if (occupied && !isAdmin && !owns) return Response.json({ error: "Apenas o juiz responsável ou um admin pode liberar o lobby." }, { status: 403 });
+          const profile = next ? await fetchOsuUser(next, svc) : null;
+          if (next && !profile) return Response.json({ error: "Não foi possível encontrar este juiz no osu!." }, { status: 400 });
+          data.referee = profile?.username || "";
+          data.referee_osu_user_id = profile ? String(profile.osu_user_id) : "";
+          data.referee_avatar_url = profile?.avatar_url || "";
+          const result = await svc.entities.ScheduleLobby.updateMany({
+            id: body.id,
+            referee: lobby.referee == null ? { $in: [null, ""] } : lobby.referee,
+            referee_osu_user_id: lobby.referee_osu_user_id == null ? { $in: [null, ""] } : lobby.referee_osu_user_id,
+          }, { $set: data });
+          if (result.updated !== 1) return Response.json({ error: "O juiz deste lobby acabou de mudar. Atualize a lista." }, { status: 409 });
+          return Response.json({ ok: true, row: await svc.entities.ScheduleLobby.get(body.id) });
+        }
+        delete data.referee;
+      }
+      const row = Object.keys(data).length ? await svc.entities.ScheduleLobby.update(body.id, data) : await svc.entities.ScheduleLobby.get(body.id);
       return Response.json({ ok: true, row });
     }
     if (action === "deleteLobby") {

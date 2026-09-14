@@ -6,6 +6,7 @@ import { useOsuAuth } from "@/lib/osuAuth";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 import LobbyPlayersDialog from "@/components/schedule/LobbyPlayersDialog";
+import LobbyRefereeCell from "@/components/schedule/LobbyRefereeCell";
 
 const TZ = "America/Sao_Paulo";
 const WD = ["Domingo", "Segunda", "Terça", "Quarta", "Quinta", "Sexta", "Sábado"];
@@ -152,7 +153,7 @@ export default function Schedule() {
     return (
       <div className="min-h-screen flex flex-col">
         <Navbar />
-        <main className="mx-auto w-full max-w-5xl flex-1 px-4 py-8 sm:px-6">
+        <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-8 sm:px-6">
           <Link to="/schedule" className="mb-4 inline-flex items-center gap-1.5 text-sm text-muted-foreground transition-colors hover:text-foreground">
             <ArrowLeft className="h-4 w-4" /> Todas as semanas
           </Link>
@@ -184,15 +185,19 @@ export default function Schedule() {
 
               {signupError && <p role="alert" className="mb-4 text-sm text-destructive">{signupError}</p>}
               <div className="overflow-x-auto rounded-xl border border-border bg-background">
-                <table className="w-full border-collapse text-sm">
+                <table className="w-full min-w-[1000px] table-fixed border-collapse text-sm">
+                  <colgroup>
+                    <col className="w-[8%]" /><col className="w-[26%]" /><col className="w-[14%]" />
+                    <col className="w-[24%]" /><col className="w-[10%]" /><col className="w-[18%]" />
+                  </colgroup>
                   <thead className="bg-secondary/60 text-left text-[11px] uppercase tracking-wide text-muted-foreground">
                     <tr>
-                      <th className="px-3 py-2">ID</th>
-                      <th className="px-3 py-2">Data</th>
-                      <th className="px-3 py-2">Hora (UTC-3)</th>
-                      <th className="px-3 py-2">Juiz</th>
-                      <th className="px-3 py-2">Players</th>
-                      <th className="px-3 py-2 text-right"></th>
+                      <th className="px-4 py-3">ID</th>
+                      <th className="px-4 py-3">Data</th>
+                      <th className="px-4 py-3">Hora (UTC-3)</th>
+                      <th className="px-4 py-3">Juiz</th>
+                      <th className="px-4 py-3">Players</th>
+                      <th className="px-4 py-3 text-right"></th>
                     </tr>
                   </thead>
                   <tbody>
@@ -206,16 +211,18 @@ export default function Schedule() {
 
                       return (
                         <tr key={l.id} className={"h-12 border-t border-border/60 " + (l.status === "played" ? "bg-muted/30 text-muted-foreground opacity-50" : username && !st.inLobby && !st.ok ? "bg-muted/30 text-muted-foreground" : "")}>
-                          <td className="px-3 py-2 font-mono font-semibold">{l.lobby_id}</td>
-                          <td className="px-3 py-2">{dateLabel}</td>
-                          <td className="px-3 py-2 font-mono">{t || "—"}</td>
-                          <td className="px-3 py-2">{l.referee || "—"}</td>
-                          <td className="px-3 py-2 text-xs">
+                          <td className="px-4 py-3 font-mono font-semibold">{l.lobby_id}</td>
+                          <td className="px-4 py-3">{dateLabel}</td>
+                          <td className="px-4 py-3 font-mono">{t || "—"}</td>
+                          <td className="px-4 py-3">
+                            <LobbyRefereeCell lobby={l} session={session} onUpdated={(row) => setLobbies((previous) => previous.map((item) => item.id === row.id ? { ...item, ...row } : item))} />
+                          </td>
+                          <td className="px-4 py-3 text-xs">
                             <button type="button" onClick={() => setPlayersLobbyId(l.id)} aria-label={`Ver ${l.players?.length || 0} jogadores do lobby ${l.lobby_id}`} className="inline-flex items-center gap-1.5 rounded-md px-2 py-1 font-mono hover:bg-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
                               <Users className="h-3.5 w-3.5" /> {l.players?.length || 0}
                             </button>
                           </td>
-                          <td className="px-3 py-2 text-right">
+                          <td className="px-4 py-3 text-right">
                             <div className="ml-auto flex h-8 w-36 items-center justify-end">
                             {username && (
                               st.inLobby ? (
