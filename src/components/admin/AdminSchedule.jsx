@@ -156,7 +156,6 @@ export default function AdminSchedule({ api }) {
     if (!date || !time) return;
     await updateLobby(l.id, { scheduled_date: new Date(`${date}T${time}:00`).toISOString() });
   };
-  const togglePublishLobby = (l) => updateLobby(l.id, { published: !l.published });
   const markPlayed = (l) => updateLobby(l.id, { status: l.status === "played" ? "scheduled" : "played" });
   const deleteLobby = async (l) => {
     if (window.confirm(`Remover lobby ${l.lobby_id}?`)) await api("deleteLobby", { id: l.id });
@@ -387,9 +386,7 @@ export default function AdminSchedule({ api }) {
                         <td className="px-2 py-1.5 text-xs text-muted-foreground">{l.capacity || "—"}</td>
                         <td className="px-2 py-1.5 text-xs">{l.players?.length || 0}</td>
                         <td className="px-2 py-1.5 text-right">
-                          <button onClick={() => togglePublishLobby(l)} title={l.published ? "Ocultar contagem" : "Publicar contagem"} className="rounded-md p-1 text-muted-foreground hover:bg-secondary">
-                            {l.published ? <Eye className="h-3.5 w-3.5 text-accent" /> : <EyeOff className="h-3.5 w-3.5" />}
-                          </button>
+
                           <button onClick={() => markPlayed(l)} title={l.status === "played" ? "Desmarcar jogado" : "Marcar jogado"} className="rounded-md p-1 text-muted-foreground hover:bg-secondary">
                             <Check className={"h-3.5 w-3.5 " + (l.status === "played" ? "text-accent" : "opacity-40")} />
                           </button>

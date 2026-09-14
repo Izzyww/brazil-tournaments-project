@@ -1,10 +1,11 @@
 import { useEffect, useState, useMemo, useCallback } from "react";
 import { useParams, useNavigate, Link } from "react-router-dom";
-import { Loader2, CalendarDays, AlertCircle, ArrowLeft, Check, UserCheck, X, Lock } from "lucide-react";
+import { Loader2, CalendarDays, AlertCircle, ArrowLeft, Check, UserCheck, X, Users } from "lucide-react";
 import { base44 } from "@/api/base44Client";
 import { useOsuAuth } from "@/lib/osuAuth";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
+import LobbyPlayersDialog from "@/components/schedule/LobbyPlayersDialog";
 
 const TZ = "America/Sao_Paulo";
 const WD = ["Domingo", "Segunda", "Terça", "Quarta", "Quinta", "Sexta", "Sábado"];
@@ -47,6 +48,7 @@ export default function Schedule() {
   const [lobbies, setLobbies] = useState([]);
   const [busy, setBusy] = useState(null);
   const [signupError, setSignupError] = useState("");
+  const [playersLobbyId, setPlayersLobbyId] = useState(null);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -201,7 +203,7 @@ export default function Schedule() {
                       const { wd, d, t } = isoDateBr(l.scheduled_date);
                       const dateLabel = d ? `${wd}, ${d.split("-").reverse().join("/")}` : "—";
                       const st = joinState(l);
-                      const showPlayers = l.published || st.inLobby;
+
                       return (
                         <tr key={l.id} className={"border-t border-border/60 " + (l.status === "played" || (username && !st.inLobby && !st.ok) ? "bg-muted/30 text-muted-foreground opacity-50" : "")}>
                           <td className="px-3 py-2 font-mono font-semibold">{l.lobby_id}</td>
@@ -209,11 +211,9 @@ export default function Schedule() {
                           <td className="px-3 py-2 font-mono">{t || "—"}</td>
                           <td className="px-3 py-2">{l.referee || "—"}</td>
                           <td className="px-3 py-2 text-xs">
-                            {showPlayers ? (
-                              <span className="text-muted-foreground">{l.players?.join(", ") || "—"}</span>
-                            ) : (
-                              <span className="inline-flex items-center gap-1 text-muted-foreground/60"><Lock className="h-3 w-3" /> {l.players?.length || 0}</span>
-                            )}
+                            <button type="button" onClick={() => setPlayersLobbyId(l.id)} aria-label={`Ver ${l.players?.length || 0} jogadores do lobby ${l.lobby_id}`} className="inline-flex items-center gap-1.5 rounded-md px-2 py-1 font-mono hover:bg-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+                              <Users className="h-3.5 w-3.5" /> {l.players?.length || 0}
+                            </button>
                           </td>
                           <td className="px-3 py-2 text-right">
                             {username && (
@@ -241,6 +241,7 @@ export default function Schedule() {
             </>
           )}
         </main>
+        <LobbyPlayersDialog lobby={lobbies.find((lobby) => lobby.id === playersLobbyId)} onClose={() => setPlayersLobbyId(null)} />
         <Footer />
       </div>
     );
