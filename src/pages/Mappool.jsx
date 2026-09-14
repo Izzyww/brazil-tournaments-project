@@ -4,22 +4,14 @@ import { base44 } from "@/api/base44Client";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 import MappoolTable from "@/components/mappool/MappoolTable";
-import { getPoolConfig } from "@/lib/poolDefaults";
+import { getPoolConfig, buildSlots } from "@/lib/poolDefaults";
 
-// Sort assembly maps by skillset name (public ordering is alphabetical),
-// then by slot number.
+// Use the same configured slot sequence rendered by the admin tryouts assembly.
 function bySlot(config) {
-  const nameOf = (config?.skillsets || []).reduce((acc, s) => {
-    acc[s.id] = s.name || s.id;
-    return acc;
-  }, {});
-  return (a, b) => {
-    const cmp = (nameOf[a.skillset] || a.skillset || "").localeCompare(nameOf[b.skillset] || b.skillset || "");
-    if (cmp) return cmp;
-    const an = parseInt(String(a.slot).replace(/\D/g, ""), 10) || 0;
-    const bn = parseInt(String(b.slot).replace(/\D/g, ""), 10) || 0;
-    return an - bn;
-  };
+  const positions = new Map(buildSlots(config || {}).map((slot, index) => [slot.label, index]));
+  return (a, b) =>
+    (positions.get(a.slot) ?? positions.size) - (positions.get(b.slot) ?? positions.size) ||
+    (a.order ?? 0) - (b.order ?? 0);
 }
 
 export default function Mappool() {
