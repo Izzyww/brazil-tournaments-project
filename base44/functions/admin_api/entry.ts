@@ -2,7 +2,7 @@ import { createClientFromRequest } from 'npm:@base44/sdk@0.8.40';
 // Bundle shared osu! transport revision 2026-09-12.5: strict rolling 30/minute, global cooldown.
 import { getAppToken, getUser } from "../../shared/osuApi.ts";
 import { ADMIN_OSU_IDS, VALID_ROLES, verifyStaff, verifyOsu, sessionToken } from "../../shared/staff.ts";
-import { claimLobbyReferee } from "../../shared/lobbyReferee.ts";
+import { claimLobbyReferee, releaseLobbyReferee } from "../../shared/lobbyReferee.ts";
 
 // Look up any public osu! profile by id or username. Uses the app's server-side
 // token (client_credentials, "public" scope) — NOT the admin's personal OAuth
@@ -125,7 +125,7 @@ export default async function (req) {
       createPoolMap: "pooler", updatePoolMap: "pooler", deletePoolMap: "pooler", reorderPoolMaps: "pooler",
       listDans: "pooler", createDan: "pooler", updateDan: "pooler", deleteDan: "pooler",
       updateDanScore: "admin", deleteDanScore: "admin",
-      createLobby: "ref", updateLobby: "ref", deleteLobby: "ref", claimLobbyReferee: "ref",
+      createLobby: "ref", updateLobby: "ref", deleteLobby: "ref", claimLobbyReferee: "ref", releaseLobbyReferee: "ref",
       createSchedule: "ref", updateSchedule: "ref", deleteSchedule: "ref", createScheduleFull: "ref",
       listStaff: "admin", addStaff: "admin", updateStaff: "admin", removeStaff: "admin",
       listTryoutYears: "admin", createTryoutHusk: "admin", deleteTryoutHusk: "admin", saveTryoutData: "admin",
@@ -509,6 +509,9 @@ export default async function (req) {
     }
     if (action === "claimLobbyReferee") {
       return await claimLobbyReferee(svc, body.lobby_id, staff);
+    }
+    if (action === "releaseLobbyReferee") {
+      return await releaseLobbyReferee(svc, body.lobby_id, staff);
     }
     if (action === "createLobby") {
       const row = await svc.entities.ScheduleLobby.create(body.data);
