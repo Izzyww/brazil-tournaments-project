@@ -187,7 +187,7 @@ export default function Schedule() {
 
               {signupError && <p role="alert" className="mb-4 text-sm text-destructive">{signupError}</p>}
               <div className="overflow-x-auto rounded-xl border border-border bg-background">
-                <table className="w-full min-w-[1000px] table-fixed border-collapse text-sm">
+                <table className="w-full min-w-[1000px] table-fixed border-collapse text-center text-sm">
                   <colgroup>
                     <col className="w-[8%]" /><col className="w-[26%]" /><col className="w-[14%]" />
                     <col className="w-[24%]" /><col className="w-[10%]" /><col className="w-[18%]" />
@@ -217,8 +217,8 @@ export default function Schedule() {
                           <td className="px-4 py-3">{dateLabel}</td>
                           <td className="px-4 py-3 font-mono">{t || "—"}</td>
                           <td className="px-4 py-3">
-                            <div className="flex min-h-10 items-center gap-2">
-                              {(l.referee || !showRefActions) && <div className="min-w-0 flex-1"><LobbyRefereeCell lobby={l} /></div>}
+                            <div className="flex min-h-10 items-center justify-center gap-2 [&>div:empty]:hidden">
+                              {(l.referee || !showRefActions) && <div className="min-w-0"><LobbyRefereeCell lobby={l} /></div>}
                               {showRefActions && <LobbyRefereeActions lobby={l} session={session} onUpdated={(row) => setLobbies((previous) => previous.map((item) => item.id === row.id ? { ...item, ...row } : item))} />}
                             </div>
                           </td>
@@ -227,8 +227,8 @@ export default function Schedule() {
                               <Users className="h-3.5 w-3.5" /> {l.players?.length || 0}
                             </button>
                           </td>
-                          <td className="px-4 py-3 text-right">
-                            <div className="ml-auto flex h-8 w-36 items-center justify-end">
+                          <td className="px-4 py-3 text-center">
+                            <div className="mx-auto flex h-8 w-36 items-center justify-center">
                             {username && (
                               st.inLobby ? (
                                 <button disabled={!!busy} onClick={() => leave(l)} className="inline-flex h-8 w-36 items-center justify-center gap-1.5 whitespace-nowrap rounded-md border border-border px-3 text-xs font-semibold hover:bg-secondary disabled:cursor-wait disabled:opacity-60">
