@@ -45,7 +45,8 @@ export default function Schedule() {
   const [loading, setLoading] = useState(true);
   const [schedules, setSchedules] = useState([]);
   const [lobbies, setLobbies] = useState([]);
-  const [busy, setBusy] = useState(false);
+  const [busy, setBusy] = useState(null);
+  const [signupError, setSignupError] = useState("");
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -63,7 +64,16 @@ export default function Schedule() {
 
   useEffect(() => {
     load();
-    const u1 = base44.entities.ScheduleLobby.subscribe(load);
+    const u1 = base44.entities.ScheduleLobby.subscribe((event) => {
+      setLobbies((previous) => {
+        if (event.type === "delete") return previous.filter((lobby) => lobby.id !== event.id);
+        if (!event.data) return previous;
+        if (previous.some((lobby) => lobby.id === event.id)) {
+          return previous.map((lobby) => lobby.id === event.id ? { ...lobby, ...event.data } : lobby);
+        }
+        return event.type === "create" ? [...previous, { ...event.data, id: event.id }] : previous;
+      });
+    });
     const u2 = base44.entities.Schedule.subscribe(load);
     return () => { u1?.(); u2?.(); };
   }, [load]);
@@ -99,24 +109,25 @@ export default function Schedule() {
   const poolListLabel = new Intl.ListFormat("pt-BR", { style: "long", type: "conjunction" })
     .format(Array.from({ length: totalPools }, (_, i) => `Pool ${i + 1}`));
 
-  const join = async (lobby) => {
+  const updateSignup = async (lobby, mode) => {
     if (!username || busy) return;
-    setBusy(true);
+    setBusy(lobby.id);
+    setSignupError("");
     try {
-      await base44.functions.invoke("admin_api", { access_token: session?.access_token, action: "lobbySignup", lobby_id: lobby.id, mode: "join" });
+      const { data } = await base44.functions.invoke("admin_api", {
+        access_token: session?.access_token, action: "lobbySignup", lobby_id: lobby.id, mode,
+      });
+      setLobbies((previous) => previous.map((item) =>
+        item.id === lobby.id ? { ...item, players: data.players } : item
+      ));
+    } catch (error) {
+      setSignupError(error?.response?.data?.error || "Não foi possível atualizar o agendamento. Tente novamente.");
     } finally {
-      setBusy(false);
+      setBusy(null);
     }
   };
-  const leave = async (lobby) => {
-    if (!username || busy) return;
-    setBusy(true);
-    try {
-      await base44.functions.invoke("admin_api", { access_token: session?.access_token, action: "lobbySignup", lobby_id: lobby.id, mode: "leave" });
-    } finally {
-      setBusy(false);
-    }
-  };
+  const join = (lobby) => updateSignup(lobby, "join");
+  const leave = (lobby) => updateSignup(lobby, "leave");
 
   const joinState = (lobby) => {
     const inLobby = username && lobby.players?.includes(username);
@@ -124,9 +135,9 @@ export default function Schedule() {
     let reason = "";
     let ok = true;
     if (lobby.both_pools) {
-      if (coveredPools.size > 0) { ok = false; reason = "Você já agendou um pool"; }
+      if (coveredPools.size > 0) { ok = false; }
     } else {
-      if (coveredPools.has(lobby.pool_number)) { ok = false; reason = `Já agendou Pool ${lobby.pool_number}`; }
+      if (coveredPools.has(lobby.pool_number)) { ok = false; }
     }
     if (ok && lobby.capacity && (lobby.players?.length || 0) >= lobby.capacity) { ok = false; reason = "Lobby cheio"; }
     return { inLobby: false, ok, reason };
@@ -169,6 +180,7 @@ export default function Schedule() {
                 </div>
               )}
 
+              {signupError && <p role="alert" className="mb-4 text-sm text-destructive">{signupError}</p>}
               <div className="overflow-x-auto rounded-xl border border-border bg-background">
                 <table className="w-full border-collapse text-sm">
                   <thead className="bg-secondary/60 text-left text-[11px] uppercase tracking-wide text-muted-foreground">
@@ -191,7 +203,7 @@ export default function Schedule() {
                       const st = joinState(l);
                       const showPlayers = l.published || st.inLobby;
                       return (
-                        <tr key={l.id} className={"border-t border-border/60 " + (l.status === "played" ? "opacity-50" : "")}>
+                        <tr key={l.id} className={"border-t border-border/60 " + (l.status === "played" || (username && !st.inLobby && !st.ok) ? "bg-muted/30 text-muted-foreground opacity-50" : "")}>
                           <td className="px-3 py-2 font-mono font-semibold">{l.lobby_id}</td>
                           <td className="px-3 py-2">{dateLabel}</td>
                           <td className="px-3 py-2 font-mono">{t || "—"}</td>
@@ -206,18 +218,18 @@ export default function Schedule() {
                           <td className="px-3 py-2 text-right">
                             {username && (
                               st.inLobby ? (
-                                <button onClick={() => leave(l)} className="inline-flex items-center gap-1.5 rounded-md border border-border px-3 py-1.5 text-xs font-medium hover:bg-secondary">
-                                  <Check className="h-3.5 w-3.5 text-accent" /> Inscrito · <span className="text-destructive">Sair</span>
+                                <button disabled={!!busy} onClick={() => leave(l)} className="inline-flex items-center gap-1.5 rounded-md border border-border px-3 py-1.5 text-xs font-medium hover:bg-secondary disabled:cursor-wait disabled:opacity-60">
+                                                                   {busy === l.id ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Check className="h-3.5 w-3.5 text-accent" />} Inscrito · <span className="text-destructive">Sair</span>
                                 </button>
                               ) : st.ok ? (
-                                <button onClick={() => join(l)} className="inline-flex items-center gap-1.5 rounded-md bg-primary px-3 py-1.5 text-xs font-semibold text-primary-foreground hover:opacity-90">
-                                  <UserCheck className="h-3.5 w-3.5" /> Entrar
+                                <button disabled={!!busy} onClick={() => join(l)} className="inline-flex items-center gap-1.5 rounded-md bg-primary px-3 py-1.5 text-xs font-semibold text-primary-foreground hover:opacity-90 disabled:cursor-wait disabled:opacity-60">
+                                                                   {busy === l.id ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <UserCheck className="h-3.5 w-3.5" />} Entrar
                                 </button>
-                              ) : (
+                              ) : st.reason ? (
                                 <span className="inline-flex items-center gap-1.5 rounded-md border border-dashed border-border px-3 py-1.5 text-xs text-muted-foreground">
                                   <X className="h-3.5 w-3.5" /> {st.reason}
                                 </span>
-                              )
+                              ) : null
                             )}
                           </td>
                         </tr>
