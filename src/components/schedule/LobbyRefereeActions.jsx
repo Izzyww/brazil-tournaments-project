@@ -23,9 +23,9 @@ export default function LobbyRefereeActions({ lobby, session, onUpdated }) {
   };
   if (!canRef) return null;
   return (
-    <div className="flex flex-col items-end gap-1">
+    <div className="flex shrink-0 flex-col items-start gap-1">
       {(mine || !(lobby.referee || lobby.referee_osu_user_id)) && (
-        <button type="button" disabled={busy} onClick={update} className="inline-flex h-8 w-36 items-center justify-center gap-2 whitespace-nowrap rounded-md border border-border bg-background px-3 text-xs font-semibold text-foreground hover:bg-secondary disabled:cursor-wait disabled:opacity-60">
+        <button type="button" disabled={busy} onClick={update} className="inline-flex h-8 w-fit items-center justify-center gap-2 whitespace-nowrap rounded-md border border-border bg-background px-2 text-xs font-semibold text-foreground hover:bg-secondary disabled:cursor-wait disabled:opacity-60">
           {busy && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
           <span className={mine ? "text-destructive" : ""}>{mine ? "Sair de juiz" : "Reffar Lobby"}</span>
         </button>

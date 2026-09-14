@@ -155,7 +155,7 @@ export default function Schedule() {
     return (
       <div className="min-h-screen flex flex-col">
         <Navbar />
-        <main className={`mx-auto w-full flex-1 px-4 py-8 sm:px-6 ${showRefActions ? "max-w-7xl" : "max-w-6xl"}`}>
+        <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-8 sm:px-6">
           <Link to="/schedule" className="mb-4 inline-flex items-center gap-1.5 text-sm text-muted-foreground transition-colors hover:text-foreground">
             <ArrowLeft className="h-4 w-4" /> Todas as semanas
           </Link>
@@ -186,27 +186,25 @@ export default function Schedule() {
               )}
 
               {signupError && <p role="alert" className="mb-4 text-sm text-destructive">{signupError}</p>}
-              <div className="overflow-x-auto">
-                <table className={`w-full table-fixed border-collapse text-sm ${showRefActions ? "min-w-[1180px]" : "min-w-[1000px]"}`}>
+              <div className="overflow-x-auto rounded-xl border border-border bg-background">
+                <table className="w-full min-w-[1000px] table-fixed border-collapse text-sm">
                   <colgroup>
-                    <col className={showRefActions ? "w-[6%]" : "w-[8%]"} /><col className={showRefActions ? "w-[23%]" : "w-[26%]"} /><col className={showRefActions ? "w-[12%]" : "w-[14%]"} />
-                    <col className={showRefActions ? "w-[20%]" : "w-[24%]"} /><col className={showRefActions ? "w-[9%]" : "w-[10%]"} /><col className={showRefActions ? "w-[16%]" : "w-[18%]"} />
-                    {showRefActions && <col className="w-[14%]" />}
+                    <col className="w-[8%]" /><col className="w-[26%]" /><col className="w-[14%]" />
+                    <col className="w-[24%]" /><col className="w-[10%]" /><col className="w-[18%]" />
                   </colgroup>
-                  <thead className="text-center text-[11px] uppercase tracking-wide text-muted-foreground">
-                    <tr className="[&>th:nth-child(-n+6)]:border-y [&>th:nth-child(-n+6)]:border-border [&>th:nth-child(-n+6)]:bg-secondary/60 [&>th:first-child]:border-l [&>th:nth-child(6)]:border-r">
+                  <thead className="bg-secondary/60 text-center text-[11px] uppercase tracking-wide text-muted-foreground">
+                    <tr>
                       <th className="px-4 py-3">ID</th>
                       <th className="px-4 py-3">Data</th>
                       <th className="px-4 py-3">Hora (UTC-3)</th>
                       <th className="px-4 py-3">Juiz</th>
                       <th className="px-4 py-3">Players</th>
                       <th className="px-4 py-3"></th>
-                      {showRefActions && <th aria-label="Ações do juiz" />}
                     </tr>
                   </thead>
                   <tbody>
                     {weekLobbies.length === 0 && (
-                      <tr><td colSpan={6} className="border-x border-b border-border px-3 py-10 text-center text-muted-foreground">Nenhum lobby nesta semana ainda.</td>{showRefActions && <td />}</tr>
+                      <tr><td colSpan={6} className="px-3 py-10 text-center text-muted-foreground">Nenhum lobby nesta semana ainda.</td></tr>
                     )}
                     {weekLobbies.map((l) => {
                       const { wd, d, t } = isoDateBr(l.scheduled_date);
@@ -214,12 +212,15 @@ export default function Schedule() {
                       const st = joinState(l);
 
                       return (
-                        <tr key={l.id} className={"h-12 [&>td:nth-child(-n+6)]:border-b [&>td:nth-child(-n+6)]:border-border [&>td:first-child]:border-l [&>td:nth-child(6)]:border-r " + (l.status === "played" ? "[&>td:nth-child(-n+6)]:bg-muted/30 [&>td:nth-child(-n+6)]:text-muted-foreground [&>td:nth-child(-n+6)]:opacity-50" : username && !st.inLobby && !st.ok ? "[&>td:nth-child(-n+6)]:bg-muted/30 [&>td:nth-child(-n+6)]:text-muted-foreground" : "[&>td:nth-child(-n+6)]:bg-background")}>
+                        <tr key={l.id} className={"h-12 border-t border-border/60 " + (l.status === "played" ? "bg-muted/30 text-muted-foreground opacity-50" : username && !st.inLobby && !st.ok ? "bg-muted/30 text-muted-foreground" : "")}>
                           <td className="px-4 py-3 font-mono font-semibold">{l.lobby_id}</td>
                           <td className="px-4 py-3">{dateLabel}</td>
                           <td className="px-4 py-3 font-mono">{t || "—"}</td>
                           <td className="px-4 py-3">
-                            <LobbyRefereeCell lobby={l} />
+                            <div className="flex min-h-10 items-center gap-2">
+                              {(l.referee || !showRefActions) && <div className="min-w-0 flex-1"><LobbyRefereeCell lobby={l} /></div>}
+                              {showRefActions && <LobbyRefereeActions lobby={l} session={session} onUpdated={(row) => setLobbies((previous) => previous.map((item) => item.id === row.id ? { ...item, ...row } : item))} />}
+                            </div>
                           </td>
                           <td className="px-4 py-3 text-xs">
                             <button type="button" onClick={() => setPlayersLobbyId(l.id)} aria-label={`Ver ${l.players?.length || 0} jogadores do lobby ${l.lobby_id}`} className="inline-flex items-center gap-1.5 rounded-md px-2 py-1 font-mono hover:bg-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
@@ -245,9 +246,6 @@ export default function Schedule() {
                             )}
                             </div>
                           </td>
-                          {showRefActions && <td className="py-3 pl-4 align-middle">
-                            <LobbyRefereeActions lobby={l} session={session} onUpdated={(row) => setLobbies((previous) => previous.map((item) => item.id === row.id ? { ...item, ...row } : item))} />
-                          </td>}
                         </tr>
                       );
                     })}
