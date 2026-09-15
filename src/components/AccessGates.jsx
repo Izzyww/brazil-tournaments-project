@@ -12,7 +12,7 @@ function flagEmoji(code) {
 
 // Shown when nobody is logged in: the whole site is gated behind osu! login.
 export function LoginGate() {
-  const { beginOsu, loginError, clearLoginError, cookieBlocked } = useOsuAuth();
+  const { beginOsu, loginError, clearLoginError } = useOsuAuth();
   const [busy, setBusy] = useState(false);
 
   const login = async () => {
@@ -51,17 +51,6 @@ export function LoginGate() {
         <div className="flex max-w-md items-center gap-2 rounded-md border border-destructive/40 bg-destructive/10 px-4 py-3 text-left text-sm text-destructive">
           <AlertCircle className="h-4 w-4 shrink-0" />
           {loginError}
-        </div>
-      )}
-      {cookieBlocked && (
-        <div className="flex max-w-md items-start gap-2 rounded-md border border-destructive/40 bg-destructive/10 px-4 py-3 text-left text-sm text-destructive">
-          <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
-          <span>
-            Seu navegador está bloqueando cookies para este site, então o login não permanece salvo. No Chrome, toque no
-            menu <span className="font-semibold">⋮</span> → <span className="font-semibold">ⓘ Informações</span> →{" "}
-            <span className="font-semibold">Configurações do site</span> → <span className="font-semibold">Cookies</span>{" "}
-            → <span className="font-semibold">Permitir</span> e recarregue a página.
-          </span>
         </div>
       )}
       <p className="text-xs text-muted-foreground">Lemos apenas seu perfil público. Sem senha.</p>

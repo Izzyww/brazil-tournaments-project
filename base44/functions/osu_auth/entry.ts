@@ -1,28 +1,38 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.40';
 import { secrets } from 'base44:runtime';
-import { sessionCookie, clearSessionCookie, sessionToken, osuMe, resolveRoles } from "../../shared/staff.ts";
-import { RETURN_COOKIE, osuLoginStartUrl, startOsuLogin } from "../../shared/osuOAuthStart.ts";
-import { assertOAuthFormRequest } from "../../shared/osuOAuthPage.ts";
-import { assertBrowserRequest, safeReturnPath } from "../../shared/osuBrowserRequest.ts";
-import { osuSessionView } from "../../shared/osuSessionView.ts";
+import { readCookie, sessionCookie, clearSessionCookie, sessionToken, osuMe } from "../../shared/staff.ts";
 import { cacheIdentity, forgetIdentity, readIdentity } from "../../shared/osuIdentityCache.ts";
 import { saveRefreshCredential, renewOsuCredential } from "../../shared/osuTokenRefresh.ts";
 // Bundle shared osu! transport revision 2026-09-12.5: strict rolling 30/minute, global cooldown.
 import { queuedOsuFetch } from "../../shared/osuTransport.ts";
 
-// Origin policy revision 2026-09-15: include the confirmed custom domain.
-// OAuth credentials remain in a server-sealed HttpOnly cookie, never in JSON or URLs.
-const clearReturn = `${RETURN_COOKIE}=; Max-Age=0; Path=/; HttpOnly; SameSite=Lax; Secure`;
+// Server-side osu! OAuth login, browser-redirect style:
+//   1. The SPA calls (POST) action=authorize to get the osu! authorize URL.
+//      Before redirecting, it stores the return location + redirect_uri in a
+//      10-minute cookie (osu_return_to).
+//   2. osu! redirects the browser here (GET /functions/osu_auth?code=...).
+//      We exchange the code exactly once (bounded 429 backoff — the code is
+//      single-use, so no client retry loop can re-hammer the token endpoint),
+//      load the profile, and 302 the user back to where they started with
+//      the profile payload in the URL fragment (never sent to a server/log).
+//      The osu! access token itself is NOT in the fragment: it goes into an
+//      HttpOnly cookie (shared/staff.ts SESSION_COOKIE) that page scripts
+//      can't read and that rides along on every same-origin /functions call.
+//   3. The SPA consumes the fragment on load and stores the (non-secret)
+//      profile/roles locally.
+
+const RETURN_COOKIE = "osu_return_to";
+
+// Admin privilege is granted strictly by the authenticated osu! user id
+// (the immutable id returned by osu's own /me endpoint — the verified OAuth
+// identity), never by nickname or any client-supplied value. This is the
+// single source of truth shared by both callback paths.
+const ADMIN_OSU_IDS = ["15225729"];
 
 function redirectTo(target, setCookies) {
-  const headers = new Headers({ Location: target, "Cache-Control": "no-store", "Referrer-Policy": "no-referrer" });
+  const headers = new Headers({ Location: target });
   for (const c of setCookies) headers.append("Set-Cookie", c);
   return new Response(null, { status: 302, headers });
-}
-
-// Cookie NAMES only — never values — for transport diagnostics.
-function cookieNames(raw) {
-  return String(raw || "").split(";").map(p => p.slice(0, p.indexOf("=")).trim()).filter(Boolean).join(",").slice(0, 300);
 }
 
 // Friendly PT-BR reason for a failed osu! token exchange.
@@ -120,23 +130,45 @@ async function buildLoginPayload(req, code, redirectUri, createSignup) {
   const p = await meRes.json();
   const stats = p.statistics || {};
 
-  const client = createClientFromRequest(req);
-  const svc = client.asServiceRole;
-  const roles = await resolveRoles(p, svc);
+  // Roles/signup are best-effort: the browser callback GET may arrive without
+  // app auth, and the client-side lookupRoles refresh fixes stale roles after
+  // login anyway — a login must never fail because of these.
+  let roles = [];
   let signup = null;
-  if (createSignup) {
-    const [settings] = await svc.entities.SiteSettings.list("-created_date", 1);
-    if (settings?.tryouts_closed || settings?.maintenance) throw Object.assign(new Error("As inscrições estão fechadas."), { handled: true });
-    if ((p.country_code || p.country?.code) !== "BR" && !roles.length) throw Object.assign(new Error("As inscrições são exclusivas para jogadores do Brasil."), { handled: true });
-    const record = { osu_user_id: String(p.id), username: p.username, avatar_url: p.avatar_url,
-      global_rank: stats.global_rank ?? null, country_rank: stats.country_rank ?? null,
-      pp: stats.pp ?? null, accuracy: stats.hit_accuracy ?? null, play_count: stats.play_count ?? null,
-      country_code: p.country_code || p.country?.code || null };
-    const [existing] = await svc.entities.TryoutSignup.filter({ osu_user_id: record.osu_user_id });
-    signup = existing ? await svc.entities.TryoutSignup.update(existing.id, record) : await svc.entities.TryoutSignup.create(record);
+  let client = null;
+  try {
+    client = createClientFromRequest(req);
+  } catch (_) {}
+  if (client) {
+    await cacheIdentity(client.asServiceRole, token.access_token, p, expiresAt);
+    await saveRefreshCredential(client.asServiceRole, token.access_token, token.refresh_token);
+    try {
+      const staffRows = await client.asServiceRole.entities.AdminUser.filter({ osu_user_id: String(p.id) });
+      if (staffRows && staffRows.length > 0 && Array.isArray(staffRows[0].roles)) roles = staffRows[0].roles;
+    } catch (_) {}
+    if (createSignup) {
+      const record = {
+        osu_user_id: String(p.id),
+        username: p.username,
+        avatar_url: p.avatar_url,
+        global_rank: stats.global_rank ?? null,
+        country_rank: stats.country_rank ?? null,
+        pp: stats.pp ?? null,
+        accuracy: stats.hit_accuracy ?? null,
+        play_count: stats.play_count ?? null,
+        country_code: p.country && p.country.code ? p.country.code : null,
+      };
+      try {
+        const existing = await client.asServiceRole.entities.TryoutSignup.filter({ osu_user_id: record.osu_user_id });
+        if (existing && existing.length > 0) {
+          signup = await client.asServiceRole.entities.TryoutSignup.update(existing[0].id, record);
+        } else {
+          signup = await client.asServiceRole.entities.TryoutSignup.create(record);
+        }
+      } catch (_) {}
+    }
   }
-  await cacheIdentity(svc, token.access_token, p, expiresAt);
-  await saveRefreshCredential(svc, token.access_token, token.refresh_token);
+  if (ADMIN_OSU_IDS.includes(String(p.id)) && !roles.includes("admin")) roles = [...roles, "admin"];
   const isAdmin = roles.includes("admin");
   const isStaff = roles.length > 0;
 
@@ -180,68 +212,34 @@ export default async function (req) {
     const url = new URL(req.url);
     const method = (req.method || "GET").toUpperCase();
 
-    // OAuth navigation revision 2026-09-15.4: a pending login is a single-use
-    // server-side state record. The browser only carries the echoed state
-    // parameter, so no cookie transport can break the flow.
-    let form = null;
+    // ---- Browser navigation: the osu! OAuth callback redirect ----
     if (method === "GET") {
-      if (url.searchParams.get("action") === "start") return await startOsuLogin(req, url);
-      form = new URLSearchParams(url.search);
-      if (!form.has("action")) form.set("action", "callback");
-    } else if (req.headers.get("Content-Type")?.toLowerCase().startsWith("application/x-www-form-urlencoded")) {
-      // Support already-open confirmation pages without relaxing POST checks.
-      assertOAuthFormRequest(req);
-      const text = await req.text();
-      if (text.length > 32768) return Response.json({ error: "Retorno OAuth inválido." }, { status: 400 });
-      form = new URLSearchParams(text);
-    }
+      const code = url.searchParams.get("code");
+      const denied = url.searchParams.get("error");
 
-    if (form) {
-      const action = form.get("action");
-      if (!["continue", "callback"].includes(action)) return Response.json({ error: "Etapa de login inválida." }, { status: 400 });
-      if ((form.get("code") || "").length > 16384 || (form.get("state") || "").length > 128 || (form.get("error") || "").length > 256) {
-        return Response.json({ error: "Retorno OAuth inválido." }, { status: 400 });
-      }
-      // The pending login lives server-side: a single-use nonce with a
-      // 10-minute expiry. No browser cookie is read during the flow.
-      const svc = createClientFromRequest(req).asServiceRole;
-      const stateParam = form.get("state") || "";
       let saved = null;
-      if (stateParam) {
+      const rawReturn = readCookie(req, RETURN_COOKIE);
+      if (rawReturn) {
         try {
-          const rows = await svc.entities.OsuAuthState.filter({ nonce: stateParam });
-          saved = rows && rows[0] ? rows[0] : null;
-        } catch { /* fall through to the state check below */ }
+          saved = JSON.parse(decodeURIComponent(rawReturn));
+        } catch (_) {}
       }
-      const reason = !saved || saved.used ? "state_mismatch" :
-        !Number.isFinite(saved.expires_at) || saved.expires_at <= Date.now() ? "expired" : null;
-      if (reason) {
-        console.warn("osu_oauth_state_failed", { stage: action, reason });
-        try { await svc.entities.OsuAuthEvent.create({ stage: action, result: reason, origin: url.origin, ua: (req.headers.get("User-Agent") || "").slice(0, 160), has_cookie: !!(req.headers.get("Cookie") || ""), cookie_len: (req.headers.get("Cookie") || "").length, cookie_names: cookieNames(req.headers.get("Cookie")) }); } catch { /* diagnostics must never break login */ }
-        const messages = {
-          expired: "A confirmação de login expirou. Entre novamente.",
-          state_mismatch: "Esta tentativa não corresponde a um login iniciado agora. Feche outras tentativas de login e entre novamente.",
-        };
-        return redirectTo("/#osu_error=" + encodeURIComponent(messages[reason]), [clearReturn]);
-      }
-      const base = safeReturnPath(saved.location);
-      const redirectUri = saved.redirect_uri;
-      if (action === "continue") {
-        return redirectTo("https://osu.ppy.sh/oauth/authorize?" + new URLSearchParams({
-          client_id: clientId, redirect_uri: redirectUri, response_type: "code", scope: "identify", state: saved.nonce,
-        }), []);
-      }
-      // Consume the nonce before the token exchange so the login is single-use.
-      await svc.entities.OsuAuthState.update(saved.id, { used: true });
-      const code = form.get("code");
-      const denied = form.get("error");
+      // Same-origin paths only — never redirect off-site.
+      const location =
+        typeof saved?.location === "string" && saved.location.startsWith("/") && !saved.location.startsWith("//")
+          ? saved.location
+          : "/";
+      const redirectUri =
+        typeof saved?.redirect_uri === "string" ? saved.redirect_uri : url.origin + "/functions/osu_auth";
+      const clearReturn = RETURN_COOKIE + "=; Max-Age=0; Path=/; SameSite=Lax; Secure";
+      const base = location.split("#")[0];
 
       if (!code) {
         const reason = denied ? "Você cancelou a autorização no osu!." : "Nenhum código de autorização recebido do osu!.";
         return redirectTo(base + "#osu_error=" + encodeURIComponent(reason), [clearReturn]);
       }
 
-      const state = saved.mode;
+      const state = url.searchParams.get("state") || "login";
       let payload;
       try {
         payload = await buildLoginPayload(req, code, redirectUri, state === "signup");
@@ -250,58 +248,64 @@ export default async function (req) {
         const reason = e && e.handled ? e.message : "Falha ao sincronizar seu perfil do osu!.";
         return redirectTo(base + "#osu_error=" + encodeURIComponent(reason), [clearReturn]);
       }
-      try { await svc.entities.OsuAuthEvent.create({ stage: "callback", result: "issued", origin: url.origin, ua: (req.headers.get("User-Agent") || "").slice(0, 160), has_cookie: !!(req.headers.get("Cookie") || ""), cookie_len: (req.headers.get("Cookie") || "").length, cookie_names: cookieNames(req.headers.get("Cookie")) }); } catch { /* diagnostics must never break login */ }
+      // Token goes into the HttpOnly cookie (preferred by the backend) and
+      // stays in the fragment as a fallback for when the app is served from a
+      // different host than this callback, where the cookie can't ride along.
       return redirectTo(
-        base + "#osu_complete=" + encodeURIComponent(state),
-        [clearReturn, await sessionCookie(payload.access_token, (Date.parse(payload.expires_at) - Date.now()) / 1000)]
+        base + "#osu_login=" + encodeURIComponent(JSON.stringify(payload)),
+        [clearReturn, sessionCookie(payload.access_token, (Date.parse(payload.expires_at) - Date.now()) / 1000)]
       );
     }
 
     const body = await req.json().catch(() => ({}));
 
-    assertBrowserRequest(req);
-    const svc = createClientFromRequest(req).asServiceRole;
-    const headers = { "Cache-Control": "no-store" };
+    // Clear the session cookie (the SPA wipes its local profile copy itself).
     if (body.action === "logout") {
-      await forgetIdentity(svc, await sessionToken(req));
-      return Response.json({ ok: true }, { headers: { ...headers, "Set-Cookie": clearSessionCookie() } });
+      await forgetIdentity(createClientFromRequest(req).asServiceRole, sessionToken(req, body));
+      return Response.json({ ok: true }, { headers: { "Set-Cookie": clearSessionCookie() } });
     }
+
+    // Renewal requires possession of the current OAuth bearer; the refresh
+    // credential stays encrypted on the server. Existing sessions without it
+    // continue through the ordinary identity check until their next login.
+    if (body.action === "renew") {
+      const tok = body.access_token ? String(body.access_token) : sessionToken(req, body);
+      const result = await renewOsuCredential(createClientFromRequest(req).asServiceRole, tok);
+      if (result) {
+        const headers = { "Cache-Control": "no-store" };
+        if (result.access_token) headers["Set-Cookie"] = sessionCookie(result.access_token, (Date.parse(result.expires_at) - Date.now()) / 1000);
+        return Response.json({ ok: true, ...result }, { headers });
+      }
+    }
+    // Does this request carry a session cookie? Never returns the token.
     if (body.action === "whoami" || body.action === "renew") {
-      // Cookie transport diagnostics: log only when the browser sends ANY
-      // cookie, so anonymous visitors on the login screen do not flood the log.
-      const cookieHeader = req.headers.get("Cookie") || "";
-      if (cookieHeader) {
-        try { await svc.entities.OsuAuthEvent.create({ stage: body.action, result: "attempt", origin: req.headers.get("Origin") || "", ua: (req.headers.get("User-Agent") || "").slice(0, 160), has_cookie: true, cookie_len: cookieHeader.length, cookie_names: cookieNames(cookieHeader) }); } catch { /* diagnostics must never break login */ }
-      }
-      let tok = await sessionToken(req);
-      if (tok && body.action === "renew") {
-        const result = await renewOsuCredential(svc, tok);
-        if (result?.authenticated === false) tok = null;
-        if (result?.access_token) {
-          tok = result.access_token;
-          headers["Set-Cookie"] = await sessionCookie(tok, (Date.parse(result.expires_at) - Date.now()) / 1000);
-        }
-      }
-      const p = tok ? await osuMe(tok, svc) : null;
-      if (!p) {
-        headers["Set-Cookie"] = clearSessionCookie();
-        return Response.json({ authenticated: false, session: null }, { headers });
-      }
-      const session = await osuSessionView(svc, p, await readIdentity(svc, tok));
-      return Response.json({ authenticated: true, session }, { headers });
+      const tok = body.action === "renew" && body.access_token ? String(body.access_token) : sessionToken(req, body);
+      if (!tok) return Response.json({ ok: true, authenticated: false, has_cookie: false });
+      const svc = createClientFromRequest(req).asServiceRole;
+      const p = await osuMe(tok, svc);
+      const cached = p ? await readIdentity(svc, tok) : null;
+      return Response.json({ ok: true, has_cookie: !!readCookie(req, "osu_token"), authenticated: !!p, osu_user_id: p ? String(p.id) : null, expires_at: cached?.token_expires_at || null, refresh_available: !!cached?.refresh_encrypted });
     }
+
     if (body.action === "authorize") {
-      const origin = req.headers.get("Origin") || url.origin;
-      const redirectUri = origin + "/functions/osu_auth";
-      if (body.redirect_uri && body.redirect_uri !== redirectUri) return Response.json({ error: "Retorno OAuth não permitido." }, { status: 400, headers });
-      // The SDK prepares navigation; the first-party confirmation checks the
-      // browser-bound cookie before sending the browser to osu!.
-      return Response.json({ authUrl: osuLoginStartUrl(origin, body.state, body.return_to) }, { headers });
+      const redirectUri = body.redirect_uri;
+      if (!redirectUri) {
+        return Response.json({ error: "redirect_uri is required" }, { status: 400 });
+      }
+      const state = body.state || "signup";
+      const authUrl =
+        "https://osu.ppy.sh/oauth/authorize?client_id=" +
+        encodeURIComponent(clientId) +
+        "&redirect_uri=" +
+        encodeURIComponent(redirectUri) +
+        "&response_type=code&scope=identify&state=" +
+        encodeURIComponent(state);
+      return Response.json({ authUrl });
     }
 
     if (body.action === "setPlaystyle") {
       const { osu_user_id, playstyle } = body;
-      const access_token = await sessionToken(req);
+      const access_token = sessionToken(req, body);
       if (!osu_user_id || !access_token)
         return Response.json({ error: "osu_user_id and session are required" }, { status: 400 });
       if (!["mouse", "tablet"].includes(playstyle))
@@ -329,6 +333,6 @@ export default async function (req) {
       { status: 400 }
     );
   } catch (error) {
-    return Response.json({ error: error.message, retry_after: error.retryAfter || null }, { status: [400, 401, 403, 503].includes(error.status) ? error.status : 500, headers: { "Cache-Control": "no-store", ...(error.retryAfter ? { "Retry-After": String(error.retryAfter) } : {}) } });
+    return Response.json({ error: error.message, retry_after: error.retryAfter || null }, { status: error.status === 503 ? 503 : 500, headers: { "Cache-Control": "no-store", ...(error.retryAfter ? { "Retry-After": String(error.retryAfter) } : {}) } });
   }
 }

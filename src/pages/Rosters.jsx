@@ -36,7 +36,7 @@ export default function Rosters() {
 
   const isAdmin = !!session?.isAdmin;
   const api = (action, payload = {}) =>
-    base44.functions.invoke("admin_api", { action, ...payload });
+    base44.functions.invoke("admin_api", { access_token: session?.access_token, action, ...payload });
 
   const removePlayer = async (id) => {
     try {

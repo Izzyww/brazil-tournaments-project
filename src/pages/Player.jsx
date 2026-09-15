@@ -57,7 +57,7 @@ export default function Player() {
   }, [user?.id]);
 
   const changePlaystyle = async (next) => {
-    if (savingStyle || !session?.osu_user_id) return;
+    if (savingStyle || !session?.access_token) return;
     setPlaystyle(next);
     setSavingStyle(true);
     try {
@@ -65,6 +65,7 @@ export default function Player() {
         action: "setPlaystyle",
         osu_user_id: String(playerRef),
         playstyle: next,
+        access_token: session.access_token,
       });
       setHasProfile(true);
     } catch (e) {

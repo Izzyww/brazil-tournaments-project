@@ -12,7 +12,7 @@ export default function CommentaryComposer({ editionId, session, onSaved }) {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
 
-  if (!session?.osu_user_id) return null;
+  if (!session?.access_token) return null;
 
   const submit = async () => {
     if (!text.trim()) return;
@@ -21,6 +21,7 @@ export default function CommentaryComposer({ editionId, session, onSaved }) {
     try {
       await base44.functions.invoke("admin_api", {
         action: "playerCommentary",
+        access_token: session.access_token,
         edition: String(editionId),
         text,
       });

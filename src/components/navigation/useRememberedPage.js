@@ -15,12 +15,13 @@ export default function useRememberedPage() {
     // Only a fresh visit to the bare home URL resumes the previous page.
     // Explicit links, reloads of other routes and in-app Home clicks win.
     if (initial && path === "/") {
-      const previous = safePage(readMemory(KEY));
+      const previous = safePage(readMemory("sessionStorage", KEY) || readMemory("localStorage", KEY));
       if (previous && previous !== "/") {
         navigate(previous, { replace: true });
         return;
       }
     }
-    writeMemory(KEY, path);
+    writeMemory("sessionStorage", KEY, path);
+    writeMemory("localStorage", KEY, path);
   }, [location.pathname, location.search, location.hash, navigate]);
 }

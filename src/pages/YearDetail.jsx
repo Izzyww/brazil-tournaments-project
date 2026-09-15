@@ -35,6 +35,7 @@ export default function YearDetail() {
 
   const api = (action, payload = {}) =>
     base44.functions.invoke("admin_api", {
+      access_token: session?.access_token,
       action,
       ...payload,
     });
@@ -110,7 +111,7 @@ export default function YearDetail() {
   // alias identity (survives renames we've mapped) or by cached osu avatar URL.
   const myKey = session ? identityKey({ username: session.username }) : null;
   const canComment =
-    !!session?.osu_user_id &&
+    !!session?.access_token &&
     players.some(
       (p) =>
         identityKey(p) === myKey ||

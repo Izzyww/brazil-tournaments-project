@@ -8,27 +8,28 @@ import StaffAccessDenied from "@/components/admin/StaffAccessDenied";
 export default function StaffRoute({ requiredRole }) {
   const { session } = useOsuAuth();
   const { pathname } = useLocation();
+  const token = session?.access_token;
   const identity = session?.osu_user_id;
   const [attempt, setAttempt] = useState(0);
   const [result, setResult] = useState(null);
   useEffect(() => {
     let cancelled = false;
-    base44.functions.invoke("admin_api", { action: "staffPing" })
+    base44.functions.invoke("admin_api", { action: "staffPing", access_token: token })
       .then(({ data }) => {
         if (cancelled) return;
         const roles = data?.ok === true && Array.isArray(data.roles)
           ? data.roles.filter(role => ["admin", "news", "pooler", "ref"].includes(role)) : [];
-        setResult({ identity, pathname, attempt, roles });
+        setResult({ token, identity, pathname, attempt, roles });
       })
       .catch(error => {
         if (cancelled) return;
         const status = error?.response?.status || error?.status;
-        setResult({ identity, pathname, attempt, roles: [], unavailable: status !== 401 && status !== 403 });
+        setResult({ token, identity, pathname, attempt, roles: [], unavailable: status !== 401 && status !== 403 });
       });
     return () => { cancelled = true; };
-  }, [identity, pathname, attempt]);
+  }, [token, identity, pathname, attempt]);
   const loading = <div className="flex min-h-screen items-center justify-center"><Loader2 aria-label="Verificando acesso" className="h-6 w-6 animate-spin text-primary" /></div>;
-  if (!result || result.identity !== identity || result.pathname !== pathname || result.attempt !== attempt) return loading;
+  if (!result || result.token !== token || result.identity !== identity || result.pathname !== pathname || result.attempt !== attempt) return loading;
   if (!result.roles.length || (requiredRole && !result.roles.includes(requiredRole))) {
     return <StaffAccessDenied unavailable={result.unavailable} onRetry={() => setAttempt(value => value + 1)} />;
   }

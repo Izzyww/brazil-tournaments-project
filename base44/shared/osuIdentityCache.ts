@@ -18,9 +18,7 @@ export async function cacheIdentity(svc, token, profile, expiresAt, existing) {
   const until = Number.isFinite(expiry) ? Math.min(expiry, Date.now() + 86400000) : Date.now() + 600000;
   const data = {
     token_hash: await identityHash(token),
-    profile: { id: profile.id, username: profile.username, avatar_url: profile.avatar_url, country_code: profile.country_code || profile.country?.code,
-      statistics: profile.statistics || {}, playstyle: Array.isArray(profile.playstyle) ? profile.playstyle : [] },
-
+    profile: { id: profile.id, username: profile.username, avatar_url: profile.avatar_url, country_code: profile.country_code },
     verified_until: new Date(until).toISOString(),
     ...(Number.isFinite(expiry) ? { token_expires_at: new Date(expiry).toISOString() } : {}),
   };

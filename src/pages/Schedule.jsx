@@ -119,7 +119,7 @@ export default function Schedule() {
     setSignupError("");
     try {
       const { data } = await base44.functions.invoke("admin_api", {
-        action: "lobbySignup", lobby_id: lobby.id, mode,
+        access_token: session?.access_token, action: "lobbySignup", lobby_id: lobby.id, mode,
       });
       setLobbies((previous) => previous.map((item) =>
         item.id === lobby.id ? { ...item, players: data.players } : item

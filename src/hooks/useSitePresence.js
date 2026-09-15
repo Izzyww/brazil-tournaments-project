@@ -16,7 +16,7 @@ export default function useSitePresence() {
       if (pending || document.hidden) return;
       pending = true;
       try {
-        await base44.functions.invoke("site_presence", {});
+        await base44.functions.invoke("site_presence", { access_token: session.access_token });
       } catch {
         // Presence is best-effort and never changes login state.
       } finally { pending = false; }
@@ -31,5 +31,5 @@ export default function useSitePresence() {
       clearInterval(t);
       document.removeEventListener("visibilitychange", onVis);
     };
-  }, [uid]);
+  }, [uid, session?.access_token]);
 }

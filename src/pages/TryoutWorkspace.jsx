@@ -16,6 +16,7 @@ export default function TryoutWorkspace() {
 
   const api = (action, payload = {}) =>
     base44.functions.invoke("admin_api", {
+      access_token: session?.access_token,
       action,
       ...payload,
     });

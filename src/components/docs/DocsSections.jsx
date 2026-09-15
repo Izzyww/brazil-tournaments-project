@@ -84,7 +84,7 @@ export const DOCS_SECTIONS = [
       <>
         <P>Login é 100% via osu! OAuth (não há auth por email/senha própria). O fluxo:</P>
         <UL>
-          <LI><C>src/lib/osuAuth.jsx</C> — contexto <C>OsuAuthProvider</C>: consulta a identidade no servidor; credenciais ficam em cookie HttpOnly protegido e permissões são revalidadas no backend, expõe <C>beginOsu()</C>, <C>logout()</C>.</LI>
+          <LI><C>src/lib/osuAuth.jsx</C> — contexto <C>OsuAuthProvider</C>: guarda a sessão em <C>localStorage</C> (chave <C>browc-osu-session</C>), expõe <C>beginOsu()</C>, <C>logout()</C>.</LI>
           <LI><C>beginOsu()</C> chama a função <C>osu_auth</C> (action <C>authorize</C>) → recebe a URL de autorização do osu! → redireciona.</LI>
           <LI>O osu! volta para <C>/signup?code=...</C>. A página <C>Signup.jsx</C> chama <C>osu_auth</C> (action <C>callback</C>) que troca o code por um token, chama <C>/me</C>, monta a sessão e (se <C>createSignup</C>) cria/atualiza um <C>TryoutSignup</C>.</LI>
           <LI>A sessão contém <C>access_token</C>, <C>osu_user_id</C>, <C>username</C>, <C>avatar_url</C>, <C>country_code</C>, <C>isAdmin</C>, <C>roles</C>, <C>isStaff</C>.</LI>

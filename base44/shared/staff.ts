@@ -1,12 +1,25 @@
-// Identity and authorization are verified here, never from browser profile fields.
+// Shared osu! session + staff verification — used by every backend function
+// that acts on behalf of a logged-in osu! user (admin_api, osu_api,
+// discord_sync, dan_score_submit, site_presence, osu_auth).
+//
+// The osu! access token lives in an HttpOnly cookie (SESSION_COOKIE) set by the
+// osu_auth login callback, so page scripts can never read it. Requests from the
+// app to /functions/* are same-origin and carry it automatically. For sessions
+// created before the cookie existed the token may still arrive in the body
+// (`access_token`) — that legacy path is accepted until they log in again.
+//
+// Staff access is role-based: the caller's osu! user id (verified via the live
+// /me endpoint) is looked up in the AdminUser table, which stores roles
+// (admin / news / pooler / ref). The hardcoded super-admin (15225729 / Exxotl)
+// always has the "admin" role on top of any DB roles. A tampered client-side
+// session flag cannot grant access — only the real osu! identity passes.
+
 import { cacheIdentity, readIdentity } from "./osuIdentityCache.ts";
 import { queuedOsuFetch } from "./osuTransport.ts";
-import { sealCredential, openCredential } from "./osuCredentialVault.ts";
-import { assertBrowserRequest } from "./osuBrowserRequest.ts";
 
 export const ADMIN_OSU_IDS = ["15225729"];
 export const VALID_ROLES = ["admin", "news", "pooler", "ref"];
-export const SESSION_COOKIE = "__Host-osu_session";
+export const SESSION_COOKIE = "osu_token";
 // osu! user tokens last 24h; the cookie dies with the token.
 export const SESSION_MAX_AGE = 86400;
 
@@ -20,26 +33,24 @@ export function readCookie(req, name) {
   return null;
 }
 
-// Authenticated encryption prevents importing a client-supplied OAuth bearer.
-// A new cookie name invalidates the former browser-exposed credential path.
-export async function sessionCookie(token, maxAge = SESSION_MAX_AGE) {
-  const age = Math.max(0, Math.floor(maxAge));
-  const sealed = await sealCredential({ purpose: "osu-browser-session:v2", token, expires: Date.now() + age * 1000 });
-  return `${SESSION_COOKIE}=${encodeURIComponent(sealed)}; Max-Age=${age}; Path=/; HttpOnly; Secure; SameSite=Lax`;
+// Set-Cookie value for the session token. SameSite=None + Partitioned (CHIPS)
+// so it also works when the app runs embedded (builder preview) — the
+// partition keeps a cross-site page from riding on it, and HttpOnly keeps it
+// away from scripts.
+export function sessionCookie(token, maxAge = SESSION_MAX_AGE) {
+  return `${SESSION_COOKIE}=${encodeURIComponent(token)}; Max-Age=${Math.max(0, Math.floor(maxAge))}; Path=/; HttpOnly; Secure; SameSite=None; Partitioned`;
 }
 export function clearSessionCookie() {
-  return `${SESSION_COOKIE}=; Max-Age=0; Path=/; HttpOnly; Secure; SameSite=Lax`;
+  return `${SESSION_COOKIE}=; Max-Age=0; Path=/; HttpOnly; Secure; SameSite=None; Partitioned`;
 }
 
-export async function sessionToken(req) {
-  assertBrowserRequest(req);
-  const cookie = readCookie(req, SESSION_COOKIE);
-  if (!cookie || cookie.length > 16384) return null;
-  try {
-    const value = await openCredential(decodeURIComponent(cookie));
-    if (value?.purpose !== "osu-browser-session:v2" || value.expires <= Date.now() || typeof value.token !== "string") return null;
-    return value.token;
-  } catch { return null; }
+// The caller's osu! access token: cookie first, legacy body field second.
+export function sessionToken(req, body) {
+  const fromCookie = readCookie(req, SESSION_COOKIE);
+  if (fromCookie) {
+    try { return decodeURIComponent(fromCookie); } catch (_) { return fromCookie; }
+  }
+  return body && body.access_token ? String(body.access_token) : null;
 }
 
 // Database-backed identity verification survives separate function instances.
@@ -76,16 +87,14 @@ export async function verifyStaff(accessToken, svc) {
   const p = await osuMe(accessToken, svc);
   if (!p) return null;
   const osuId = String(p.id);
-  const roles = await resolveRoles(p, svc);
+  let roles = [];
+  try {
+    const rows = await svc.entities.AdminUser.filter({ osu_user_id: osuId });
+    if (rows && rows.length > 0 && Array.isArray(rows[0].roles)) roles = rows[0].roles;
+  } catch (_) {}
+  if (ADMIN_OSU_IDS.includes(osuId) && !roles.includes("admin")) roles = [...roles, "admin"];
   if (!roles.length) return null;
   return { profile: p, roles, osuId };
-}
-
-export async function resolveRoles(profile, svc) {
-  const rows = await svc.entities.AdminUser.filter({ osu_user_id: String(profile.id) });
-  const roles = (Array.isArray(rows[0]?.roles) ? rows[0].roles : []).filter(role => VALID_ROLES.includes(role));
-  if (ADMIN_OSU_IDS.includes(String(profile.id)) && !roles.includes("admin")) roles.push("admin");
-  return roles;
 }
 
 // Any valid osu! user (not necessarily admin) — for public lobby signups etc.

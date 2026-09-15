@@ -115,7 +115,7 @@ export default async function (req) {
     if (body.secret === SYNC_SECRET) {
       if (action !== "sync") return Response.json({ error: "Forbidden" }, { status: 403 });
     } else {
-      const staff = await verifyStaff(await sessionToken(req), svc);
+      const staff = await verifyStaff(sessionToken(req, body), svc);
       if (!staff) return Response.json({ error: "Unauthorized — not staff or session expired." }, { status: 401 });
       if (!staff.roles.includes("admin")) return Response.json({ error: "Forbidden" }, { status: 403 });
     }

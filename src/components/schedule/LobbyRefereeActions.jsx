@@ -13,7 +13,7 @@ export default function LobbyRefereeActions({ lobby, session, onUpdated }) {
     setError("");
     try {
       const { data } = await base44.functions.invoke("admin_api", {
-        action: mine ? "releaseLobbyReferee" : "claimLobbyReferee", lobby_id: lobby.id,
+        action: mine ? "releaseLobbyReferee" : "claimLobbyReferee", lobby_id: lobby.id, access_token: session?.access_token,
       });
       onUpdated(data.row);
     } catch (e) {
