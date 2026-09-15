@@ -31,7 +31,7 @@ export function OsuAuthProvider({ children }) {
     }
   }, []);
   // Display state only; permissions and mutations are always checked server-side.
-  const lastLogin = useMemo(() => completion === "signup" && session?.signup ? { state: "signup", signup: session.signup } : null, [completion, session?.signup]);
+  const lastLogin = useMemo(() => completion === "signup" && session?.signup ? { state: "signup", signup: session.signup } : null, [completion, session?.osu_user_id]);
   return <OsuAuthContext.Provider value={{ session, loading, logout, beginOsu, lastLogin, loginError, clearLoginError }}>{children}</OsuAuthContext.Provider>;
 }
 export function useOsuAuth() { return useContext(OsuAuthContext); }

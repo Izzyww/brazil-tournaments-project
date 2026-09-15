@@ -5,10 +5,10 @@ import { base44 } from "@/api/base44Client";
 export default function useOsuServerSession(setError) {
   const [session, setSession] = useState(null);
   const [loading, setLoading] = useState(true);
-  const generation = useRef(0), pending = useRef(false), identity = useRef(null);
+  const generation = useRef(0), pending = useRef(false), identity = useRef(null), loggingOut = useRef(false);
   const queryClient = useQueryClient();
   const refresh = useCallback(async (action = "renew") => {
-    if (pending.current) return;
+    if (pending.current || loggingOut.current) return;
     pending.current = true;
     const version = generation.current;
     try {
@@ -23,12 +23,13 @@ export default function useOsuServerSession(setError) {
     } finally { pending.current = false; if (version === generation.current) setLoading(false); }
   }, [queryClient, setError]);
   const logout = useCallback(async () => {
+    loggingOut.current = true;
     generation.current += 1;
     try {
       await base44.functions.invoke("osu_auth", { action: "logout" });
       identity.current = null; setSession(null); queryClient.clear();
       window.location.assign("/");
-    } catch { setError("Não foi possível encerrar a sessão no servidor. Tente novamente."); }
+    } catch { loggingOut.current = false; setError("Não foi possível encerrar a sessão no servidor. Tente novamente."); }
   }, [queryClient, setError]);
   useEffect(() => {
     refresh("whoami");
