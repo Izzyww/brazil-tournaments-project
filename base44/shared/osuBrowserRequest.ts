@@ -1,7 +1,7 @@
 // Browser mutations must come from this app, with a non-simple JSON request.
 export function assertBrowserRequest(req) {
   const origin = req.headers.get("Origin");
-  const allowed = [new URL(req.url).origin, "https://osubraziltournaments.base44.app"];
+  const allowed = [new URL(req.url).origin, "https://osubraziltournaments.base44.app", "https://osubraziltournaments.site"];
   if (req.method !== "POST" || !req.headers.get("Content-Type")?.toLowerCase().startsWith("application/json") || (origin && !allowed.includes(origin)) || req.headers.get("Sec-Fetch-Site") === "cross-site") {
     throw Object.assign(new Error("Origem da solicitação não permitida."), { status: 403 });
   }

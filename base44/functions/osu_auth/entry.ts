@@ -9,6 +9,7 @@ import { saveRefreshCredential, renewOsuCredential } from "../../shared/osuToken
 // Bundle shared osu! transport revision 2026-09-12.5: strict rolling 30/minute, global cooldown.
 import { queuedOsuFetch } from "../../shared/osuTransport.ts";
 
+// Origin policy revision 2026-09-15: include the confirmed custom domain.
 // OAuth credentials remain in a server-sealed HttpOnly cookie, never in JSON or URLs.
 const RETURN_COOKIE = "__Host-osu_oauth_return";
 const clearReturn = `${RETURN_COOKIE}=; Max-Age=0; Path=/; HttpOnly; SameSite=Lax; Secure`;
