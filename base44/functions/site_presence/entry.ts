@@ -18,7 +18,7 @@ export default async function (req) {
     const svc = base44.asServiceRole;
     const body = await req.json().catch(() => ({}));
 
-    const me = await osuMe(sessionToken(req, body), svc);
+    const me = await osuMe(await sessionToken(req), svc);
     if (!me) return Response.json({ error: "Sessão osu! inválida" }, { status: 401 });
 
     const id = String(me.id);

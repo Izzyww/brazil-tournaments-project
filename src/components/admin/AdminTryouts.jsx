@@ -91,7 +91,6 @@ export default function AdminTryouts({ api, session }) {
 
   const discordApi = (action, payload = {}) =>
     base44.functions.invoke("discord_sync", {
-      access_token: session?.access_token,
       action,
       ...payload,
     });

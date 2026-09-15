@@ -23,7 +23,7 @@ export default async function (req) {
       const data = await getUser(token, body.osu_user_id, svc);
       return Response.json(data);
     }
-    const staff = await verifyStaff(sessionToken(req, body), svc);
+    const staff = await verifyStaff(await sessionToken(req), svc);
     if (!staff) return Response.json({ error: "Unauthorized — not staff or session expired." }, { status: 401 });
     // beatmap + match are pooling tools — admin or pooler role required.
     if (!staff.roles.includes("admin") && !staff.roles.includes("pooler")) {

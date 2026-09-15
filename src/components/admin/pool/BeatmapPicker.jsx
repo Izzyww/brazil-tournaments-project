@@ -37,7 +37,6 @@ export default function BeatmapPicker({ skillset, suggestorName, suggestorId, on
         action: "beatmap",
         beatmap_id: id,
         mods: modToArray(mod),
-        access_token: session?.access_token,
       });
       const bm = res.data;
       const baseAttrs = bm.base_attrs || {};

@@ -25,7 +25,6 @@ export default function DanReplayUpload({ map, dan, pool, myScore, onSaved, sess
     try {
       const up = await base44.integrations.Core.UploadFile({ file });
       const res = await base44.functions.invoke("dan_score_submit", {
-        access_token: session.access_token,
         dan_id: dan.id,
         mappool_id: pool.id,
         pool_map_id: map.id,

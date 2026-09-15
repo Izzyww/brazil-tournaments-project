@@ -20,7 +20,7 @@ export default async function (req) {
     const svc = base44.asServiceRole;
     const body = await req.json().catch(() => ({}));
 
-    const admin = await verifyAdmin(sessionToken(req, body), svc);
+    const admin = await verifyAdmin(await sessionToken(req), svc);
     if (!admin) return Response.json({ error: "Admin only" }, { status: 401 });
 
     // Pure ranking calc over reviewed scores (no DB).

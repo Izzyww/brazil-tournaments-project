@@ -43,7 +43,6 @@ function unifySlots(poolMaps, orderedPoolIds) {
 // review/toggle/edit → recalc (legacy ranking math) → publish to a husk.
 export default function AdminPoolCalc() {
   const { session } = useOsuAuth();
-  const accessToken = session?.access_token;
   const [pools, setPools] = useState(null);
   const [activePoolIds, setActivePoolIds] = useState([]);
   const [poolMaps, setPoolMaps] = useState([]);
@@ -73,7 +72,7 @@ export default function AdminPoolCalc() {
   const [published, setPublished] = useState(null);
 
   const api = (action, payload = {}) =>
-    base44.functions.invoke("admin_api", { access_token: accessToken, action, ...payload });
+    base44.functions.invoke("admin_api", { action, ...payload });
 
   const loadPools = async () => {
     const res = await base44.entities.Mappool.list("-created_date", 50);
@@ -175,7 +174,7 @@ export default function AdminPoolCalc() {
       const allRaw = [];
       const names = {};
       for (const mid of matchIds) {
-        const res = await base44.functions.invoke("osu_api", { action: "match", match_id: mid, access_token: accessToken });
+        const res = await base44.functions.invoke("osu_api", { action: "match", match_id: mid });
         const match = res.data;
         for (const u of match.users || []) {
           names[String(u.user_id)] = { username: u.username, avatar_url: u.avatar_url };
@@ -200,7 +199,7 @@ export default function AdminPoolCalc() {
       await Promise.all(
         unmatchedBids.map(async (bid) => {
           try {
-            info[bid] = await fetchBeatmap(bid, "NM", accessToken);
+            info[bid] = await fetchBeatmap(bid, "NM");
           } catch (_) {}
         })
       );
@@ -319,7 +318,7 @@ export default function AdminPoolCalc() {
   const addToPool = async (bid) => {
     setBusy(true);
     try {
-      const bm = await fetchBeatmap(bid, "NM", accessToken);
+      const bm = await fetchBeatmap(bid, "NM");
       await api("createPoolMap", {
         data: {
           ...bm,
@@ -356,7 +355,7 @@ export default function AdminPoolCalc() {
       .filter((r) => r.enabled)
       .map((r) => ({ mapId: r.poolMapId, userId: r.userId, username: r.username, score: r.score }));
     try {
-      const res = await base44.functions.invoke("pool_recalc", { action: "calc", maps, scores, access_token: accessToken });
+      const res = await base44.functions.invoke("pool_recalc", { action: "calc", maps, scores });
       setRanking(res.data);
       setCalcTouched(true);
     } catch (e) {
@@ -386,7 +385,7 @@ export default function AdminPoolCalc() {
       };
       if (husk_id) payload.husk_id = husk_id;
       if (year) payload.year = year;
-      const res = await base44.functions.invoke("pool_recalc", { ...payload, access_token: accessToken });
+      const res = await base44.functions.invoke("pool_recalc", { ...payload });
       const hid = res.data?.husk?.id;
       setPublished(hid || res.data?.husk?.year || "ok");
       await loadHusks();

@@ -67,7 +67,7 @@ export function buildSlots(config) {
 // it into a PoolMap-ready payload with mod-adjusted attributes.
 const _beatmapCache = new Map();
 
-export async function fetchBeatmap(beatmapId, mod, accessToken) {
+export async function fetchBeatmap(beatmapId, mod) {
   const id = String(beatmapId).replace(/\D/g, "");
   if (!id) throw new Error("ID inválido.");
   const cacheKey = `${id}:${mod || "NM"}`;
@@ -79,7 +79,6 @@ export async function fetchBeatmap(beatmapId, mod, accessToken) {
     action: "beatmap",
     beatmap_id: id,
     mods: modToArray(mod || "NM"),
-    access_token: accessToken,
   });
   req.catch(() => {});
   const res = await Promise.race([

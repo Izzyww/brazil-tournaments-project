@@ -6,8 +6,7 @@ export default function ThemeToggle() {
   const [dark, setDark] = useState(true);
 
   useEffect(() => {
-    const stored = localStorage.getItem("browc-theme");
-    const isDark = stored ? stored === "dark" : true;
+    const isDark = document.documentElement.classList.contains("dark");
     setDark(isDark);
     document.documentElement.classList.toggle("dark", isDark);
   }, []);
@@ -16,7 +15,6 @@ export default function ThemeToggle() {
     const next = !dark;
     setDark(next);
     document.documentElement.classList.toggle("dark", next);
-    localStorage.setItem("browc-theme", next ? "dark" : "light");
   };
 
   return (

@@ -33,8 +33,8 @@ export default async function (req) {
     const base44 = createClientFromRequest(req);
     const svc = base44.asServiceRole;
     const action = body.action;
-    // osu! session token: HttpOnly cookie (legacy sessions: body.access_token).
-    const token = sessionToken(req, body);
+    // Never accept a browser-supplied bearer, user id or role as authentication.
+    const token = await sessionToken(req);
 
     // ---- Public lobby signup (any authenticated osu! user) ----
     if (action === "lobbySignup") {
@@ -88,21 +88,6 @@ export default async function (req) {
       return Response.json({ ok: true, row });
     }
 
-    // Resolve roles only for the identity proven by the session credential.
-    // A browser-supplied osu_user_id or role flag is never proof of identity.
-    if (action === "lookupRoles") {
-      const me = await verifyOsu(token, svc);
-      if (!me) return Response.json({ error: "Sessão osu! inválida." }, { status: 401, headers: { "Cache-Control": "no-store" } });
-      const osuId = String(me.id);
-      let roles = [];
-      try {
-        const rows = await svc.entities.AdminUser.filter({ osu_user_id: osuId });
-        if (rows && rows.length > 0 && Array.isArray(rows[0].roles)) roles = rows[0].roles;
-      } catch (_) {}
-      if (ADMIN_OSU_IDS.includes(osuId) && !roles.includes("admin")) roles = [...roles, "admin"];
-      return Response.json({ ok: true, roles, isAdmin: roles.includes("admin"), isStaff: roles.length > 0 }, { headers: { "Cache-Control": "no-store" } });
-    }
-
     const staff = await verifyStaff(token, svc);
     if (!staff) {
       return Response.json({ error: "Unauthorized — not staff or session expired." }, { status: 401 });
@@ -133,6 +118,8 @@ export default async function (req) {
       setHuskOpen: "admin",
     };
     const required = ROLE_FOR_ACTION[action];
+    const common = ["staffPing", "presenceUpsert", "presenceList", "presenceLeave"];
+    if (!required && !common.includes(action)) return Response.json({ error: "Ação não permitida." }, { status: 403 });
     if (required && !(isAdmin || staff.roles.includes(required))) {
       return Response.json({ error: "Forbidden — your role cannot perform this action." }, { status: 403 });
     }
@@ -863,6 +850,6 @@ export default async function (req) {
 
     return Response.json({ error: "Unknown action" }, { status: 400 });
   } catch (error) {
-    return Response.json({ error: error.message }, { status: error.status === 503 ? 503 : 500 });
+    return Response.json({ error: error.message }, { status: [400, 401, 403, 503].includes(error.status) ? error.status : 500 });
   }
 }

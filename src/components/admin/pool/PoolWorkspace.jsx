@@ -118,7 +118,7 @@ export default function PoolWorkspace({ pool, api, session, onBack, onPoolChange
     }
     setAdding(true);
     try {
-      const bm = await fetchBeatmap(beatmapId, mod, session?.access_token);
+      const bm = await fetchBeatmap(beatmapId, mod);
       const res = await apiTimed("createPoolMap", {
         data: {
           ...bm,
@@ -152,7 +152,7 @@ export default function PoolWorkspace({ pool, api, session, onBack, onPoolChange
     const failed = [];
     for (const id of unique) {
       try {
-        const bm = await fetchBeatmap(id, mod, session?.access_token);
+        const bm = await fetchBeatmap(id, mod);
         const res = await apiTimed("createPoolMap", {
           data: { ...bm, mappool_id: pool.id, slot: "", skillset: "", secondary_skillset: "", mod, notes: "", suggestor_name: suggestorName, suggestor_id: suggestorId, weights: {} },
         });
@@ -232,7 +232,7 @@ export default function PoolWorkspace({ pool, api, session, onBack, onPoolChange
       if (existing && data.mod !== (existing.mod || "NM")) {
         setRecalcId(id);
         try {
-          const bm = await fetchBeatmap(existing.beatmap_id, data.mod, session?.access_token);
+          const bm = await fetchBeatmap(existing.beatmap_id, data.mod);
           const res = await apiTimed("updatePoolMap", {
             id,
             data: {
@@ -289,7 +289,7 @@ export default function PoolWorkspace({ pool, api, session, onBack, onPoolChange
         const res = await apiTimed("updatePoolMap", { id: existing.id, data });
         applyRow(res?.row);
       } else {
-        const bm = await fetchBeatmap(beatmapId, "NM", session?.access_token);
+        const bm = await fetchBeatmap(beatmapId, "NM");
         const res = await apiTimed("createPoolMap", {
           data: {
             ...bm,
@@ -342,7 +342,7 @@ export default function PoolWorkspace({ pool, api, session, onBack, onPoolChange
         const res = await apiTimed("updatePoolMap", { id: existing.id, data });
         applyRow(res?.row);
       } else {
-        const bm = await fetchBeatmap(id, "NM", session?.access_token);
+        const bm = await fetchBeatmap(id, "NM");
         const res = await apiTimed("createPoolMap", {
           data: {
             ...bm,

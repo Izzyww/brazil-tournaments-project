@@ -4,14 +4,14 @@ import { readMemory, writeMemory } from "@/components/navigation/pageMemory";
 export default function useRememberedView(key, initialValue) {
   const storageKey = `browc-view:${key}`;
   const [value, setValue] = useState(() => {
-    const saved = readMemory("sessionStorage", storageKey);
+    const saved = readMemory(storageKey);
     return saved == null ? initialValue : saved;
   });
   const current = useRef(value);
   const update = useCallback(next => {
     const resolved = typeof next === "function" ? next(current.current) : next;
     current.current = resolved;
-    writeMemory("sessionStorage", storageKey, resolved);
+    writeMemory(storageKey, resolved);
     setValue(resolved);
   }, [storageKey]);
   return [value, update];

@@ -23,11 +23,14 @@ export const AuthProvider = ({ children }) => {
   // route no longer exists). Drop the dead token and reload once so every SDK
   // call goes out anonymous again.
   const clearStaleToken = () => {
-    try {
-      localStorage.removeItem('base44_access_token');
-      localStorage.removeItem('token');
-    } catch (_) {}
-    window.location.reload();
+    appParams.token = null;
+    base44.auth.setToken(null, false);
+    setUser(null);
+    setIsAuthenticated(false);
+    setIsLoadingAuth(false);
+    setIsLoadingPublicSettings(false);
+    setAuthChecked(true);
+    checkAppState();
   };
 
   const checkAppState = async () => {

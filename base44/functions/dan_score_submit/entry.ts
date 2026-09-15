@@ -172,7 +172,7 @@ export default async function (req: any) {
     const body = await req.json().catch(() => ({}));
 
     // 1. Verify the caller is a real osu! user (identity from osu /me).
-    const p = await osuMe(sessionToken(req, body), svc);
+    const p = await osuMe(await sessionToken(req), svc);
     if (!p || !p.id) {
       return Response.json({ error: "Sessão osu! inválida — entre novamente." }, { status: 401 });
     }

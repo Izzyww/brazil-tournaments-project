@@ -93,7 +93,6 @@ export default function CollectionImport({ session, onImportMany, adding, srRang
       const res = await base44.functions.invoke("osu_api", {
         action: "collection",
         collection: link,
-        access_token: session?.access_token,
         mod,
         sr_min: num(srMin), sr_max: num(srMax),
         bpm_min: num(bpmMin), bpm_max: num(bpmMax),
