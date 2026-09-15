@@ -1,6 +1,8 @@
-import { sealCredential } from "./osuCredentialVault.ts";
+import { secrets } from "base44:runtime";
+import { createClientFromRequest } from "npm:@base44/sdk@0.8.40";
 import { OSU_APP_ORIGINS, safeReturnPath } from "./osuBrowserRequest.ts";
 
+// Kept only to clear the cookie left by retired login flows on old sessions.
 export const RETURN_COOKIE = "__Host-osu_oauth_return";
 
 export function osuLoginStartUrl(origin, mode, returnTo) {
@@ -13,9 +15,11 @@ export function osuLoginStartUrl(origin, mode, returnTo) {
   return url.toString();
 }
 
-// Establish the HttpOnly cookie in a first-party navigation, on the same
-// origin as the callback. The random state is generated here, never supplied
-// by the navigation URL, so a shared start link cannot choose another login's state.
+// Start the osu! OAuth flow with a server-side pending state record, then
+// send the browser straight to osu! with the nonce as the state parameter.
+// The browser only carries the echoed state — no cookie transport is
+// required during the flow, so mobile browsers that drop the state cookie
+// between navigation hops can no longer break the login.
 export async function startOsuLogin(req, url) {
   const origin = url.searchParams.get("app_origin");
   if (!OSU_APP_ORIGINS.includes(origin) || req.headers.get("Sec-Fetch-Site") === "cross-site" ||
@@ -25,15 +29,26 @@ export async function startOsuLogin(req, url) {
   const nonce = crypto.randomUUID();
   const mode = url.searchParams.get("mode") === "signup" ? "signup" : "login";
   const redirectUri = origin + "/functions/osu_auth";
-  const saved = await sealCredential({ purpose: "osu-oauth-state:v2", nonce, mode,
-    redirect_uri: redirectUri, location: safeReturnPath(url.searchParams.get("return_to")),
-    expires: Date.now() + 600000 });
-  // SameSite=Lax permits top-level GET navigations. Do not turn this into an
-  // automatically submitted POST: that request can omit a Lax cookie.
+  const svc = createClientFromRequest(req).asServiceRole;
+  // Pending logins live for minutes; drop records expired over an hour ago.
+  try { await svc.entities.OsuAuthState.deleteMany({ expires_at: { $lt: Date.now() - 3600000 } }); } catch { /* non-fatal */ }
+  await svc.entities.OsuAuthState.create({
+    nonce,
+    mode,
+    redirect_uri: redirectUri,
+    location: safeReturnPath(url.searchParams.get("return_to")),
+    used: false,
+    expires_at: Date.now() + 600000,
+  });
   return new Response(null, { status: 302, headers: {
-    Location: "/functions/osu_auth?" + new URLSearchParams({ action: "continue", state: nonce }),
+    Location: "https://osu.ppy.sh/oauth/authorize?" + new URLSearchParams({
+      client_id: secrets.get("OSU_CLIENT_ID"),
+      redirect_uri: redirectUri,
+      response_type: "code",
+      scope: "identify",
+      state: nonce,
+    }),
     "Cache-Control": "no-store",
     "Referrer-Policy": "no-referrer",
-    "Set-Cookie": `${RETURN_COOKIE}=${encodeURIComponent(saved)}; Max-Age=600; Path=/; HttpOnly; Secure; SameSite=Lax`,
   } });
 }

@@ -1,7 +1,6 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.40';
 import { secrets } from 'base44:runtime';
-import { readCookie, sessionCookie, clearSessionCookie, sessionToken, osuMe, resolveRoles } from "../../shared/staff.ts";
-import { openCredential } from "../../shared/osuCredentialVault.ts";
+import { sessionCookie, clearSessionCookie, sessionToken, osuMe, resolveRoles } from "../../shared/staff.ts";
 import { RETURN_COOKIE, osuLoginStartUrl, startOsuLogin } from "../../shared/osuOAuthStart.ts";
 import { assertOAuthFormRequest } from "../../shared/osuOAuthPage.ts";
 import { assertBrowserRequest, safeReturnPath } from "../../shared/osuBrowserRequest.ts";
@@ -176,9 +175,9 @@ export default async function (req) {
     const url = new URL(req.url);
     const method = (req.method || "GET").toUpperCase();
 
-    // OAuth navigation revision 2026-09-15.3: use top-level GETs for Lax
-    // cookies, including the provider callback. The sealed, expiring browser
-    // cookie AND its unpredictable state must match before any token exchange.
+    // OAuth navigation revision 2026-09-15.4: a pending login is a single-use
+    // server-side state record. The browser only carries the echoed state
+    // parameter, so no cookie transport can break the flow.
     let form = null;
     if (method === "GET") {
       if (url.searchParams.get("action") === "start") return await startOsuLogin(req, url);
@@ -198,20 +197,24 @@ export default async function (req) {
       if ((form.get("code") || "").length > 16384 || (form.get("state") || "").length > 128 || (form.get("error") || "").length > 256) {
         return Response.json({ error: "Retorno OAuth inválido." }, { status: 400 });
       }
-      const raw = readCookie(req, RETURN_COOKIE);
+      // The pending login lives server-side: a single-use nonce with a
+      // 10-minute expiry. No browser cookie is read during the flow.
+      const svc = createClientFromRequest(req).asServiceRole;
+      const stateParam = form.get("state") || "";
       let saved = null;
-      try { if (raw) saved = await openCredential(decodeURIComponent(raw)); }
-      catch { /* A damaged or forged cookie must never authorize a login. */ }
-      const reason = !raw ? "cookie_missing" : saved?.purpose !== "osu-oauth-state:v2" ? "cookie_invalid" :
-        !Number.isFinite(saved.expires) || saved.expires <= Date.now() ? "expired" :
-        !saved.nonce || saved.nonce !== form.get("state") ? "state_mismatch" : null;
+      if (stateParam) {
+        try {
+          const rows = await svc.entities.OsuAuthState.filter({ nonce: stateParam });
+          saved = rows && rows[0] ? rows[0] : null;
+        } catch { /* fall through to the state check below */ }
+      }
+      const reason = !saved || saved.used ? "state_mismatch" :
+        !Number.isFinite(saved.expires_at) || saved.expires_at <= Date.now() ? "expired" : null;
       if (reason) {
-        console.warn("osu_oauth_confirmation_failed", { stage: action, reason });
+        console.warn("osu_oauth_state_failed", { stage: action, reason });
         const messages = {
-          cookie_missing: "O navegador não enviou a confirmação de login neste domínio. Permita os cookies deste site e entre novamente.",
-          cookie_invalid: "Não foi possível validar a confirmação de login. Inicie uma nova tentativa.",
           expired: "A confirmação de login expirou. Entre novamente.",
-          state_mismatch: "Esta tentativa não corresponde ao login iniciado. Feche outras tentativas de login e entre novamente.",
+          state_mismatch: "Esta tentativa não corresponde a um login iniciado agora. Feche outras tentativas de login e entre novamente.",
         };
         return redirectTo("/#osu_error=" + encodeURIComponent(messages[reason]), [clearReturn]);
       }
@@ -222,6 +225,8 @@ export default async function (req) {
           client_id: clientId, redirect_uri: redirectUri, response_type: "code", scope: "identify", state: saved.nonce,
         }), []);
       }
+      // Consume the nonce before the token exchange so the login is single-use.
+      await svc.entities.OsuAuthState.update(saved.id, { used: true });
       const code = form.get("code");
       const denied = form.get("error");
 
