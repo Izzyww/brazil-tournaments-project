@@ -176,8 +176,9 @@ export default async function (req) {
     const url = new URL(req.url);
     const method = (req.method || "GET").toUpperCase();
 
-    // Cross-site GET callbacks only deliver a bounded form. Authorization is
-    // completed by a same-origin POST, where browser cookie policy is unambiguous.
+    // OAuth form policy revision 2026-09-15.2: origin-only referrers preserve
+    // Origin on browser POST navigations without disclosing code/state URLs.
+    // Cookie, nonce and same-origin validation are still mandatory.
     if (method === "GET") {
       if (url.searchParams.get("action") === "start") return await startOsuLogin(req, url);
       const values = { code: url.searchParams.get("code") || "", state: url.searchParams.get("state") || "", error: url.searchParams.get("error") || "" };

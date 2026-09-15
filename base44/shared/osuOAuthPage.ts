@@ -11,7 +11,9 @@ export function oauthFormPage(action, values, cookie = null) {
   const headers = new Headers({
     "Content-Type": "text/html; charset=utf-8",
     "Cache-Control": "no-store",
-    "Referrer-Policy": "no-referrer",
+    // no-referrer makes navigation form POSTs send Origin: null in browsers.
+    // Send only the origin (never the callback's code/state query parameters).
+    "Referrer-Policy": "strict-origin",
     "X-Content-Type-Options": "nosniff",
     "Content-Security-Policy": `default-src 'none'; script-src 'nonce-${nonce}'; style-src 'nonce-${nonce}'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'`,
   });
