@@ -26,6 +26,10 @@
     "cookie_len": {
       "type": "integer",
       "description": "Length of the Cookie header sent by the browser (no contents)"
+    },
+    "cookie_names": {
+      "type": "string",
+      "description": "Comma-separated cookie NAMES the browser sent (never values)"
     }
   },
   "required": [

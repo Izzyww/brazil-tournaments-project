@@ -40,7 +40,9 @@ export async function startOsuLogin(req, url) {
     used: false,
     expires_at: Date.now() + 600000,
   });
-  return new Response(null, { status: 302, headers: {
+  // Cookie transport probes: the callback will echo back whichever of these
+  // the browser actually stored, revealing where the session cookie is lost.
+  const headers = new Headers({
     Location: "https://osu.ppy.sh/oauth/authorize?" + new URLSearchParams({
       client_id: secrets.get("OSU_CLIENT_ID"),
       redirect_uri: redirectUri,
@@ -50,5 +52,9 @@ export async function startOsuLogin(req, url) {
     }),
     "Cache-Control": "no-store",
     "Referrer-Policy": "no-referrer",
-  } });
+  });
+  headers.append("Set-Cookie", "__Host-osu_p1=ok; Max-Age=300; Path=/; HttpOnly; Secure; SameSite=Lax");
+  headers.append("Set-Cookie", "__Host-osu_p2=" + "x".repeat(1600) + "; Max-Age=300; Path=/; HttpOnly; Secure; SameSite=Lax");
+  headers.append("Set-Cookie", "osu_p3=ok; Max-Age=300; Path=/; Secure; SameSite=Lax");
+  return new Response(null, { status: 302, headers });
 }

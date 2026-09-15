@@ -20,6 +20,11 @@ function redirectTo(target, setCookies) {
   return new Response(null, { status: 302, headers });
 }
 
+// Cookie NAMES only — never values — for transport diagnostics.
+function cookieNames(raw) {
+  return String(raw || "").split(";").map(p => p.slice(0, p.indexOf("=")).trim()).filter(Boolean).join(",").slice(0, 300);
+}
+
 // Friendly PT-BR reason for a failed osu! token exchange.
 function exchangeFailureReason(status, detail) {
   if (status === 429) return "O osu! está limitando tentativas de login (429). Aguarde uns minutos e tente novamente.";
@@ -212,7 +217,7 @@ export default async function (req) {
         !Number.isFinite(saved.expires_at) || saved.expires_at <= Date.now() ? "expired" : null;
       if (reason) {
         console.warn("osu_oauth_state_failed", { stage: action, reason });
-        try { await svc.entities.OsuAuthEvent.create({ stage: action, result: reason, origin: url.origin, ua: (req.headers.get("User-Agent") || "").slice(0, 160), has_cookie: !!(req.headers.get("Cookie") || ""), cookie_len: (req.headers.get("Cookie") || "").length }); } catch { /* diagnostics must never break login */ }
+        try { await svc.entities.OsuAuthEvent.create({ stage: action, result: reason, origin: url.origin, ua: (req.headers.get("User-Agent") || "").slice(0, 160), has_cookie: !!(req.headers.get("Cookie") || ""), cookie_len: (req.headers.get("Cookie") || "").length, cookie_names: cookieNames(req.headers.get("Cookie")) }); } catch { /* diagnostics must never break login */ }
         const messages = {
           expired: "A confirmação de login expirou. Entre novamente.",
           state_mismatch: "Esta tentativa não corresponde a um login iniciado agora. Feche outras tentativas de login e entre novamente.",
@@ -245,7 +250,7 @@ export default async function (req) {
         const reason = e && e.handled ? e.message : "Falha ao sincronizar seu perfil do osu!.";
         return redirectTo(base + "#osu_error=" + encodeURIComponent(reason), [clearReturn]);
       }
-      try { await svc.entities.OsuAuthEvent.create({ stage: "callback", result: "issued", origin: url.origin, ua: (req.headers.get("User-Agent") || "").slice(0, 160), has_cookie: !!(req.headers.get("Cookie") || ""), cookie_len: (req.headers.get("Cookie") || "").length }); } catch { /* diagnostics must never break login */ }
+      try { await svc.entities.OsuAuthEvent.create({ stage: "callback", result: "issued", origin: url.origin, ua: (req.headers.get("User-Agent") || "").slice(0, 160), has_cookie: !!(req.headers.get("Cookie") || ""), cookie_len: (req.headers.get("Cookie") || "").length, cookie_names: cookieNames(req.headers.get("Cookie")) }); } catch { /* diagnostics must never break login */ }
       return redirectTo(
         base + "#osu_complete=" + encodeURIComponent(state),
         [clearReturn, await sessionCookie(payload.access_token, (Date.parse(payload.expires_at) - Date.now()) / 1000)]
@@ -266,7 +271,7 @@ export default async function (req) {
       // cookie, so anonymous visitors on the login screen do not flood the log.
       const cookieHeader = req.headers.get("Cookie") || "";
       if (cookieHeader) {
-        try { await svc.entities.OsuAuthEvent.create({ stage: body.action, result: "attempt", origin: req.headers.get("Origin") || "", ua: (req.headers.get("User-Agent") || "").slice(0, 160), has_cookie: true, cookie_len: cookieHeader.length }); } catch { /* diagnostics must never break login */ }
+        try { await svc.entities.OsuAuthEvent.create({ stage: body.action, result: "attempt", origin: req.headers.get("Origin") || "", ua: (req.headers.get("User-Agent") || "").slice(0, 160), has_cookie: true, cookie_len: cookieHeader.length, cookie_names: cookieNames(cookieHeader) }); } catch { /* diagnostics must never break login */ }
       }
       let tok = await sessionToken(req);
       if (tok && body.action === "renew") {
