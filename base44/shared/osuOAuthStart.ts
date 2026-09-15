@@ -1,5 +1,6 @@
 import { sealCredential } from "./osuCredentialVault.ts";
 import { OSU_APP_ORIGINS, safeReturnPath } from "./osuBrowserRequest.ts";
+import { oauthFormPage } from "./osuOAuthPage.ts";
 
 export const RETURN_COOKIE = "__Host-osu_oauth_return";
 
@@ -16,7 +17,7 @@ export function osuLoginStartUrl(origin, mode, returnTo) {
 // Establish the HttpOnly cookie in a first-party navigation, on the same
 // origin as the callback. The random state is generated here, never supplied
 // by the navigation URL, so a shared start link cannot choose another login's state.
-export async function startOsuLogin(req, url, clientId) {
+export async function startOsuLogin(req, url) {
   const origin = url.searchParams.get("app_origin");
   if (!OSU_APP_ORIGINS.includes(origin) || req.headers.get("Sec-Fetch-Site") === "cross-site" ||
       (OSU_APP_ORIGINS.includes(url.origin) && url.origin !== origin)) {
@@ -28,13 +29,8 @@ export async function startOsuLogin(req, url, clientId) {
   const saved = await sealCredential({ purpose: "osu-oauth-state:v2", nonce, mode,
     redirect_uri: redirectUri, location: safeReturnPath(url.searchParams.get("return_to")),
     expires: Date.now() + 600000 });
-  const authUrl = "https://osu.ppy.sh/oauth/authorize?" + new URLSearchParams({
-    client_id: clientId, redirect_uri: redirectUri, response_type: "code", scope: "identify", state: nonce,
-  });
-  return new Response(null, { status: 302, headers: {
-    Location: authUrl,
-    "Cache-Control": "no-store",
-    "Referrer-Policy": "no-referrer",
-    "Set-Cookie": `${RETURN_COOKIE}=${encodeURIComponent(saved)}; Max-Age=600; Path=/; HttpOnly; Secure; SameSite=Lax`,
-  } });
+  // Confirm that this browser sends the newly issued cookie before leaving
+  // the site; a redirect alone does not establish a committed document.
+  return oauthFormPage("continue", { state: nonce },
+    `${RETURN_COOKIE}=${encodeURIComponent(saved)}; Max-Age=600; Path=/; HttpOnly; Secure; SameSite=Lax`);
 }

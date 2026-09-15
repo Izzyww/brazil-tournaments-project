@@ -3,6 +3,7 @@ import { secrets } from 'base44:runtime';
 import { readCookie, sessionCookie, clearSessionCookie, sessionToken, osuMe, resolveRoles } from "../../shared/staff.ts";
 import { openCredential } from "../../shared/osuCredentialVault.ts";
 import { RETURN_COOKIE, osuLoginStartUrl, startOsuLogin } from "../../shared/osuOAuthStart.ts";
+import { oauthFormPage, assertOAuthFormRequest } from "../../shared/osuOAuthPage.ts";
 import { assertBrowserRequest, safeReturnPath } from "../../shared/osuBrowserRequest.ts";
 import { osuSessionView } from "../../shared/osuSessionView.ts";
 import { cacheIdentity, forgetIdentity, readIdentity } from "../../shared/osuIdentityCache.ts";
@@ -175,22 +176,48 @@ export default async function (req) {
     const url = new URL(req.url);
     const method = (req.method || "GET").toUpperCase();
 
-    // First-party start navigation and the osu! OAuth callback share one origin.
+    // Cross-site GET callbacks only deliver a bounded form. Authorization is
+    // completed by a same-origin POST, where browser cookie policy is unambiguous.
     if (method === "GET") {
-      if (url.searchParams.get("action") === "start") return await startOsuLogin(req, url, clientId);
-      const code = url.searchParams.get("code");
-      const denied = url.searchParams.get("error");
+      if (url.searchParams.get("action") === "start") return await startOsuLogin(req, url);
+      const values = { code: url.searchParams.get("code") || "", state: url.searchParams.get("state") || "", error: url.searchParams.get("error") || "" };
+      if (values.code.length > 16384 || values.state.length > 128 || values.error.length > 256) return Response.json({ error: "Retorno OAuth inválido." }, { status: 400 });
+      return oauthFormPage("callback", values);
+    }
 
+    if (req.headers.get("Content-Type")?.toLowerCase().startsWith("application/x-www-form-urlencoded")) {
+      assertOAuthFormRequest(req);
+      const text = await req.text();
+      if (text.length > 32768) return Response.json({ error: "Retorno OAuth inválido." }, { status: 400 });
+      const form = new URLSearchParams(text);
+      const action = form.get("action");
+      if (!["continue", "callback"].includes(action)) return Response.json({ error: "Etapa de login inválida." }, { status: 400 });
+      const raw = readCookie(req, RETURN_COOKIE);
       let saved = null;
-      try {
-        const raw = readCookie(req, RETURN_COOKIE);
-        if (raw) saved = await openCredential(decodeURIComponent(raw));
-      } catch { /* Invalid OAuth handoff fails closed below. */ }
-      if (saved?.purpose !== "osu-oauth-state:v2" || saved.expires <= Date.now() || !saved.nonce || saved.nonce !== url.searchParams.get("state")) {
-        return redirectTo("/#osu_error=" + encodeURIComponent("Solicitação de login inválida ou expirada. Entre novamente."), [clearReturn]);
+      try { if (raw) saved = await openCredential(decodeURIComponent(raw)); }
+      catch { /* A damaged or forged cookie must never authorize a login. */ }
+      const reason = !raw ? "cookie_missing" : saved?.purpose !== "osu-oauth-state:v2" ? "cookie_invalid" :
+        !Number.isFinite(saved.expires) || saved.expires <= Date.now() ? "expired" :
+        !saved.nonce || saved.nonce !== form.get("state") ? "state_mismatch" : null;
+      if (reason) {
+        console.warn("osu_oauth_confirmation_failed", { stage: action, reason });
+        const messages = {
+          cookie_missing: "O navegador não enviou a confirmação de login neste domínio. Permita os cookies deste site e entre novamente.",
+          cookie_invalid: "Não foi possível validar a confirmação de login. Inicie uma nova tentativa.",
+          expired: "A confirmação de login expirou. Entre novamente.",
+          state_mismatch: "Esta tentativa não corresponde ao login iniciado. Feche outras tentativas de login e entre novamente.",
+        };
+        return redirectTo("/#osu_error=" + encodeURIComponent(messages[reason]), [clearReturn]);
       }
       const base = safeReturnPath(saved.location);
       const redirectUri = saved.redirect_uri;
+      if (action === "continue") {
+        return redirectTo("https://osu.ppy.sh/oauth/authorize?" + new URLSearchParams({
+          client_id: clientId, redirect_uri: redirectUri, response_type: "code", scope: "identify", state: saved.nonce,
+        }), []);
+      }
+      const code = form.get("code");
+      const denied = form.get("error");
 
       if (!code) {
         const reason = denied ? "Você cancelou a autorização no osu!." : "Nenhum código de autorização recebido do osu!.";
@@ -243,8 +270,8 @@ export default async function (req) {
       const origin = req.headers.get("Origin") || url.origin;
       const redirectUri = origin + "/functions/osu_auth";
       if (body.redirect_uri && body.redirect_uri !== redirectUri) return Response.json({ error: "Retorno OAuth não permitido." }, { status: 400, headers });
-      // The SDK request prepares navigation only; the GET establishes the
-      // browser-bound state cookie before redirecting to osu! in one response.
+      // The SDK prepares navigation; the first-party confirmation checks the
+      // browser-bound cookie before sending the browser to osu!.
       return Response.json({ authUrl: osuLoginStartUrl(origin, body.state, body.return_to) }, { headers });
     }
 
