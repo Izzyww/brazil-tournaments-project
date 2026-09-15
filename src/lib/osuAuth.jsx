@@ -6,6 +6,16 @@ const OsuAuthContext = createContext(null);
 export function OsuAuthProvider({ children }) {
   const [loginError, setLoginError] = useState("");
   const [completion, setCompletion] = useState(null);
+  // Server logins rely on cookies; browsers that block them can never sign in.
+  const [cookieBlocked, setCookieBlocked] = useState(false);
+  useEffect(() => {
+    try {
+      document.cookie = "osu_js_probe=ok; Max-Age=60; Path=/; Secure; SameSite=Lax";
+      setCookieBlocked(!document.cookie.split(";").some((c) => c.trim().startsWith("osu_js_probe=")));
+    } catch {
+      setCookieBlocked(true);
+    }
+  }, []);
   const { session, loading, logout } = useOsuServerSession(setLoginError);
   const clearLoginError = useCallback(() => setLoginError(""), []);
   useEffect(() => {
@@ -32,6 +42,6 @@ export function OsuAuthProvider({ children }) {
   }, []);
   // Display state only; permissions and mutations are always checked server-side.
   const lastLogin = useMemo(() => completion === "signup" && session?.signup ? { state: "signup", signup: session.signup } : null, [completion, session?.osu_user_id]);
-  return <OsuAuthContext.Provider value={{ session, loading, logout, beginOsu, lastLogin, loginError, clearLoginError }}>{children}</OsuAuthContext.Provider>;
+  return <OsuAuthContext.Provider value={{ session, loading, logout, beginOsu, lastLogin, loginError, clearLoginError, cookieBlocked }}>{children}</OsuAuthContext.Provider>;
 }
 export function useOsuAuth() { return useContext(OsuAuthContext); }
