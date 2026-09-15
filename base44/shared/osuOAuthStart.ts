@@ -1,6 +1,5 @@
 import { sealCredential } from "./osuCredentialVault.ts";
 import { OSU_APP_ORIGINS, safeReturnPath } from "./osuBrowserRequest.ts";
-import { oauthFormPage } from "./osuOAuthPage.ts";
 
 export const RETURN_COOKIE = "__Host-osu_oauth_return";
 
@@ -29,8 +28,12 @@ export async function startOsuLogin(req, url) {
   const saved = await sealCredential({ purpose: "osu-oauth-state:v2", nonce, mode,
     redirect_uri: redirectUri, location: safeReturnPath(url.searchParams.get("return_to")),
     expires: Date.now() + 600000 });
-  // Confirm that this browser sends the newly issued cookie before leaving
-  // the site; a redirect alone does not establish a committed document.
-  return oauthFormPage("continue", { state: nonce },
-    `${RETURN_COOKIE}=${encodeURIComponent(saved)}; Max-Age=600; Path=/; HttpOnly; Secure; SameSite=Lax`);
+  // SameSite=Lax permits top-level GET navigations. Do not turn this into an
+  // automatically submitted POST: that request can omit a Lax cookie.
+  return new Response(null, { status: 302, headers: {
+    Location: "/functions/osu_auth?" + new URLSearchParams({ action: "continue", state: nonce }),
+    "Cache-Control": "no-store",
+    "Referrer-Policy": "no-referrer",
+    "Set-Cookie": `${RETURN_COOKIE}=${encodeURIComponent(saved)}; Max-Age=600; Path=/; HttpOnly; Secure; SameSite=Lax`,
+  } });
 }

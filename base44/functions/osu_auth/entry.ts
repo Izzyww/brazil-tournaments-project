@@ -3,7 +3,7 @@ import { secrets } from 'base44:runtime';
 import { readCookie, sessionCookie, clearSessionCookie, sessionToken, osuMe, resolveRoles } from "../../shared/staff.ts";
 import { openCredential } from "../../shared/osuCredentialVault.ts";
 import { RETURN_COOKIE, osuLoginStartUrl, startOsuLogin } from "../../shared/osuOAuthStart.ts";
-import { oauthFormPage, assertOAuthFormRequest } from "../../shared/osuOAuthPage.ts";
+import { assertOAuthFormRequest } from "../../shared/osuOAuthPage.ts";
 import { assertBrowserRequest, safeReturnPath } from "../../shared/osuBrowserRequest.ts";
 import { osuSessionView } from "../../shared/osuSessionView.ts";
 import { cacheIdentity, forgetIdentity, readIdentity } from "../../shared/osuIdentityCache.ts";
@@ -176,23 +176,28 @@ export default async function (req) {
     const url = new URL(req.url);
     const method = (req.method || "GET").toUpperCase();
 
-    // OAuth form policy revision 2026-09-15.2: origin-only referrers preserve
-    // Origin on browser POST navigations without disclosing code/state URLs.
-    // Cookie, nonce and same-origin validation are still mandatory.
+    // OAuth navigation revision 2026-09-15.3: use top-level GETs for Lax
+    // cookies, including the provider callback. The sealed, expiring browser
+    // cookie AND its unpredictable state must match before any token exchange.
+    let form = null;
     if (method === "GET") {
       if (url.searchParams.get("action") === "start") return await startOsuLogin(req, url);
-      const values = { code: url.searchParams.get("code") || "", state: url.searchParams.get("state") || "", error: url.searchParams.get("error") || "" };
-      if (values.code.length > 16384 || values.state.length > 128 || values.error.length > 256) return Response.json({ error: "Retorno OAuth inválido." }, { status: 400 });
-      return oauthFormPage("callback", values);
-    }
-
-    if (req.headers.get("Content-Type")?.toLowerCase().startsWith("application/x-www-form-urlencoded")) {
+      form = new URLSearchParams(url.search);
+      if (!form.has("action")) form.set("action", "callback");
+    } else if (req.headers.get("Content-Type")?.toLowerCase().startsWith("application/x-www-form-urlencoded")) {
+      // Support already-open confirmation pages without relaxing POST checks.
       assertOAuthFormRequest(req);
       const text = await req.text();
       if (text.length > 32768) return Response.json({ error: "Retorno OAuth inválido." }, { status: 400 });
-      const form = new URLSearchParams(text);
+      form = new URLSearchParams(text);
+    }
+
+    if (form) {
       const action = form.get("action");
       if (!["continue", "callback"].includes(action)) return Response.json({ error: "Etapa de login inválida." }, { status: 400 });
+      if ((form.get("code") || "").length > 16384 || (form.get("state") || "").length > 128 || (form.get("error") || "").length > 256) {
+        return Response.json({ error: "Retorno OAuth inválido." }, { status: 400 });
+      }
       const raw = readCookie(req, RETURN_COOKIE);
       let saved = null;
       try { if (raw) saved = await openCredential(decodeURIComponent(raw)); }
