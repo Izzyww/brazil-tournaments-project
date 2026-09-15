@@ -1,0 +1,57 @@
+{
+  "name": "OsuAuthEvent",
+  "type": "object",
+  "properties": {
+    "stage": {
+      "type": "string",
+      "description": "Flow stage this event records, e.g. callback, whoami, renew"
+    },
+    "result": {
+      "type": "string",
+      "description": "Outcome of the stage, e.g. issued, attempt, state_mismatch"
+    },
+    "origin": {
+      "type": "string",
+      "description": "Request origin the browser reported"
+    },
+    "ua": {
+      "type": "string",
+      "description": "Truncated User-Agent of the browser"
+    },
+    "has_cookie": {
+      "type": "boolean",
+      "default": false,
+      "description": "Whether the browser sent any Cookie header at all"
+    },
+    "cookie_len": {
+      "type": "integer",
+      "description": "Length of the Cookie header sent by the browser (no contents)"
+    }
+  },
+  "required": [
+    "stage",
+    "result"
+  ],
+  "rls": {
+    "read": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}
