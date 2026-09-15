@@ -1,7 +1,8 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.40';
 import { secrets } from 'base44:runtime';
 import { readCookie, sessionCookie, clearSessionCookie, sessionToken, osuMe, resolveRoles } from "../../shared/staff.ts";
-import { sealCredential, openCredential } from "../../shared/osuCredentialVault.ts";
+import { openCredential } from "../../shared/osuCredentialVault.ts";
+import { RETURN_COOKIE, osuLoginStartUrl, startOsuLogin } from "../../shared/osuOAuthStart.ts";
 import { assertBrowserRequest, safeReturnPath } from "../../shared/osuBrowserRequest.ts";
 import { osuSessionView } from "../../shared/osuSessionView.ts";
 import { cacheIdentity, forgetIdentity, readIdentity } from "../../shared/osuIdentityCache.ts";
@@ -11,11 +12,10 @@ import { queuedOsuFetch } from "../../shared/osuTransport.ts";
 
 // Origin policy revision 2026-09-15: include the confirmed custom domain.
 // OAuth credentials remain in a server-sealed HttpOnly cookie, never in JSON or URLs.
-const RETURN_COOKIE = "__Host-osu_oauth_return";
 const clearReturn = `${RETURN_COOKIE}=; Max-Age=0; Path=/; HttpOnly; SameSite=Lax; Secure`;
 
 function redirectTo(target, setCookies) {
-  const headers = new Headers({ Location: target });
+  const headers = new Headers({ Location: target, "Cache-Control": "no-store", "Referrer-Policy": "no-referrer" });
   for (const c of setCookies) headers.append("Set-Cookie", c);
   return new Response(null, { status: 302, headers });
 }
@@ -175,8 +175,9 @@ export default async function (req) {
     const url = new URL(req.url);
     const method = (req.method || "GET").toUpperCase();
 
-    // ---- Browser navigation: the osu! OAuth callback redirect ----
+    // First-party start navigation and the osu! OAuth callback share one origin.
     if (method === "GET") {
+      if (url.searchParams.get("action") === "start") return await startOsuLogin(req, url, clientId);
       const code = url.searchParams.get("code");
       const denied = url.searchParams.get("error");
 
@@ -242,14 +243,9 @@ export default async function (req) {
       const origin = req.headers.get("Origin") || url.origin;
       const redirectUri = origin + "/functions/osu_auth";
       if (body.redirect_uri && body.redirect_uri !== redirectUri) return Response.json({ error: "Retorno OAuth não permitido." }, { status: 400, headers });
-      const mode = body.state === "signup" ? "signup" : "login";
-      const nonce = crypto.randomUUID();
-      const saved = await sealCredential({ purpose: "osu-oauth-state:v2", nonce, mode, redirect_uri: redirectUri,
-        location: safeReturnPath(body.return_to), expires: Date.now() + 600000 });
-      const authUrl = "https://osu.ppy.sh/oauth/authorize?" + new URLSearchParams({ client_id: clientId,
-        redirect_uri: redirectUri, response_type: "code", scope: "identify", state: nonce });
-      return Response.json({ authUrl }, { headers: { ...headers,
-        "Set-Cookie": `${RETURN_COOKIE}=${encodeURIComponent(saved)}; Max-Age=600; Path=/; HttpOnly; Secure; SameSite=Lax` } });
+      // The SDK request prepares navigation only; the GET establishes the
+      // browser-bound state cookie before redirecting to osu! in one response.
+      return Response.json({ authUrl: osuLoginStartUrl(origin, body.state, body.return_to) }, { headers });
     }
 
     if (body.action === "setPlaystyle") {
