@@ -8,7 +8,7 @@ export function osuUnavailable(seconds = 30, reason = "temporary_unavailability"
 }
 
 
-export async function queuedOsuFetch(svc, url, init = {}, lane = "osu-api") {
+export async function queuedOsuFetch(svc, url, init = {}, lane = "osu-api", options = {}) {
   if (!svc) throw osuUnavailable(30, "local_configuration", "Não foi possível inicializar a conexão do site.");
   const deadline = Date.now() + 10000;
   let gate, cooldown, reserved = false;
@@ -49,10 +49,11 @@ export async function queuedOsuFetch(svc, url, init = {}, lane = "osu-api") {
     const raw = response.headers.get("Retry-After");
     const delay = raw && Number.isFinite(Number(raw)) ? Number(raw) * 1000 : Date.parse(raw || "") - Date.now();
     const until = Date.now() + Math.max(300000, Number.isFinite(delay) ? delay : 300000);
-    await svc.entities.OsuRequestState.updateMany({ key: { $in: ["osu-api", "osu-oauth"] } }, { $max: { blocked_until: until } });
     console.warn("osu_http_429", { lane, transport_revision: "2026-09-12.5", cf_ray: response.headers.get("CF-Ray"), retry_after: Math.ceil((until - Date.now()) / 1000),
       content_type: response.headers.get("Content-Type"), server: response.headers.get("Server"),
       quota_limit: response.headers.get("X-RateLimit-Limit"), quota_remaining: response.headers.get("X-RateLimit-Remaining") });
+    if (options.defer429Cooldown) return response;
+    await svc.entities.OsuRequestState.updateMany({ key: { $in: ["osu-api", "osu-oauth"] } }, { $max: { blocked_until: until } });
     await response.body?.cancel();
     throw osuUnavailable((until - Date.now()) / 1000, "upstream_http_429", "O osu! recusou a conexão com HTTP 429; isso não confirma que a cota da aplicação foi excedida.");
   }

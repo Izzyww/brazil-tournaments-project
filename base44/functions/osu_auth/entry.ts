@@ -54,12 +54,20 @@ function exchangeFailureReason(status, detail) {
   return "osu! token exchange failed";
 }
 
-// OAuth requests use the same pacing/cooldown as other function instances.
-// Never automatically replay a potentially consumed authorization code.
+// OAuth requests use the same pacing as other function instances. A 429 does
+// not consume an authorization code, so one configured proxy route may be tried.
 async function fetchWithRoutes(routes, path, init, svc) {
-  // One bounded attempt. Respect the shared cooldown instead of replaying an
-  // authorization code or immediately routing around a Retry-After response.
-  return queuedOsuFetch(svc, routes[0] + path, init, path === "/oauth/token" ? "osu-oauth" : "osu-api");
+  const lane = path === "/oauth/token" ? "osu-oauth" : "osu-api";
+  for (let index = 0; index < routes.length; index += 1) {
+    const hasFallback = index < routes.length - 1;
+    const response = await queuedOsuFetch(svc, routes[index] + path, init, lane, {
+      defer429Cooldown: hasFallback,
+    });
+    if (response.status !== 429 || !hasFallback) return response;
+    await response.body?.cancel();
+    console.warn("osu_oauth_proxy_fallback", { lane, path });
+  }
+  return null;
 }
 
 // Exchange the single-use authorization code, load the profile, resolve staff
@@ -70,13 +78,8 @@ async function buildLoginPayload(req, code, redirectUri, createSignup) {
   const clientId = secrets.get("OSU_CLIENT_ID");
   const clientSecret = secrets.get("OSU_CLIENT_SECRET");
 
-  // osu! 429-throttles egress IPs in long, bursty windows: the shared backend
-  // IP gets caught in them often, and the proxy worker can be throttled on its
-  // own. Retrying a single route can't outlast a window, so the exchange walks
-  // every available route — direct, then the OSU_PROXY_URL worker (when
-  // configured), then direct once more. A 429 never consumes the single-use
-  // code, so switching routes is safe; any other status is a definitive
-  // answer (success or hard failure) and stops the walk immediately.
+  // Try osu! directly first. If that route responds with 429, use the
+  // configured OSU_PROXY_URL once; all non-429 responses are definitive.
   let proxyUrl = "";
   try {
     proxyUrl = (secrets.get("OSU_PROXY_URL") || "")
@@ -85,7 +88,7 @@ async function buildLoginPayload(req, code, redirectUri, createSignup) {
       .replace(/\/api\/v2\/?$/, "");
   } catch (_) {}
   const tokenRoutes = proxyUrl
-    ? ["https://osu.ppy.sh", proxyUrl, "https://osu.ppy.sh"]
+    ? ["https://osu.ppy.sh", proxyUrl]
     : ["https://osu.ppy.sh"];
 
   const tokenRes = await fetchWithRoutes(tokenRoutes, "/oauth/token", {
@@ -113,7 +116,7 @@ async function buildLoginPayload(req, code, redirectUri, createSignup) {
   const expiresAt = new Date(Date.now() + expiresIn * 1000).toISOString();
 
   const meRoutes = proxyUrl
-    ? ["https://osu.ppy.sh/api/v2", proxyUrl + "/api/v2", "https://osu.ppy.sh/api/v2"]
+    ? ["https://osu.ppy.sh/api/v2", proxyUrl + "/api/v2"]
     : ["https://osu.ppy.sh/api/v2"];
   const meRes = await fetchWithRoutes(meRoutes, "/me", {
     headers: { Authorization: "Bearer " + token.access_token, Accept: "application/json" },
