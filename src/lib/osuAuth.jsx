@@ -9,6 +9,26 @@ import { saveLoginReturn, consumeLoginReturn } from "@/components/navigation/pag
 const OsuAuthContext = createContext(null);
 const KEY = "browc-osu-session";
 
+function sanitizedSession(session) {
+  if (!session) return null;
+  const { access_token, expires_at, refresh_available, ...safe } = session;
+  return safe;
+}
+
+function readStoredSession() {
+  try {
+    const stored = JSON.parse(localStorage.getItem(KEY) || "null");
+    const safe = sanitizedSession(stored);
+    if (safe && JSON.stringify(safe) !== JSON.stringify(stored)) {
+      localStorage.setItem(KEY, JSON.stringify(safe));
+    }
+    return safe;
+  } catch {
+    localStorage.removeItem(KEY);
+    return null;
+  }
+}
+
 // Module-level cache of roster usernames so we only fetch once per session.
 let _rosterUsernames = null;
 async function loadRosterUsernames() {
@@ -40,13 +60,11 @@ function computeIsOwcPlayer(username, osuUserId, rosterSet) {
   return false;
 }
 
-// Maps an osu_auth login payload (profile + roles + token) to the session
-// object stored in localStorage. The login callback also sets an HttpOnly
-// cookie with the same token; the backend prefers that cookie and only falls
-// back to this copy when the cookie can't reach it (e.g. the app is served
-// from a different host than the OAuth callback).
+// Maps the osu_auth login payload to browser UI state. Authentication stays
+// exclusively in the HttpOnly cookie; localStorage receives only the sanitized
+// profile and role snapshot through setSession.
 export function sessionFromLoginPayload(payload) {
-  const { profile, isAdmin, roles, isStaff, access_token, expires_at, refresh_available } = payload;
+  const { profile, isAdmin, roles, isStaff, expires_at, refresh_available } = payload;
   return {
     osu_user_id: profile.osu_user_id,
     username: profile.username,
@@ -61,7 +79,6 @@ export function sessionFromLoginPayload(payload) {
     isAdmin,
     roles: roles || (isAdmin ? ["admin"] : []),
     isStaff: isStaff ?? isAdmin,
-    access_token,
     expires_at,
     refresh_available: !!refresh_available,
   };
@@ -70,18 +87,13 @@ export function sessionFromLoginPayload(payload) {
 export function OsuAuthProvider({ children }) {
   const navigate = useNavigate();
   useRememberedPage();
-  const [session, setSessionState] = useState(() => {
-    try {
-      return JSON.parse(localStorage.getItem(KEY) || "null");
-    } catch {
-      return null;
-    }
-  });
+  const [session, setSessionState] = useState(readStoredSession);
 
   const setSession = useCallback((s) => {
     setSessionState((prev) => {
       const next = typeof s === "function" ? s(prev) : s;
-      if (next) localStorage.setItem(KEY, JSON.stringify(next));
+      const safe = sanitizedSession(next);
+      if (safe) localStorage.setItem(KEY, JSON.stringify(safe));
       else localStorage.removeItem(KEY);
       return next;
     });
@@ -91,7 +103,14 @@ export function OsuAuthProvider({ children }) {
   useEffect(() => {
     const sync = event => {
       if (event.key !== KEY) return;
-      try { setSessionState(JSON.parse(event.newValue || "null")); } catch { /* ignore malformed storage */ }
+      try {
+        const stored = JSON.parse(event.newValue || "null");
+        const safe = sanitizedSession(stored);
+        setSessionState(safe);
+        if (safe && JSON.stringify(safe) !== JSON.stringify(stored)) {
+          localStorage.setItem(KEY, JSON.stringify(safe));
+        }
+      } catch { /* ignore malformed storage */ }
     };
     window.addEventListener("storage", sync);
     return () => window.removeEventListener("storage", sync);
@@ -99,10 +118,9 @@ export function OsuAuthProvider({ children }) {
 
   // Wipe the local profile copy and ask the backend to drop the session cookie.
   const logout = useCallback(() => {
-    const access_token = session?.access_token;
     setSession(null);
-    base44.functions.invoke("osu_auth", { action: "logout", access_token }).catch(() => {});
-  }, [setSession, session?.access_token]);
+    base44.functions.invoke("osu_auth", { action: "logout" }).catch(() => {});
+  }, [setSession]);
 
   const [lastLogin, setLastLogin] = useState(null);
   const [loginError, setLoginError] = useState("");
@@ -160,27 +178,27 @@ export function OsuAuthProvider({ children }) {
     window.location.href = res.data.authUrl;
   }, []);
 
-  // Refresh display flags from the credential-verified identity, never a supplied ID.
+  // Refresh display flags from the credential-verified cookie identity.
   // These flags are cosmetic; administrative routes independently verify access.
   useEffect(() => {
-    if (!session?.osu_user_id) return;
+    const osuUserId = session?.osu_user_id;
+    if (!osuUserId) return;
     let cancelled = false;
-    const token = session.access_token;
     base44.functions
-      .invoke("admin_api", { action: "lookupRoles", access_token: token })
+      .invoke("admin_api", { action: "lookupRoles" })
       .then(({ data }) => {
         if (cancelled) return;
-        setSession(prev => prev && prev.access_token === token ? {
+        setSession(prev => prev?.osu_user_id === osuUserId ? {
           ...prev, roles: data.roles || [], isAdmin: !!data.isAdmin, isStaff: !!data.isStaff,
         } : prev);
       })
       .catch(() => {
-        if (!cancelled) setSession(prev => prev && prev.access_token === token ? {
+        if (!cancelled) setSession(prev => prev?.osu_user_id === osuUserId ? {
           ...prev, roles: [], isAdmin: false, isStaff: false,
         } : prev);
       });
     return () => { cancelled = true; };
-  }, [session?.osu_user_id, session?.access_token, setSession]);
+  }, [session?.osu_user_id, setSession]);
 
   // Enrich the session with isOwcPlayer and alreadyRegistered once a user is logged in.
   useEffect(() => {

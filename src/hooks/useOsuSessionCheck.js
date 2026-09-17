@@ -2,9 +2,9 @@ import { useEffect } from "react";
 import { base44 } from "@/api/base44Client";
 
 export default function useOsuSessionCheck(session, setSession, setLoginError) {
-  const token = session?.access_token;
+  const osuUserId = session?.osu_user_id;
   useEffect(() => {
-    if (!token) return;
+    if (!osuUserId) return;
     let cancelled = false, pending = false, timer, nextCheck = 0;
     const schedule = delay => {
       nextCheck = Date.now() + delay;
@@ -16,15 +16,15 @@ export default function useOsuSessionCheck(session, setSession, setLoginError) {
       if (document.hidden) { schedule(60000); return; }
       pending = true;
       try {
-        const { data } = await base44.functions.invoke("osu_auth", { action: "renew", access_token: token });
+        const { data } = await base44.functions.invoke("osu_auth", { action: "renew" });
         if (cancelled) return;
         if (data.authenticated === false) {
-          setSession(prev => prev?.access_token === token ? null : prev);
+          setSession(prev => prev?.osu_user_id === osuUserId ? null : prev);
           setLoginError("Sua sessão osu! expirou ou foi revogada. Entre novamente.");
           return;
         }
-        setSession(prev => prev?.access_token === token ? { ...prev,
-          access_token: data.access_token || token, expires_at: data.expires_at || prev.expires_at,
+        setSession(prev => prev?.osu_user_id === osuUserId ? { ...prev,
+          expires_at: data.expires_at || prev.expires_at,
           refresh_available: !!data.refresh_available,
         } : prev);
         const expiry = Date.parse(data.expires_at || "");
@@ -38,5 +38,5 @@ export default function useOsuSessionCheck(session, setSession, setLoginError) {
     check();
     document.addEventListener("visibilitychange", onVisible);
     return () => { cancelled = true; clearTimeout(timer); document.removeEventListener("visibilitychange", onVisible); };
-  }, [token, setSession, setLoginError]);
+  }, [osuUserId, setSession, setLoginError]);
 }
