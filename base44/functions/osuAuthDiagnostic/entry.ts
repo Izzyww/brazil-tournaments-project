@@ -1,5 +1,4 @@
 import { createClientFromRequest } from "npm:@base44/sdk@0.8.44";
-import { secrets } from "base44:runtime";
 import { queuedOsuFetch } from "../../shared/osuTransport.ts";
 
 async function probe(svc, origin, token = null) {
@@ -39,15 +38,9 @@ export default async function(req) {
     const svc = client.asServiceRole;
     const gates = await svc.entities.OsuRequestState.list();
     const [cache] = await svc.entities.OsuTokenCache.list("-created_date", 1);
-    if (!cache?.access_token || Date.parse(cache.expires_at) <= Date.now()) return Response.json({ error: "No unexpired app token; no requests sent." }, { status: 409 });
-    const direct = await probe(svc, "https://osu.ppy.sh", cache.access_token);
-    const raw = (secrets.get("OSU_PROXY_URL") || "").trim().replace(/\/+$/, "").replace(/\/api\/v2$/, "");
-    let proxy = null;
-    if (raw && new URL(raw).protocol === "https:") {
-      await new Promise(resolve => setTimeout(resolve, 2000));
-      proxy = await probe(svc, raw, cache.access_token);
-    }
-    return Response.json({ revision: "auth-diagnostic-2-authenticated", now: new Date().toISOString(), direct, proxy,
+    const token = cache?.access_token && Date.parse(cache.expires_at) > Date.now() ? cache.access_token : null;
+    const proxy = await probe(svc, "https://osu.ppy.sh", token);
+    return Response.json({ revision: "auth-diagnostic-3-proxy-only", now: new Date().toISOString(), route: "proxy", authenticated_probe: !!token, proxy,
       gates: gates.map(({ key, next_start, blocked_until }) => ({ key, next_start, blocked_until })),
     }, { headers: { "Cache-Control": "no-store" } });
   } catch (error) { return Response.json({ error: error.message }, { status: 500 }); }

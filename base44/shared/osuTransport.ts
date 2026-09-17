@@ -1,5 +1,6 @@
-// Revision 2026-09-12.5: 30 outbound requests per rolling minute, fail closed.
-// All callers share the ledger and cooldown; redirects/retries cannot bypass it.
+// Proxy-only transport: all osu! callers share routing, pacing and cooldown.
+// Redirects cannot bypass the configured proxy or the request budget.
+import { secrets } from "base44:runtime";
 import { claimMinuteBudget } from "./osuRequestBudget.ts";
 const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
 export function osuUnavailable(seconds = 30, reason = "temporary_unavailability", message = "Serviço temporariamente indisponível.") {
@@ -8,8 +9,16 @@ export function osuUnavailable(seconds = 30, reason = "temporary_unavailability"
 }
 
 
-export async function queuedOsuFetch(svc, url, init = {}, lane = "osu-api", options = {}) {
+export async function queuedOsuFetch(svc, url, init = {}, lane = "osu-api") {
   if (!svc) throw osuUnavailable(30, "local_configuration", "Não foi possível inicializar a conexão do site.");
+  const rawProxy = (secrets.get("OSU_PROXY_URL") || "").trim().replace(/\/+$/, "").replace(/\/api\/v2$/, "");
+  if (!rawProxy) throw osuUnavailable(30, "proxy_configuration", "O proxy do osu! não está configurado.");
+  const proxy = new URL(rawProxy);
+  const upstream = new URL(url);
+  if (!["https:", "http:"].includes(proxy.protocol) || proxy.username || proxy.password || proxy.search || proxy.hash || upstream.origin !== "https://osu.ppy.sh") {
+    throw osuUnavailable(30, "proxy_configuration", "A configuração do proxy do osu! é inválida.");
+  }
+  const target = rawProxy + upstream.pathname + upstream.search;
   const deadline = Date.now() + 10000;
   let gate, cooldown, reserved = false;
   while (Date.now() < deadline) {
@@ -39,7 +48,7 @@ export async function queuedOsuFetch(svc, url, init = {}, lane = "osu-api", opti
   // A delayed worker must discard its grant, not burst later with stale permits.
   if (Date.now() >= dispatchUntil) throw osuUnavailable(2, "stale_reservation");
   let response;
-  try { response = await fetch(url, { ...init, headers, redirect: "manual", signal: AbortSignal.timeout(12000) }); }
+  try { response = await fetch(target, { ...init, headers, redirect: "manual", signal: AbortSignal.timeout(12000) }); }
   catch (error) {
     const timeout = error.name === "TimeoutError" || error.name === "AbortError";
     console.warn("osu_transport_failure", { lane, reason: timeout ? "timeout" : "network" });
@@ -52,7 +61,6 @@ export async function queuedOsuFetch(svc, url, init = {}, lane = "osu-api", opti
     console.warn("osu_http_429", { lane, transport_revision: "2026-09-12.5", cf_ray: response.headers.get("CF-Ray"), retry_after: Math.ceil((until - Date.now()) / 1000),
       content_type: response.headers.get("Content-Type"), server: response.headers.get("Server"),
       quota_limit: response.headers.get("X-RateLimit-Limit"), quota_remaining: response.headers.get("X-RateLimit-Remaining") });
-    if (options.defer429Cooldown) return response;
     await svc.entities.OsuRequestState.updateMany({ key: { $in: ["osu-api", "osu-oauth"] } }, { $max: { blocked_until: until } });
     await response.body?.cancel();
     throw osuUnavailable((until - Date.now()) / 1000, "upstream_http_429", "O osu! recusou a conexão com HTTP 429; isso não confirma que a cota da aplicação foi excedida.");

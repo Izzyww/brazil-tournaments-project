@@ -6,33 +6,10 @@ import { secrets } from "base44:runtime";
 import { queuedOsuFetch, osuUnavailable } from "./osuTransport.ts";
 import { cachedMapData, storeMapBatch } from "./osuMapCache.ts";
 
-// When OSU_PROXY_URL is set (a deployed Cloudflare Worker reverse-proxying
-// osu.ppy.sh), all token + API calls route through it to dodge the shared
-// backend IP that osu! throttles. OSU_PROXY_TOKEN is sent as x-proxy-token so
-// the worker can reject strangers using it as an open proxy.
-const _read = (name, fallback = "") => {
-  try { return (secrets.get(name) || fallback).trim().replace(/\/+$/, ""); } catch { return fallback; }
-};
-// Normalize: the ILW8 proxy base is the bare worker URL (e.g.
-// https://osu-api-proxy.<sub>.workers.dev). If someone pasted it with
-// /api/v2 or /api/v2/ already on the end, strip that — we append the path
-// ourselves below, and a doubled /api/v2/api/v2 returns 403/404 from osu!.
-// Direct to osu.ppy.sh — the worker proxy caused intermittent errors, so
-// we reverted to the old reliable direct path. (OSU_PROXY_URL is ignored.)
-const PROXY_URL = "";
-const PROXY_TOKEN = "";
+// Canonical endpoint names; queuedOsuFetch rewrites every request to OSU_PROXY_URL.
 const OSU_ORIGIN = "https://osu.ppy.sh";
 const TOKEN_URL = `${OSU_ORIGIN}/oauth/token`;
 const API = `${OSU_ORIGIN}/api/v2`;
-
-// Merge the proxy's shared-secret gate into outbound headers (no-op when the
-// proxy is open / no secret configured). The ILW8 osu-api-proxy reads the
-// secret from the X-Proxy-Secret header (or ?proxy_secret= query), so we send
-// it that way only when OSU_PROXY_TOKEN is set.
-function withProxy(headers) {
-  if (!PROXY_URL || !PROXY_TOKEN) return headers;
-  return { ...headers, "X-Proxy-Secret": PROXY_TOKEN };
-}
 
 // osu! app token, cached in the OsuTokenCache entity. Tokens last ~1h, so
 // caching one (instead of fetching per call) is what actually keeps us off
@@ -77,7 +54,7 @@ async function loadAppToken(svc) {
   try {
     res = await queuedOsuFetch(svc, TOKEN_URL, {
       method: "POST",
-      headers: withProxy({ "Content-Type": "application/json", Accept: "application/json" }),
+      headers: { "Content-Type": "application/json", Accept: "application/json" },
       body: JSON.stringify({ client_id: parseInt(clientId, 10), client_secret: clientSecret, grant_type: "client_credentials", scope: "public" }),
     }, "osu-oauth");
   } catch (error) {
@@ -126,11 +103,11 @@ export async function readCachedToken(svc) {
 
 async function authHeaders(token) {
   const value = typeof token === "function" ? await token() : token;
-  return withProxy({
+  return {
     Authorization: "Bearer " + value,
     Accept: "application/json",
     "Content-Type": "application/json",
-  });
+  };
 }
 
 // Fetch a beatmap (base object) + its mod-adjusted attributes from osu! API v2.

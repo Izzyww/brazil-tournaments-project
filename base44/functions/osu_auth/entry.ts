@@ -54,21 +54,6 @@ function exchangeFailureReason(status, detail) {
   return "osu! token exchange failed";
 }
 
-// OAuth requests use the same pacing as other function instances. A 429 does
-// not consume an authorization code, so one configured proxy route may be tried.
-async function fetchWithRoutes(routes, path, init, svc) {
-  const lane = path === "/oauth/token" ? "osu-oauth" : "osu-api";
-  for (let index = 0; index < routes.length; index += 1) {
-    const hasFallback = index < routes.length - 1;
-    const response = await queuedOsuFetch(svc, routes[index] + path, init, lane, {
-      defer429Cooldown: hasFallback,
-    });
-    if (response.status !== 429 || !hasFallback) return response;
-    await response.body?.cancel();
-    console.warn("osu_oauth_proxy_fallback", { lane, path });
-  }
-  return null;
-}
 
 // Exchange the single-use authorization code, load the profile, resolve staff
 // roles and (optionally) create/update the tryout signup. Shared by the
@@ -78,20 +63,8 @@ async function buildLoginPayload(req, code, redirectUri, createSignup) {
   const clientId = secrets.get("OSU_CLIENT_ID");
   const clientSecret = secrets.get("OSU_CLIENT_SECRET");
 
-  // Try osu! directly first. If that route responds with 429, use the
-  // configured OSU_PROXY_URL once; all non-429 responses are definitive.
-  let proxyUrl = "";
-  try {
-    proxyUrl = (secrets.get("OSU_PROXY_URL") || "")
-      .trim()
-      .replace(/\/+$/, "")
-      .replace(/\/api\/v2\/?$/, "");
-  } catch (_) {}
-  const tokenRoutes = proxyUrl
-    ? ["https://osu.ppy.sh", proxyUrl]
-    : ["https://osu.ppy.sh"];
-
-  const tokenRes = await fetchWithRoutes(tokenRoutes, "/oauth/token", {
+  // The shared transport sends OAuth and API requests only through OSU_PROXY_URL.
+  const tokenRes = await queuedOsuFetch(createClientFromRequest(req).asServiceRole, "https://osu.ppy.sh/oauth/token", {
     method: "POST",
     headers: { "Content-Type": "application/json", Accept: "application/json" },
     body: JSON.stringify({
@@ -101,7 +74,7 @@ async function buildLoginPayload(req, code, redirectUri, createSignup) {
       grant_type: "authorization_code",
       redirect_uri: redirectUri,
     }),
-  }, createClientFromRequest(req).asServiceRole);
+  }, "osu-oauth");
   if (!tokenRes || !tokenRes.ok) {
     const detail = tokenRes ? await tokenRes.text().catch(() => "") : "";
     const err = new Error(exchangeFailureReason(tokenRes ? tokenRes.status : 0, detail));
@@ -115,12 +88,9 @@ async function buildLoginPayload(req, code, redirectUri, createSignup) {
   }
   const expiresAt = new Date(Date.now() + expiresIn * 1000).toISOString();
 
-  const meRoutes = proxyUrl
-    ? ["https://osu.ppy.sh/api/v2", proxyUrl + "/api/v2"]
-    : ["https://osu.ppy.sh/api/v2"];
-  const meRes = await fetchWithRoutes(meRoutes, "/me", {
+  const meRes = await queuedOsuFetch(createClientFromRequest(req).asServiceRole, "https://osu.ppy.sh/api/v2/me", {
     headers: { Authorization: "Bearer " + token.access_token, Accept: "application/json" },
-  }, createClientFromRequest(req).asServiceRole);
+  });
   if (!meRes || !meRes.ok) {
     const reason =
       meRes && meRes.status === 429
