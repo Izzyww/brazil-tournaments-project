@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useParams } from "react-router-dom";
-import { Loader2, AlertCircle } from "lucide-react";
+import { Loader2, AlertCircle, RefreshCw } from "lucide-react";
 import { base44 } from "@/api/base44Client";
 import { useOsuAuth } from "@/lib/osuAuth";
 import { useDanProgress } from "@/hooks/useDanProgress";
@@ -25,6 +25,7 @@ export default function Player() {
   const [playstyle, setPlaystyle] = useState("mouse");
   const [hasProfile, setHasProfile] = useState(false);
   const [savingStyle, setSavingStyle] = useState(false);
+  const [refreshing, setRefreshing] = useState(false);
   const { skills, badges, loading: loadingDans, error: skillsError } = useDanProgress(user?.id);
   const danRank = useDanRank(user?.id);
 
@@ -35,7 +36,7 @@ export default function Player() {
     setUser(null);
     setError(null);
     base44.functions
-      .invoke("osu_api", { action: "user", osu_user_id: playerRef })
+      .invoke("osu_api", { action: "user_cached", osu_user_id: playerRef })
       .then((res) => setUser(res.data))
       .catch((e) => setError(e?.message || "Falha ao carregar perfil."));
   }, [playerRef]);
@@ -55,6 +56,24 @@ export default function Player() {
       })
       .catch(() => setHasProfile(false));
   }, [user?.id]);
+
+  const refreshProfile = async () => {
+    if (refreshing) return;
+    setRefreshing(true);
+    try {
+      const res = await base44.functions.invoke("osu_api", {
+        action: "refresh_user",
+        osu_user_id: playerRef,
+        access_token: session?.access_token,
+      });
+      setUser(res.data);
+      setError(null);
+    } catch (e) {
+      setError(e?.response?.data?.error || e?.message || "Falha ao atualizar perfil.");
+    } finally {
+      setRefreshing(false);
+    }
+  };
 
   const changePlaystyle = async (next) => {
     if (savingStyle || !session?.access_token) return;
@@ -79,7 +98,20 @@ export default function Player() {
     <div className="min-h-screen bg-background text-foreground">
       <Navbar />
       <main className="mx-auto max-w-5xl px-4 py-8 sm:px-6">
-        <div className="text-xs text-muted-foreground">Informações do jogador</div>
+        <div className="flex items-center justify-between gap-4">
+          <div className="text-xs text-muted-foreground">Informações do jogador</div>
+          {session?.isAdmin && (
+            <button
+              type="button"
+              onClick={refreshProfile}
+              disabled={refreshing}
+              className="inline-flex items-center gap-2 border border-border bg-card px-3 py-2 text-xs font-medium text-muted-foreground transition-colors hover:text-foreground disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              <RefreshCw className={`h-3.5 w-3.5 ${refreshing ? "animate-spin" : ""}`} />
+              {refreshing ? "Atualizando" : "Atualizar"}
+            </button>
+          )}
+        </div>
 
         <div className="mt-6">
           <PlayerBanner user={user} fallbackName={fallbackName} />

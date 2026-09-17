@@ -5,6 +5,7 @@ import { cacheIdentity, forgetIdentity, readIdentity } from "../../shared/osuIde
 import { saveRefreshCredential, renewOsuCredential } from "../../shared/osuTokenRefresh.ts";
 // Bundle shared osu! transport revision 2026-09-12.5: strict rolling 30/minute, global cooldown.
 import { queuedOsuFetch } from "../../shared/osuTransport.ts";
+import { upsertPlayerCache } from "../../shared/playerCache.ts";
 
 // Server-side osu! OAuth login, browser-redirect style:
 //   1. The SPA calls (POST) action=authorize to get the osu! authorize URL.
@@ -102,6 +103,11 @@ async function buildLoginPayload(req, code, redirectUri, createSignup) {
   }
   const p = await meRes.json();
   const stats = p.statistics || {};
+
+  // Keep a durable public profile snapshot so profile views do not need osu! API calls.
+  try {
+    await upsertPlayerCache(createClientFromRequest(req).asServiceRole, p);
+  } catch (_) {}
 
   // Roles/signup are best-effort: the browser callback GET may arrive without
   // app auth, and the client-side lookupRoles refresh fixes stale roles after

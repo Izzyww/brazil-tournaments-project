@@ -1,0 +1,89 @@
+{
+  "name": "PlayerCache",
+  "type": "object",
+  "properties": {
+    "osu_user_id": {
+      "type": "string",
+      "description": "Unique osu! user id for this cached profile"
+    },
+    "username": {
+      "type": "string"
+    },
+    "avatar_url": {
+      "type": "string",
+      "format": "uri"
+    },
+    "cover_url": {
+      "type": "string"
+    },
+    "country_code": {
+      "type": "string"
+    },
+    "country_name": {
+      "type": "string"
+    },
+    "global_rank": {
+      "type": "integer"
+    },
+    "country_rank": {
+      "type": "integer"
+    },
+    "pp": {
+      "type": "number"
+    },
+    "accuracy": {
+      "type": "number"
+    },
+    "play_count": {
+      "type": "integer"
+    },
+    "title": {
+      "type": "string"
+    },
+    "title_url": {
+      "type": "string"
+    },
+    "join_date": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "playstyle": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "default": []
+    },
+    "is_online": {
+      "type": "boolean",
+      "default": false
+    },
+    "cached_at": {
+      "type": "string",
+      "format": "date-time"
+    }
+  },
+  "required": [
+    "osu_user_id",
+    "username",
+    "cached_at"
+  ],
+  "rls": {
+    "read": {},
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

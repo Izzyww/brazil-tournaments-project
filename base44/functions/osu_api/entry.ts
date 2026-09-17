@@ -8,6 +8,7 @@ import { createClientFromRequest } from 'npm:@base44/sdk@0.8.40';
 import { computeModdedAttrs, getBeatmapAttrs, getBeatmap, getBeatmapsBatch, getAppToken, getMatch, getUser, modToArray } from "../../shared/osuApi.ts";
 // Bundle shared osu! transport revision 2026-09-12.5: strict rolling 30/minute, global cooldown.
 import { verifyStaff, sessionToken } from "../../shared/staff.ts";
+import { playerCacheResponse, upsertPlayerCache } from "../../shared/playerCache.ts";
 
 export default async function (req) {
   try {
@@ -16,13 +17,28 @@ export default async function (req) {
     const base44 = createClientFromRequest(req);
     const svc = base44.asServiceRole;
 
-    // Public: osu! profile lookup by id (used by the player profile page).
-    if (body.action === "user") {
+    // Public profile reads use the database first. Only a cache miss reaches osu!.
+    if (body.action === "user_cached" || body.action === "user") {
       if (!body.osu_user_id) return Response.json({ error: "osu_user_id required" }, { status: 400 });
+      if (body.action === "user_cached") {
+        const cached = await svc.entities.PlayerCache.filter({ osu_user_id: String(body.osu_user_id) }, "-updated_date", 1);
+        if (cached?.[0]) return Response.json(playerCacheResponse(cached[0]));
+      }
       const token = () => getAppToken(svc);
       const data = await getUser(token, body.osu_user_id, svc);
+      await upsertPlayerCache(svc, data);
       return Response.json(data);
     }
+
+    if (body.action === "refresh_user") {
+      if (!body.osu_user_id) return Response.json({ error: "osu_user_id required" }, { status: 400 });
+      const staff = await verifyStaff(sessionToken(req, body), svc);
+      if (!staff || !staff.roles.includes("admin")) return Response.json({ error: "Forbidden" }, { status: 403 });
+      const data = await getUser(() => getAppToken(svc), body.osu_user_id, svc);
+      await upsertPlayerCache(svc, data);
+      return Response.json(data);
+    }
+
     const staff = await verifyStaff(sessionToken(req, body), svc);
     if (!staff) return Response.json({ error: "Unauthorized — not staff or session expired." }, { status: 401 });
     // beatmap + match are pooling tools — admin or pooler role required.
@@ -215,7 +231,7 @@ export default async function (req) {
       return Response.json({ ok: true, resolved: out.length });
     }
 
-    return Response.json({ error: "Unknown action (use 'user', 'beatmap', 'match' or 'collection')" }, { status: 400 });
+    return Response.json({ error: "Unknown action (use 'user_cached', 'refresh_user', 'beatmap', 'match' or 'collection')" }, { status: 400 });
   } catch (error) {
     return Response.json({ error: error.message, retry_after: error.retryAfter || null }, { status: error.status === 503 ? 503 : 500, headers: error.retryAfter ? { "Retry-After": String(error.retryAfter) } : {} });
   }
