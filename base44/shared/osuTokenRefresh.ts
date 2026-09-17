@@ -20,7 +20,8 @@ export async function renewOsuCredential(svc, token) {
   if (row.rotation_encrypted && row.rotation_until > Date.now()) return openCredential(row.rotation_encrypted);
   if (!row.refresh_encrypted) return null;
   const expiry = Date.parse(row.token_expires_at);
-  if (!Number.isFinite(expiry) || Date.now() > expiry + 60000) return { authenticated: false };
+  const sessionDeadline = expiry + 30 * 24 * 60 * 60 * 1000;
+  if (!Number.isFinite(expiry) || Date.now() > sessionDeadline) return { authenticated: false };
   if (expiry - Date.now() > 300000) return { authenticated: true, expires_at: row.token_expires_at, refresh_available: true };
   const owner = crypto.randomUUID();
   const claim = await svc.entities.OsuIdentityCache.updateMany(

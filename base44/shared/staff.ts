@@ -20,8 +20,10 @@ import { queuedOsuFetch } from "./osuTransport.ts";
 export const ADMIN_OSU_IDS = ["15225729"];
 export const VALID_ROLES = ["admin", "news", "pooler", "ref"];
 export const SESSION_COOKIE = "osu_token";
-// osu! user tokens last 24h; the cookie dies with the token.
-export const SESSION_MAX_AGE = 86400;
+// Keep the HttpOnly session handle for 30 days. Even after the osu! access
+// token expires, the backend can use it to locate the encrypted refresh
+// credential and rotate the session without requiring a new login.
+export const SESSION_MAX_AGE = 30 * 24 * 60 * 60;
 
 export function readCookie(req, name) {
   const raw = req.headers.get("Cookie") || "";

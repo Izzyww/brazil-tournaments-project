@@ -226,7 +226,7 @@ export default async function (req) {
       // different host than this callback, where the cookie can't ride along.
       return redirectTo(
         base + "#osu_login=" + encodeURIComponent(JSON.stringify(payload)),
-        [clearReturn, sessionCookie(payload.access_token, (Date.parse(payload.expires_at) - Date.now()) / 1000)]
+        [clearReturn, sessionCookie(payload.access_token)]
       );
     }
 
@@ -246,7 +246,7 @@ export default async function (req) {
       const result = await renewOsuCredential(createClientFromRequest(req).asServiceRole, tok);
       if (result) {
         const headers = { "Cache-Control": "no-store" };
-        if (result.access_token) headers["Set-Cookie"] = sessionCookie(result.access_token, (Date.parse(result.expires_at) - Date.now()) / 1000);
+        if (result.access_token) headers["Set-Cookie"] = sessionCookie(result.access_token);
         return Response.json({ ok: true, ...result }, { headers });
       }
     }
