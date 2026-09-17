@@ -22,6 +22,9 @@
     "country_name": {
       "type": "string"
     },
+    "location": {
+      "type": "string"
+    },
     "global_rank": {
       "type": "integer"
     },
@@ -35,6 +38,9 @@
       "type": "number"
     },
     "play_count": {
+      "type": "integer"
+    },
+    "playtime": {
       "type": "integer"
     },
     "title": {

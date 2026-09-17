@@ -350,7 +350,7 @@ export async function getUser(token, osuUserId, svc) {
   const raw = String(osuUserId);
   const id = encodeURIComponent(raw);
   const key = /^\d+$/.test(raw) ? "id" : "username";
-  const res = await queuedOsuFetch(svc, `${API}/users/${id}?key=${key}`, { headers: await authHeaders(token) });
+  const res = await queuedOsuFetch(svc, `${API}/users/${id}/osu?key=${key}`, { headers: await authHeaders(token) });
   if (!res.ok) {
     const t = await res.text().catch(() => "");
     throw new Error(`user ${id} fetch failed (${res.status}): ${t}`);
