@@ -43,7 +43,7 @@ export async function queuedOsuFetch(svc, url, init = {}, lane = "osu-api") {
   const blockedUntil = Math.max(...states.map(s => s.blocked_until || 0));
   if (blockedUntil > Date.now()) throw osuUnavailable((blockedUntil - Date.now()) / 1000, "upstream_cooldown", "As conexões estão em pausa após uma resposta HTTP 429 do osu!.");
   const headers = new Headers(init.headers);
-  const proxySecret = secrets.get("PROXY_SECRET");
+  const proxySecret = (secrets.get("PROXY_SECRET") || "").trim();
   if (!proxySecret) throw osuUnavailable(30, "proxy_configuration", "A autenticação do proxy do osu! não está configurada.");
   headers.set("x-proxy-secret", proxySecret);
   headers.set("User-Agent", "BrazilOsuTryouts/1.0 (+https://osubraziltournaments.base44.app)");

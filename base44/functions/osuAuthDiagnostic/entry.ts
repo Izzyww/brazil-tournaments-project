@@ -25,6 +25,7 @@ async function probe(svc, origin, token = null) {
       retry_after: response.headers.get("retry-after"), cf_ray: response.headers.get("cf-ray"),
       title: sample.match(/<title[^>]*>([^<]*)<\/title>/i)?.[1]?.slice(0, 150) || null,
       error_code: sample.match(/(?:error code[:\s]*|error\s+)(\d{3,5})/i)?.[1] || null,
+      proxy_auth_rejected: response.status === 401 && sample.trim() === "Unauthorized",
       unauthenticated_json: response.status === 401 && /json/i.test(response.headers.get("content-type") || ""),
     };
   } catch (error) { return { error: error.reason || error.name, retry_after: error.retryAfter || null, latency_ms: Date.now() - started }; }
