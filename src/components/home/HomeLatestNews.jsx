@@ -13,7 +13,7 @@ export default function HomeLatestNews() {
 
   useEffect(() => {
     base44.entities.NewsPost
-      .list("-publish_date", 4)
+      .list("-publish_date", 100)
       .then((d) => {
         const list = Array.isArray(d) ? d : d?.items || [];
         setPosts(list);
@@ -23,14 +23,11 @@ export default function HomeLatestNews() {
   }, []);
 
   const featured = posts[0] || null;
-  const rest = posts.slice(1, 3);
+  const rest = posts.slice(1);
 
   return (
     <section className="mx-auto max-w-7xl px-4 py-16 sm:px-6">
-      <p className="text-xs font-medium uppercase tracking-[0.2em] text-muted-foreground">
-        / 01 — Atualizações
-      </p>
-      <div className="mt-2 flex items-end justify-between gap-4">
+      <div className="flex items-end justify-between gap-4">
         <h2 className="font-heading text-3xl font-extrabold tracking-tight sm:text-4xl">
           Últimas notícias.
           <span className="ml-3 inline-block h-3 w-3 bg-[#ff66aa]" aria-hidden="true" />
