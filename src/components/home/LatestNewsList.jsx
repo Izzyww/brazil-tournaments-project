@@ -9,7 +9,7 @@ export default function LatestNewsList({ posts, startIndex = 2 }) {
       {posts.map((post, i) => (
         <Link
           key={post.id}
-          to="/news"
+          to={`/news?post=${encodeURIComponent(post.id)}`}
           className={`group flex items-center gap-5 py-6 ${
             i > 0 ? "border-t border-border" : ""
           } ${i === posts.length - 1 ? "border-b" : ""}`}

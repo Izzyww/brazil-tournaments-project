@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import { base44 } from "@/api/base44Client";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
@@ -11,6 +12,8 @@ export default function News() {
   const [loading, setLoading] = useState(true);
   const [selectedYear, setSelectedYear] = useState(null);
   const [selectedMonth, setSelectedMonth] = useState(null);
+  const [searchParams, setSearchParams] = useSearchParams();
+  const selectedPostId = searchParams.get("post");
 
   useEffect(() => {
     (async () => {
@@ -50,12 +53,25 @@ export default function News() {
     }
   }, [monthsWithPosts, selectedMonth]);
 
+  const selectedPost = useMemo(
+    () => posts.find((post) => post.id === selectedPostId) || null,
+    [posts, selectedPostId]
+  );
+
+  useEffect(() => {
+    if (!selectedPost) return;
+    const date = new Date(selectedPost.publish_date);
+    setSelectedYear(date.getFullYear());
+    setSelectedMonth(date.getMonth());
+  }, [selectedPost]);
+
   const feed = useMemo(
-    () =>
-      yearPosts
-        .filter((p) => new Date(p.publish_date).getMonth() === selectedMonth)
-        .sort((a, b) => new Date(b.publish_date) - new Date(a.publish_date)),
-    [yearPosts, selectedMonth]
+    () => selectedPost
+      ? [selectedPost]
+      : yearPosts
+          .filter((p) => new Date(p.publish_date).getMonth() === selectedMonth)
+          .sort((a, b) => new Date(b.publish_date) - new Date(a.publish_date)),
+    [selectedPost, yearPosts, selectedMonth]
   );
 
   return (
@@ -72,8 +88,14 @@ export default function News() {
             posts={posts}
             selectedYear={selectedYear}
             selectedMonth={selectedMonth}
-            onSelectYear={setSelectedYear}
-            onSelectMonth={setSelectedMonth}
+            onSelectYear={(year) => {
+              setSearchParams({}, { replace: true });
+              setSelectedYear(year);
+            }}
+            onSelectMonth={(month) => {
+              setSearchParams({}, { replace: true });
+              setSelectedMonth(month);
+            }}
           />
           <div className="space-y-6">
             {loading ? (

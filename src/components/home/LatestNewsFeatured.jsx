@@ -7,7 +7,7 @@ import { categoryLabel, formatBadgeDate, formatMetaDate } from "@/components/hom
 export default function LatestNewsFeatured({ post }) {
   return (
     <Link
-      to="/news"
+      to={`/news?post=${encodeURIComponent(post.id)}`}
       className="group block overflow-hidden rounded-2xl border border-border transition-colors hover:border-primary/40"
     >
       {post.image_url ? (
