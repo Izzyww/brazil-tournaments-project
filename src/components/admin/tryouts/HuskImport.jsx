@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Loader2, Upload, Plus, Trash2 } from "lucide-react";
 import { readFileText } from "@/lib/csv";
-import { KINDS, kindById, buildData } from "@/lib/tryoutRanking";
+import { KINDS, kindById, buildData, recomputeAll } from "@/lib/tryoutRanking";
 
 export default function HuskImport({ husk, api, onSaved, setBusy }) {
   const kind = kindById(husk.kind);
@@ -32,7 +32,24 @@ export default function HuskImport({ husk, api, onSaved, setBusy }) {
     setImporting(true);
     setBusy(true);
     try {
-      const data = buildData(husk.kind, isDynamic ? { pools } : texts);
+      let data;
+      if (isDynamic && husk.available && Array.isArray(husk.data?.pools)) {
+        // Incremental import: same-label pools are replaced, new ones are
+        // appended — previously imported lobbies are never wiped.
+        const incoming = buildData(husk.kind, { pools }).pools || [];
+        const merged = JSON.parse(JSON.stringify(husk.data));
+        const target = merged.pools || [];
+        for (const np of incoming) {
+          const i = target.findIndex((p) => p.label === np.label);
+          if (i >= 0) target[i] = np;
+          else target.push(np);
+        }
+        merged.pools = target;
+        recomputeAll(merged);
+        data = merged;
+      } else {
+        data = buildData(husk.kind, isDynamic ? { pools } : texts);
+      }
       await api("saveTryoutData", { id: husk.id, data });
       onSaved();
     } catch {
@@ -96,7 +113,12 @@ export default function HuskImport({ husk, api, onSaved, setBusy }) {
         >
           {importing ? <Loader2 className="h-4 w-4 animate-spin" /> : <Upload className="h-4 w-4" />} Importar dados
         </button>
-        {husk.available && (
+        {husk.available && isDynamic && (
+          <span className="text-xs text-muted-foreground">
+            Pools com o mesmo rótulo são substituídas; rótulos novos são adicionados. O rascunho continua visível só aqui até você publicar.
+          </span>
+        )}
+        {husk.available && !isDynamic && (
           <span className="text-xs text-muted-foreground">Reimportar sobrescreve os dados atuais.</span>
         )}
       </div>

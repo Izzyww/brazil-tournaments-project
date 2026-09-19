@@ -133,11 +133,18 @@ export default function Results() {
             </>
           )}
 
-          {active?.husk && active.available && active.kind === "skillset" && (
+          {active?.husk && active.available && active.husk.published === false && (
+            <div className="flex flex-col items-center gap-2 rounded-2xl border border-dashed border-border p-12 text-center text-muted-foreground">
+              <Lock className="h-6 w-6 opacity-50" />
+              <p className="text-sm">Resultados de {active.label} ainda não disponíveis.</p>
+            </div>
+          )}
+
+          {active?.husk && active.available && active.husk.published !== false && active.kind === "skillset" && (
             <SkillsetResults data={active.husk.data} />
           )}
 
-          {active?.husk && active.available && active.kind === "score" && (
+          {active?.husk && active.available && active.husk.published !== false && active.kind === "score" && (
             <>
               <h2 className="mb-4 font-heading text-xl font-extrabold tracking-tight">
                 Classificação — Tryouts {active.label}
@@ -146,11 +153,11 @@ export default function Results() {
             </>
           )}
 
-          {active?.husk && active.available && active.kind === "custom" && (
+          {active?.husk && active.available && active.husk.published !== false && active.kind === "custom" && (
             <CustomResults data={active.husk.data} />
           )}
 
-          {active?.husk && active.available && active.kind === "qualifiers_multi" && (
+          {active?.husk && active.available && active.husk.published !== false && active.kind === "qualifiers_multi" && (
             <>
               <h2 className="mb-4 font-heading text-xl font-extrabold tracking-tight">
                 Classificação — Tryouts {active.label}

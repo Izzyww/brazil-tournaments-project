@@ -27,6 +27,11 @@
       "default": false,
       "description": "Whether result data has been imported for this husk"
     },
+    "published": {
+      "type": "boolean",
+      "default": false,
+      "description": "Whether the imported results are visible on the public Results page. When false, imported data stays an admin-only draft (preview in the tryout workspace)."
+    },
     "data": {
       "type": "object",
       "description": "Parsed result data; shape depends on kind"

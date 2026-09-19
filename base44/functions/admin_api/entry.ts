@@ -130,7 +130,7 @@ export default async function (req) {
       listStaff: "admin", addStaff: "admin", updateStaff: "admin", removeStaff: "admin",
       listTryoutYears: "admin", createTryoutHusk: "admin", deleteTryoutHusk: "admin", saveTryoutData: "admin",
       updateTryoutData: "admin",
-      setHuskOpen: "admin",
+      setHuskOpen: "admin", setHuskPublished: "admin",
     };
     const required = ROLE_FOR_ACTION[action];
     if (required && !(isAdmin || staff.roles.includes(required))) {
@@ -742,6 +742,11 @@ export default async function (req) {
       const row = await svc.entities.TryoutYear.update(body.id, { open });
       return Response.json({ ok: true, row });
     }
+    if (action === "setHuskPublished") {
+      if (!body.id) return Response.json({ error: "id required" }, { status: 400 });
+      const row = await svc.entities.TryoutYear.update(body.id, { published: !!body.published });
+      return Response.json({ ok: true, row });
+    }
     if (action === "deleteTryoutHusk") {
       if (!body.id) return Response.json({ error: "id required" }, { status: 400 });
       await svc.entities.TryoutYear.delete(body.id);
@@ -781,9 +786,13 @@ export default async function (req) {
           (pool.maps || []).forEach((m) => attach(m.players));
         });
       }
+      // Imports create/update a draft: keep the current published flag (false
+      // on first import) so results only go public via setHuskPublished.
+      const current = await svc.entities.TryoutYear.get(body.id);
       const row = await svc.entities.TryoutYear.update(body.id, {
         data,
         available: true,
+        published: current?.published ?? false,
         imported_date: new Date().toISOString(),
       });
       return Response.json({ ok: true, row });
@@ -794,9 +803,11 @@ export default async function (req) {
     if (action === "updateTryoutData") {
       if (!body.id) return Response.json({ error: "id required" }, { status: 400 });
       const data = body.data || {};
+      const current = await svc.entities.TryoutYear.get(body.id);
       const row = await svc.entities.TryoutYear.update(body.id, {
         data,
         available: true,
+        published: current?.published ?? false,
         imported_date: new Date().toISOString(),
       });
       return Response.json({ ok: true, row });

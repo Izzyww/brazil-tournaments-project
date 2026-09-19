@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { ArrowLeft, Trash2, Loader2 } from "lucide-react";
+import { ArrowLeft, Trash2, Loader2, EyeOff, UploadCloud } from "lucide-react";
 import { Switch } from "@/components/ui/switch";
 import { kindById } from "@/lib/tryoutRanking";
 import HuskPreview from "@/components/admin/tryouts/HuskPreview";
@@ -40,6 +40,18 @@ export default function HuskWorkspace({ husk, api, onBack }) {
     }
   };
 
+  const togglePublished = async () => {
+    setBusy(true);
+    try {
+      await api("setHuskPublished", { id: h.id, published: !h.published });
+      await reload();
+    } catch (e) {
+      alert(e?.response?.data?.error || "Falha ao publicar.");
+    } finally {
+      setBusy(false);
+    }
+  };
+
   const removeHusk = async () => {
     if (!window.confirm(`Excluir o husk ${h.year}?`)) return;
     try {
@@ -73,12 +85,26 @@ export default function HuskWorkspace({ husk, api, onBack }) {
           <div>
             <div className="font-heading text-base font-extrabold tracking-tight">{h.year} — {kind?.label || h.kind}</div>
             <div className="text-xs text-muted-foreground">
-              {h.available ? "Importado" : "Husk vazio"}
+              {h.available ? (h.published ? "Importado · Publicado" : "Importado · Rascunho (não publicado)") : "Husk vazio"}
               {h.imported_date ? ` · ${new Date(h.imported_date).toLocaleDateString("pt-BR")}` : ""}
             </div>
           </div>
         </div>
         <div className="flex items-center gap-3">
+          {h.available && (
+            <button
+              onClick={togglePublished}
+              disabled={busy}
+              className={
+                h.published
+                  ? "inline-flex items-center gap-1.5 rounded-md border border-border px-2.5 py-1.5 text-xs font-medium text-muted-foreground hover:text-foreground disabled:opacity-60"
+                  : "inline-flex items-center gap-1.5 rounded-md bg-primary px-2.5 py-1.5 text-xs font-semibold text-primary-foreground disabled:opacity-60"
+              }
+            >
+              {h.published ? <EyeOff className="h-3.5 w-3.5" /> : <UploadCloud className="h-3.5 w-3.5" />}
+              {h.published ? "Desfazer publicação" : "Publicar resultados"}
+            </button>
+          )}
           <label className="flex items-center gap-2 text-xs font-medium text-muted-foreground">
             <Switch checked={!!h.open} onCheckedChange={toggleOpen} disabled={savingOpen} />
             {savingOpen ? "Salvando…" : h.open ? "Aberto (inscrições ativas)" : "Fechado"}
