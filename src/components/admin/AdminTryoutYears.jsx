@@ -16,7 +16,7 @@ export default function AdminTryoutYears({ api }) {
   const [husks, setHusks] = useState(null);
   const [showNew, setShowNew] = useState(false);
   const [newYear, setNewYear] = useState("");
-  const [newKind, setNewKind] = useState("score");
+  const [newKind, setNewKind] = useState("custom");
   const [newOpen, setNewOpen] = useState(false);
   const [creating, setCreating] = useState(false);
 
@@ -51,7 +51,7 @@ export default function AdminTryoutYears({ api }) {
       <div className="flex items-center justify-between">
         <div>
           <h2 className="font-heading text-xl font-extrabold tracking-tight">Anos de Tryouts</h2>
-          <p className="text-sm text-muted-foreground">Crie um husk vazio e clique para importar, pré-visualizar e editar os scores.</p>
+          <p className="text-sm text-muted-foreground">Receba os resultados da aba Cálculos e Resultados, pré-visualize e publique quando quiser.</p>
         </div>
         <button
           onClick={() => setShowNew((s) => !s)}

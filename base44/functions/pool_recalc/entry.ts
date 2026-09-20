@@ -6,6 +6,7 @@ import { createClientFromRequest } from "npm:@base44/sdk@0.8.40";
 // Bundle shared osu! transport revision 2026-09-12.5: strict rolling 30/minute, global cooldown.
 import { getMatch } from "../../shared/osuApi.ts";
 import { calculateResults } from "../../shared/ranking.ts";
+import { buildHuskCalculation } from "../../shared/huskCalculation.ts";
 
 import { ADMIN_OSU_IDS, osuMe, sessionToken } from "../../shared/staff.ts";
 
@@ -101,39 +102,38 @@ export default async function (req) {
       });
     }
 
-    // Publish a computed ranking into a TryoutYear husk.
-    if (body.action === "publish") {
-      if (!body.ranking) return Response.json({ error: "ranking payload required" }, { status: 400 });
-      // Non-website pools can't be published to the public site (admin-only results).
-      if (body.mappool_id) {
-        try {
-          const pool = await svc.entities.Mappool.get(body.mappool_id);
-          if (pool && pool.website_tournament === false) {
-            return Response.json({ error: "Este pool não é de um torneio do site — não pode ser publicado." }, { status: 400 });
-          }
-        } catch (_) {}
+    // Transfer reviewed inputs into a draft husk; publishing remains a separate action.
+    if (body.action === "send-to-husk") {
+      const ids = [...new Set(body.mappool_ids || [])];
+      if (!ids.length || ids.length > 50) return Response.json({ error: "Selecione os mappools." }, { status: 400 });
+      const pools = await Promise.all(ids.map(id => svc.entities.Mappool.get(id)));
+      if (pools.some(p => !p || p.website_tournament === false)) {
+        return Response.json({ error: "Somente pools de torneios do site podem ser enviados." }, { status: 400 });
       }
-      const payload = {
-        kind: body.kind || "custom",
-        available: true,
-        data: body.ranking,
-        imported_date: new Date().toISOString(),
-      };
-      let record;
+      let existing = null;
+      const year = Number(body.year);
       if (body.husk_id) {
-        record = await svc.entities.TryoutYear.update(body.husk_id, payload);
-      } else if (body.year) {
-        payload.year = parseInt(body.year, 10);
-        record = await svc.entities.TryoutYear.create(payload);
+        existing = await svc.entities.TryoutYear.get(body.husk_id);
+        if (!existing) return Response.json({ error: "Husk não encontrado." }, { status: 404 });
       } else {
-        return Response.json({ error: "husk_id or year required to publish" }, { status: 400 });
+        if (!Number.isInteger(year) || year < 2007 || year > 2100) return Response.json({ error: "Informe um ano válido." }, { status: 400 });
+        const duplicates = await svc.entities.TryoutYear.filter({ year }, "-created_date", 1);
+        if (duplicates.length) return Response.json({ error: "Já existe um husk para este ano. Selecione-o como destino." }, { status: 409 });
       }
-      return Response.json({ ok: true, husk: record });
+      if (existing?.available && !existing.data?.calculation && body.replace_existing !== true) {
+        return Response.json({ error: "Confirme a substituição dos resultados antigos deste husk." }, { status: 409 });
+      }
+      const data = buildHuskCalculation(existing?.data, body.calculation, pools.map(p => ({ id: p.id, name: p.name })));
+      const payload = { kind: "custom", available: true, published: false, data, imported_date: new Date().toISOString() };
+      const record = existing
+        ? await svc.entities.TryoutYear.update(existing.id, payload)
+        : await svc.entities.TryoutYear.create({ ...payload, year, open: false });
+      return Response.json({ ok: true, husk: { id: record.id, year: record.year } });
     }
 
-    return Response.json({ error: "Unknown action (calc|fetch-and-calc|publish)" }, { status: 400 });
+    return Response.json({ error: "Unknown action (calc|fetch-and-calc|send-to-husk)" }, { status: 400 });
   } catch (error) {
-    return Response.json({ error: error.message }, { status: error.status === 503 ? 503 : 500 });
+    return Response.json({ error: error.message }, { status: error.status === 400 ? 400 : error.status === 503 ? 503 : 500 });
   }
 }
 

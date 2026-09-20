@@ -1,12 +1,14 @@
-import { Link, useOutletContext } from "react-router-dom";
+import { Link, useOutletContext, useSearchParams } from "react-router-dom";
 import { base44 } from "@/api/base44Client";
 import { useOsuAuth } from "@/lib/osuAuth";
-import { Loader2, ShieldAlert, ArrowLeft, House, Newspaper, Users, Trophy, LayoutList, UserCog } from "lucide-react";
+import { ArrowLeft, House, Newspaper, Users, Trophy, LayoutList, UserCog, Calculator, CalendarClock } from "lucide-react";
 import AdminHome from "@/components/admin/AdminHome";
 import AdminNews from "@/components/admin/AdminNews";
 import AdminRosters from "@/components/admin/AdminRosters";
 import AdminTryouts from "@/components/admin/AdminTryouts";
 import AdminTryoutStudio from "@/components/admin/AdminTryoutStudio";
+import AdminPoolCalc from "@/components/admin/AdminPoolCalc";
+import AdminSchedule from "@/components/admin/AdminSchedule";
 import AdminUsers from "@/components/admin/AdminUsers";
 import useAdminPresence from "@/hooks/useAdminPresence";
 import PresenceStrip from "@/components/admin/PresenceStrip";
@@ -16,7 +18,9 @@ import useRememberedView from "@/components/navigation/useRememberedView";
 const TABS = [
   { id: "home", label: "Início", icon: House, group: "Geral", roles: ["admin"] },
   { id: "users", label: "Usuários", icon: UserCog, group: "Geral", roles: ["admin"] },
-  { id: "studio", label: "Mappool & Resultados", icon: LayoutList, group: "Tryouts", roles: ["admin", "pooler", "ref"] },
+  { id: "studio", label: "Mappool", icon: LayoutList, group: "Tryouts", roles: ["admin", "pooler"] },
+  { id: "schedule", label: "Agendamento", icon: CalendarClock, group: "Tryouts", roles: ["admin", "ref"] },
+  { id: "calc", label: "Cálculos e Resultados", icon: Calculator, group: "Tryouts", roles: ["admin"] },
   { id: "news", label: "Notícias", icon: Newspaper, group: "Conteúdo", roles: ["admin", "news"] },
   { id: "rosters", label: "Rosters", icon: Users, group: "Conteúdo", roles: ["admin"] },
   { id: "tryouts", label: "Tryouts", icon: Trophy, group: "Conteúdo", roles: ["admin"] },
@@ -25,16 +29,24 @@ const TABS = [
 const SUBTITLES = {
   home: "Gerencie as configurações gerais do site.",
   users: "Adicione membros da equipe e defina os cargos (admin, news, pooler, ref).",
-  studio: "Crie os pools, calcule o ranking e agende os lobbies — o acesso é filtrado por cargo.",
+  studio: "Crie e gerencie os mappools e dans.",
+  schedule: "Organize os horários, jogadores e árbitros dos lobbies.",
+  calc: "Importe os lobbies, revise as pontuações e envie os resultados direto para um husk.",
   news: "Crie e edite publicações de notícias.",
   rosters: "Adicione e edite os rosters das edições da OWC.",
-  tryouts: "Importe e gerencie os dados das tryouts.",
+  tryouts: "Gerencie os husks, publique resultados e acompanhe os inscritos.",
 };
 
 export default function Admin() {
   const { session } = useOsuAuth();
   const { roles: myRoles } = useOutletContext();
-  const [selectedTab, setTab] = useRememberedView("admin-tab", "home");
+  const [selectedTab, rememberTab] = useRememberedView("admin-tab", "home");
+  const [searchParams, setSearchParams] = useSearchParams();
+  const requestedTab = searchParams.get("tab") || selectedTab;
+  const setTab = (id) => {
+    rememberTab(id);
+    setSearchParams((params) => { params.delete("tab"); return params; }, { replace: true });
+  };
 
   const api = (action, payload = {}) =>
     base44.functions.invoke("admin_api", {
@@ -46,7 +58,7 @@ export default function Admin() {
   // Both navigation and content use only roles returned by the route's server check.
   const canSee = (t) => myRoles.some((r) => t.roles.includes(r));
   const allowedTabs = TABS.filter(canSee);
-  const tab = allowedTabs.find(t => t.id === selectedTab)?.id || allowedTabs[0]?.id;
+  const tab = allowedTabs.find(t => t.id === requestedTab)?.id || allowedTabs[0]?.id;
 
   const activity = TABS.find((t) => t.id === tab)?.label || "Admin";
   const { present, loading: presenceLoading } = useAdminPresence(api, session, activity);
@@ -139,6 +151,10 @@ export default function Admin() {
 
           {tab === "studio" ? (
             <AdminTryoutStudio api={api} roles={myRoles} />
+          ) : tab === "schedule" ? (
+            <AdminSchedule api={api} />
+          ) : tab === "calc" ? (
+            <AdminPoolCalc />
           ) : (
             <div className="rounded-2xl border border-border bg-card/60 p-6 backdrop-blur sm:p-8">
               {tab === "home" && <AdminHome api={api} />}

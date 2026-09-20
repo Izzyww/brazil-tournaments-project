@@ -10,7 +10,7 @@ export default function HuskPreview({ husk }) {
   if (!data) {
     return (
       <div className="rounded-2xl border border-dashed border-border p-10 text-center text-sm text-muted-foreground">
-        Nenhum dado importado ainda. Use a aba "Importar CSV".
+        Nenhum resultado enviado ainda. Importe os lobbies em Cálculos e Resultados e clique em "Enviar tudo para o husk".
       </div>
     );
   }

@@ -3,18 +3,18 @@ import { ArrowLeft, Trash2, Loader2, EyeOff, UploadCloud } from "lucide-react";
 import { Switch } from "@/components/ui/switch";
 import { kindById } from "@/lib/tryoutRanking";
 import HuskPreview from "@/components/admin/tryouts/HuskPreview";
-import HuskImport from "@/components/admin/tryouts/HuskImport";
+import { Link } from "react-router-dom";
 import HuskScoreEditor from "@/components/admin/tryouts/HuskScoreEditor";
 
 const TABS = [
   { id: "preview", label: "Pré-visualização" },
-  { id: "import", label: "Importar CSV" },
+
   { id: "edit", label: "Editar Scores" },
 ];
 
 export default function HuskWorkspace({ husk, api, onBack }) {
   const [h, setH] = useState(husk);
-  const [tab, setTab] = useState(husk.available ? "preview" : "import");
+  const [tab, setTab] = useState("preview");
   const [savingOpen, setSavingOpen] = useState(false);
   const [busy, setBusy] = useState(false);
 
@@ -122,7 +122,7 @@ export default function HuskWorkspace({ husk, api, onBack }) {
       <div className="flex flex-wrap items-center gap-1.5 rounded-xl border border-border bg-card/60 p-1.5 backdrop-blur">
         {TABS.map((t) => {
           if (t.id === "edit" && !canEdit) return null;
-          if (t.id === "preview" && !h.available) return null;
+
           const active = tab === t.id;
           return (
             <button
@@ -144,12 +144,10 @@ export default function HuskWorkspace({ husk, api, onBack }) {
         <div className="flex justify-center py-6"><Loader2 className="h-6 w-6 animate-spin text-primary" /></div>
       )}
 
-      {!busy && tab === "preview" && h.available && (
-        <HuskPreview husk={h} />
-      )}
-      {!busy && tab === "import" && (
-        <HuskImport husk={h} api={api} onSaved={onSaved} setBusy={setBusy} />
-      )}
+      <Link to={`/admin?tab=calc&husk=${encodeURIComponent(h.id)}`} className="inline-flex items-center gap-2 text-sm font-medium text-primary hover:underline">
+        Enviar resultados pela aba Cálculos e Resultados
+      </Link>
+      {!busy && tab === "preview" && <HuskPreview husk={h} />}
       {!busy && tab === "edit" && canEdit && (
         <HuskScoreEditor husk={h} api={api} onSaved={onSaved} />
       )}

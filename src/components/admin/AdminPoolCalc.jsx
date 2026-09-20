@@ -66,7 +66,8 @@ export default function AdminPoolCalc() {
   const [unregisteredIds, setUnregisteredIds] = useState(new Set());
 
   const [ranking, setRanking] = useState(null);
-  const [calcTouched, setCalcTouched] = useState(false);
+  const [calculation, setCalculation] = useState(null);
+  const [calculating, setCalculating] = useState(false);
 
   const [husks, setHusks] = useState([]);
   const [publishing, setPublishing] = useState(false);
@@ -103,7 +104,7 @@ export default function AdminPoolCalc() {
     setRanking(null);
     setUnregisteredIds(new Set());
     setPublished(null);
-    setCalcTouched(false);
+    setCalculation(null);
   };
 
   useEffect(() => {
@@ -280,7 +281,7 @@ export default function AdminPoolCalc() {
       const cur = rs[id] || {};
       return { ...rs, [id]: { ...cur, enabled: !(cur.enabled ?? true) } };
     });
-    setCalcTouched(false);
+    setCalculation(null);
     setRanking(null);
   };
   const editRow = (id, val) => {
@@ -288,7 +289,7 @@ export default function AdminPoolCalc() {
       const cur = rs[id] || {};
       return { ...rs, [id]: { ...cur, score: val } };
     });
-    setCalcTouched(false);
+    setCalculation(null);
     setRanking(null);
   };
 
@@ -343,55 +344,59 @@ export default function AdminPoolCalc() {
   };
 
   const recalc = async () => {
+    setCalculating(true);
+    setError(null);
+    setRanking(null);
+    setPublished(null);
     const maps = [
       ...poolMaps.map((m) => ({
         id: m.id,
+        mappool_id: m.mappool_id,
+        beatmap_id: m.beatmap_id,
+        title: m.title,
+        artist: m.artist,
+        version: m.version,
+        mod: m.mod,
         slot: slotOf(m),
         skillset: m.skillset,
         weights: m.weights || (m.skillset ? { [m.skillset]: 1 } : {}),
       })),
-      ...extraMaps.map((em) => ({ id: em.id, slot: em.slot || `+${em.beatmap_id}`, skillset: "", weights: em.weights })),
+      ...extraMaps.map((em) => ({ id: em.id, beatmap_id: em.beatmap_id, title: em.title, slot: em.slot || `+${em.beatmap_id}`, skillset: "", weights: em.weights })),
     ];
     const scores = rows
       .filter((r) => r.enabled)
-      .map((r) => ({ mapId: r.poolMapId, userId: r.userId, username: r.username, score: r.score }));
+      .map((r) => ({ id: r.id, matchId: r.matchId, gameId: r.gameId, mapId: r.poolMapId, userId: r.userId, username: r.username, score: Number(r.score) }));
     try {
       const res = await base44.functions.invoke("pool_recalc", { action: "calc", maps, scores, access_token: accessToken });
       setRanking(res.data);
-      setCalcTouched(true);
+      setCalculation({ maps, scores, matches: [...matchIds] });
     } catch (e) {
       setError(e?.response?.data?.error || "Falha no cálculo.");
+    } finally {
+      setCalculating(false);
     }
   };
 
-  const publish = async ({ husk_id, year, ranking: rk }) => {
+  const publish = async ({ husk_id, year }) => {
+    if (!canPublish || !calculation || calculating || fetching) return;
+    const target = husks.find(h => h.id === husk_id);
+    const replaceExisting = !!target?.available && !target.data?.calculation;
+    if (replaceExisting && !window.confirm(`O husk ${target.year} contém resultados antigos sem os lobbies originais. Substituí-los pelos resultados deste cálculo?`)) return;
     setPublishing(true);
+    setPublished(null);
+    setError(null);
     try {
-      if (!canPublish) {
-        setError("Este pool não é de um torneio do site — os resultados não podem ser publicados.");
-        setPublishing(false);
-        return;
-      }
-      const payload = {
-        action: "publish",
-        kind: "custom",
-        mappool_id: activePoolIds[0],
+      const res = await base44.functions.invoke("pool_recalc", {
+        action: "send-to-husk", husk_id, year,
         mappool_ids: activePoolIds,
-        ranking: {
-          ...rk,
-          pool_name: selectedPools.map((p) => p.name).join(" + "),
-          matches: matchIds,
-          generated_at: new Date().toISOString(),
-        },
-      };
-      if (husk_id) payload.husk_id = husk_id;
-      if (year) payload.year = year;
-      const res = await base44.functions.invoke("pool_recalc", { ...payload, access_token: accessToken });
-      const hid = res.data?.husk?.id;
-      setPublished(hid || res.data?.husk?.year || "ok");
+        calculation,
+        replace_existing: replaceExisting,
+        access_token: accessToken,
+      });
+      setPublished({ year: res.data.husk.year });
       await loadHusks();
     } catch (e) {
-      setError(e?.response?.data?.error || "Falha ao publicar.");
+      setError(e?.response?.data?.error || "Falha ao enviar os resultados para o husk.");
     } finally {
       setPublishing(false);
     }
@@ -399,6 +404,7 @@ export default function AdminPoolCalc() {
 
   return (
     <div className="space-y-5">
+      <fieldset disabled={calculating || publishing} className="min-w-0 space-y-5">
       {/* Step 1: pool + match IDs */}
       <div className="rounded-2xl border border-border bg-card/60 p-4">
         <div className="mb-3 flex flex-wrap items-center gap-2">
@@ -450,7 +456,7 @@ export default function AdminPoolCalc() {
           </button>
           <button
             onClick={fetchAll}
-            disabled={fetching || !matchIds.length || !activePoolIds.length}
+            disabled={fetching || calculating || publishing || !matchIds.length || !activePoolIds.length}
             className="inline-flex items-center gap-1.5 rounded-md bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground disabled:opacity-60"
           >
             {fetching ? <Loader2 className="h-4 w-4 animate-spin" /> : <Calculator className="h-4 w-4" />}
@@ -548,10 +554,10 @@ export default function AdminPoolCalc() {
             <h3 className="font-heading text-sm font-extrabold tracking-tight">Revisar pontuações</h3>
             <button
               onClick={recalc}
-              disabled={!rows.some((r) => r.enabled)}
+              disabled={calculating || fetching || publishing || pendingMaps.length > 0 || !rows.some((r) => r.enabled)}
               className="inline-flex items-center gap-1.5 rounded-md bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground disabled:opacity-60"
             >
-              <Calculator className="h-4 w-4" /> Recalcular ranking
+              {calculating ? <Loader2 className="h-4 w-4 animate-spin" /> : <Calculator className="h-4 w-4" />} Recalcular ranking
             </button>
           </div>
           <ScoreReview
@@ -564,7 +570,8 @@ export default function AdminPoolCalc() {
         </div>
       )}
 
-      {/* Step 3: ranking + publish */}
+      </fieldset>
+      {/* Step 3: ranking + transfer to draft husk */}
       {ranking && (
         <RankingPreview
           ranking={ranking}
