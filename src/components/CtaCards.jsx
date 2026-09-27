@@ -4,7 +4,7 @@ const CARDS = [
 {
   title: "Registro oficial da OWC",
   text: "Este site te inscreve nas tryouts do Brasil. Para entrar\xA0 na osu! World Cup oficial, voc\xEA precisa se registrar no site do osu!.",
-  href: "https://osu.ppy.sh/wiki/en/Tournaments/OWC",
+  href: "https://osu.ppy.sh/wiki/en/Tournaments/OWC/2026",
   cta: "Ir para o registro oficial",
   image:
   "https://media.base44.com/images/public/6a79dd2a1babbe1d0de5a7cd/e764da47a_image.png"
@@ -12,7 +12,7 @@ const CARDS = [
 {
   title: "Wiki do torneio",
   text: "Regras, formato, mappools, histórico e tudo sobre a osu! World Cup na wiki oficial do osu!.",
-  href: "https://osu.ppy.sh/wiki/en/Tournaments",
+  href: "https://osu.ppy.sh/wiki/en/Tournaments/OWC/2026",
   cta: "Abrir a wiki",
   image:
   "https://media.base44.com/images/public/6a79dd2a1babbe1d0de5a7cd/525effe4d_68747470733a2f2f6f73752e7070792e73682f77696b692f696d616765732f7368617265642f6e6577732f323032352d31312d32392d6f73752d776f726c642d6375702d323032352d7175617274657266696e616c732d72656361702f62616e6e65722e6a7067.jpg"
