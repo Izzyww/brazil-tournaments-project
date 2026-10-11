@@ -165,7 +165,7 @@ export default function Admin() {
               {tab === "news" && <AdminNews api={api} />}
               {tab === "rosters" && <AdminRosters api={api} />}
               {tab === "tryouts" && <AdminTryouts api={api} session={session} />}
-              {tab === "draft" && <AdminDraft />}
+              {tab === "draft" && <AdminDraft api={api} />}
             </div>
           )}
         </main>

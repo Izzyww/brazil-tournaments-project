@@ -1,4 +1,5 @@
-import { createClientFromRequest } from 'npm:@base44/sdk@0.8.40';
+import { createClientFromRequest } from 'npm:@base44/sdk@0.8.53';
+import draftActions from "../../shared/draftActions.ts";
 // Bundle shared osu! transport revision 2026-09-12.5: strict rolling 30/minute, global cooldown.
 import { getAppToken, getUser } from "../../shared/osuApi.ts";
 import { ADMIN_OSU_IDS, VALID_ROLES, verifyStaff, verifyOsu, sessionToken } from "../../shared/staff.ts";
@@ -113,6 +114,7 @@ export default async function (req) {
     // it; the "admin" role satisfies every requirement.
     const ROLE_FOR_ACTION = {
       getSettings: "admin", setSettings: "admin",
+      listDraftPlayers: "admin", addDraftPlayer: "admin", setDraftTeam: "admin", setDraftCaptain: "admin", removeDraftPlayer: "admin",
       listNews: "news", createNews: "news", updateNews: "news", deleteNews: "news",
       listEditions: "admin", createEdition: "admin", updateEdition: "admin", deleteEdition: "admin",
       upsertEdition: "admin", setFeaturedEdition: "admin",
@@ -135,6 +137,10 @@ export default async function (req) {
     const required = ROLE_FOR_ACTION[action];
     if (required && !(isAdmin || staff.roles.includes(required))) {
       return Response.json({ error: "Forbidden — your role cannot perform this action." }, { status: 403 });
+    }
+
+    if (["listDraftPlayers", "addDraftPlayer", "setDraftTeam", "setDraftCaptain", "removeDraftPlayer"].includes(action)) {
+      return await draftActions(svc, staff, body);
     }
 
     // ---- Site settings (closed toggle) ----

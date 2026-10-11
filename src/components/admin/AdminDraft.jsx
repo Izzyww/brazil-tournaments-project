@@ -1,5 +1,5 @@
-import { useEffect, useState } from "react";
-import { base44 } from "@/api/base44Client";
+import { useState } from "react";
+import useDraftPlayers from "@/components/admin/useDraftPlayers";
 import { Image } from "@/components/ui/image";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -10,85 +10,21 @@ const TEAM_META = {
   b: { label: "Time B", text: "text-chart-4", panel: "border-chart-4/40", ring: "ring-2 ring-chart-4", badge: "bg-chart-4/20 text-chart-4" },
 };
 
-const nextTeam = { undefined: "a", null: "a", "": "a", a: "b", b: null };
+const nextTeam = { "": "a", a: "b", b: null };
 
-export default function AdminDraft() {
-  const [players, setPlayers] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [adding, setAdding] = useState(false);
+export default function AdminDraft({ api }) {
+  const { players, loading, busy, error, cursor, load, mutate } = useDraftPlayers(api);
   const [newName, setNewName] = useState("");
-  const [error, setError] = useState(null);
-
-  const load = async () => {
-    const page = await base44.entities.DraftPlayer.filter({}, { sort: "global_rank", limit: 500 });
-    setPlayers(page.items ?? []);
-    setLoading(false);
-  };
-
-  useEffect(() => {
-    load();
-  }, []);
-
   const addPlayer = async (e) => {
     e.preventDefault();
-    const name = newName.trim();
-    if (!name || adding) return;
-    setAdding(true);
-    setError(null);
-    try {
-      const res = await base44.functions.invoke("osu_api", { action: "user", osu_user_id: name });
-      const d = res?.data ?? res;
-      if (!d?.id) throw new Error(d?.error || "Perfil não encontrado no osu!");
-      if (d.country_code !== "BR") throw new Error("O jogador não é do Brasil.");
-      await base44.entities.DraftPlayer.create({
-        osu_user_id: String(d.id),
-        username: d.username,
-        avatar_url: d.avatar_url,
-        global_rank: d.statistics?.global_rank ?? null,
-        pp: d.statistics?.pp ?? null,
-      });
-      setNewName("");
-      await load();
-    } catch (err) {
-      setError(err?.message || "Não foi possível adicionar o jogador.");
-    } finally {
-      setAdding(false);
-    }
+    if (newName.trim() && await mutate("addDraftPlayer", { name: newName.trim() })) setNewName("");
   };
+  const setTeam = (player, team) => mutate("setDraftTeam", { id: player.id, team });
+  const cycleTeam = (player) => setTeam(player, nextTeam[player.team || ""]);
+  const setCaptain = (player) => mutate("setDraftCaptain", { id: player.id, captain: !player.captain });
+  const removePlayer = (player) => mutate("removeDraftPlayer", { id: player.id });
 
-  const cycleTeam = async (player) => {
-    const to = nextTeam[player.team ?? ""] ?? "a";
-    await base44.entities.DraftPlayer.update(player.id, { team: to, captain: false });
-    await load();
-  };
-
-  const setTeam = async (player, team) => {
-    if (player.team === team) return;
-    await base44.entities.DraftPlayer.update(player.id, { team, captain: false });
-    await load();
-  };
-
-  const setCaptain = async (player) => {
-    if (player.captain) {
-      await base44.entities.DraftPlayer.update(player.id, { captain: false });
-    } else {
-      await base44.entities.DraftPlayer.updateMany(
-        { team: player.team, captain: true },
-        { $set: { captain: false } }
-      );
-      await base44.entities.DraftPlayer.update(player.id, { captain: true });
-    }
-    await load();
-  };
-
-  const removePlayer = async (player) => {
-    await base44.entities.DraftPlayer.delete(player.id);
-    await load();
-  };
-
-  if (loading) {
-    return <p className="text-sm text-muted-foreground">Carregando draft…</p>;
-  }
+  if (loading && !players.length) return <p className="text-sm text-muted-foreground">Carregando draft…</p>;
 
   const teams = {
     a: players.filter((p) => p.team === "a"),
@@ -98,27 +34,17 @@ export default function AdminDraft() {
     p.global_rank != null ? `#${p.global_rank.toLocaleString("pt-BR")}` : "sem rank";
 
   return (
-    <div className="space-y-6">
-      <form onSubmit={addPlayer} className="flex flex-col gap-2 sm:flex-row">
-        <Input
-          value={newName}
-          onChange={(e) => setNewName(e.target.value)}
-          placeholder="Nome no osu! (ex.: robinnnson)"
-          className="flex-1"
-        />
-        <Button type="submit" disabled={adding || !newName.trim()} className="gap-1.5">
-          <Plus className="h-4 w-4" />
-          {adding ? "Adicionando…" : "Adicionar"}
-        </Button>
-      </form>
-      {error && <p className="text-sm text-destructive">{error}</p>}
+    <fieldset disabled={busy} className="min-w-0 space-y-6">
+      {error && <div role="alert" className="space-y-2 text-sm text-destructive"><p>{error}</p><Button type="button" variant="outline" onClick={() => load()}>Tentar novamente</Button></div>}
+      {busy && <p role="status" className="text-xs text-muted-foreground">Salvando draft…</p>}
 
       {/* Todos os jogadores, sempre visíveis */}
       <div>
         <div className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground/70">
           Todos os jogadores ({players.length}) — clique para alternar Time A → Time B → sem time, ou arraste para um time
         </div>
-        <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5">
+        {!players.length && !error && <p className="text-sm text-muted-foreground">Nenhum jogador cadastrado no draft.</p>}
+        <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
           {players.map((p) => {
             const meta = p.team ? TEAM_META[p.team] : null;
             return (
@@ -180,6 +106,8 @@ export default function AdminDraft() {
           })}
         </div>
       </div>
+
+      {cursor && <Button type="button" variant="outline" disabled={loading} onClick={() => load(cursor)}>{loading ? "Carregando…" : "Carregar mais jogadores"}</Button>}
 
       {/* Times */}
       <div className="grid gap-4 md:grid-cols-2">
@@ -259,6 +187,13 @@ export default function AdminDraft() {
           );
         })}
       </div>
-    </div>
+      <details className="border-t border-border pt-4">
+        <summary className="cursor-pointer text-sm text-muted-foreground">Adicionar outro jogador</summary>
+        <form onSubmit={addPlayer} className="mt-3 flex flex-col gap-2 sm:flex-row">
+          <Input value={newName} onChange={(e) => setNewName(e.target.value)} placeholder="Nome no osu!" className="flex-1" />
+          <Button type="submit" disabled={busy || !newName.trim()} className="gap-1.5"><Plus className="h-4 w-4" />Adicionar</Button>
+        </form>
+      </details>
+    </fieldset>
   );
 }
