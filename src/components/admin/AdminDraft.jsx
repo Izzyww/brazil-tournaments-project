@@ -1,6 +1,6 @@
 import { useState } from "react";
 import useDraftPlayers from "@/components/admin/useDraftPlayers";
-import DraftCaptainSlot from "@/components/admin/DraftCaptainSlot";
+import DraftTeamPanel from "@/components/admin/DraftTeamPanel";
 import { Image } from "@/components/ui/image";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -22,15 +22,12 @@ export default function AdminDraft({ api }) {
   };
   const setTeam = (player, team) => mutate("setDraftTeam", { id: player.id, team });
   const cycleTeam = (player) => setTeam(player, nextTeam[player.team || ""]);
-  const setCaptain = (player) => mutate("setDraftCaptain", { id: player.id, captain: !player.captain });
+
   const removePlayer = (player) => mutate("removeDraftPlayer", { id: player.id });
 
   if (loading && !players.length) return <p className="text-sm text-muted-foreground">Carregando draft…</p>;
 
-  const teams = {
-    a: players.filter((p) => p.team === "a"),
-    b: players.filter((p) => p.team === "b"),
-  };
+
   const rankLabel = (p) =>
     p.global_rank != null ? `#${p.global_rank.toLocaleString("pt-BR")}` : "sem rank";
 
@@ -112,78 +109,9 @@ export default function AdminDraft({ api }) {
 
       {/* Times */}
       <div className="grid gap-4 md:grid-cols-2">
-        {["a", "b"].map((side) => {
-          const meta = TEAM_META[side];
-          const members = teams[side];
-          const captain = members.find((p) => p.captain);
-          return (
-            <div
-              key={side}
-              onDragOver={(e) => e.preventDefault()}
-              onDrop={(e) => {
-                e.preventDefault();
-                const id = e.dataTransfer.getData("text/plain");
-                const player = players.find((x) => x.id === id);
-                if (player) setTeam(player, side);
-              }}
-              className={`min-h-24 rounded-xl border-2 border-dashed ${meta.panel} bg-card/60 p-4`}
-            >
-              <div className="flex items-center justify-between">
-                <h3 className={`font-heading text-sm font-extrabold uppercase tracking-wide ${meta.text}`}>
-                  {meta.label}
-                </h3>
-                <span className="text-xs text-muted-foreground">
-                  {members.length} {captain ? `· cap. ${captain.username}` : "· sem capitão"}
-                </span>
-              </div>
-              {members.length === 0 ? (
-                <p className="mt-3 text-sm text-muted-foreground">
-                  Arraste jogadores aqui ou clique neles no painel acima.
-                </p>
-              ) : (
-                <div className="mt-3 space-y-1.5">
-                  {members.map((p) => (
-                    <div
-                      key={p.id}
-                      onClick={() => cycleTeam(p)}
-                      className="flex cursor-pointer items-center gap-2 rounded-lg bg-secondary/50 px-2 py-1.5 transition-opacity hover:bg-secondary"
-                    >
-                      {p.avatar_url && (
-                        <Image src={p.avatar_url} alt={p.username} className="h-7 w-7 rounded-full" fittingType="fill" />
-                      )}
-                      <span className="truncate text-sm font-medium">{p.username}</span>
-                      <button
-                        type="button"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          setCaptain(p);
-                        }}
-                        title={p.captain ? "Remover capitão" : "Tornar capitão"}
-                        aria-label={p.captain ? "Remover capitão" : "Tornar capitão"}
-                        className="ml-auto shrink-0 rounded p-1 text-muted-foreground transition-colors hover:text-foreground"
-                      >
-                        <Crown className={`h-4 w-4 ${p.captain ? "fill-current text-primary" : ""}`} />
-                      </button>
-                      <button
-                        type="button"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          removePlayer(p);
-                        }}
-                        aria-label={`Remover ${p.username}`}
-                        className="shrink-0 rounded p-1 text-muted-foreground hover:text-destructive"
-                      >
-                        <Trash2 className="h-4 w-4" />
-                      </button>
-                    </div>
-                  ))}
-
-                </div>
-              )}
-              <DraftCaptainSlot side={side} members={members} captain={captain} busy={busy} onSelect={setCaptain} />
-            </div>
-          );
-        })}
+        {["a", "b"].map((side) => (
+          <DraftTeamPanel key={side} side={side} meta={TEAM_META[side]} players={players} busy={busy} mutate={mutate} />
+        ))}
       </div>
       <details className="border-t border-border pt-4">
         <summary className="cursor-pointer text-sm text-muted-foreground">Adicionar outro jogador</summary>
