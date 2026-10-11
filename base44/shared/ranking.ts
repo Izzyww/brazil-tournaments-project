@@ -1,6 +1,9 @@
-// Legacy ranking math — ported 1:1 from the Electron tryouts app (calculateResults).
+// Ranking math — ported from the Electron tryouts app (calculateResults).
 // Per-map z-score → clamp to [zMin,zMax] → beta(0.5,0.5) inverse CDF (arcsine quantile)
-// → multiply by the map's per-skillset weights → accumulate per player/skillset + total.
+// → multiply by the map's per-skillset weights → accumulate per player/skillset.
+// Each skillset's running sum is normalized by its total weight, so every skillset
+// contributes EQUALLY to the total (map count no longer sets a skillset's importance —
+// prevents accidental skew toward skillsets that happen to have many maps).
 //
 // beta.inv(p, alpha=0.5, beta=0.5) is the arcsine distribution quantile, which has the
 // exact closed form  sin^2(pi * p / 2). This matches jstat.beta.inv(p,0.5,0.5) exactly
@@ -73,6 +76,12 @@ export function calculateResults(maps, scores) {
   }
 
   const mapStats = [];
+  const skillsetWeightSum = {};
+  for (const map of maps) {
+    for (const [sk, w] of Object.entries(map.weights || {})) {
+      skillsetWeightSum[sk] = (skillsetWeightSum[sk] || 0) + Number(w);
+    }
+  }
 
   for (const map of maps) {
     const mapScores = scores.filter((s) => String(s.mapId) === String(map.id));
@@ -114,6 +123,20 @@ export function calculateResults(maps, scores) {
         }
       }
     }
+  }
+
+  // Normalize: per-skillset weighted sum ÷ that skillset's total weight (average
+  // impact in [0,1]), and the total is the sum of those — every skillset counts
+  // the same regardless of how many maps it has.
+  for (const p of Object.values(players)) {
+    let total = 0;
+    for (const sk of skillsets) {
+      const W = skillsetWeightSum[sk] || 0;
+      const val = W ? (p.skillsets[sk] || 0) / W : 0;
+      p.skillsets[sk] = val;
+      total += val;
+    }
+    p.total = total;
   }
 
   const playerList = Object.values(players).sort((a, b) => b.total - a.total);
