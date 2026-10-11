@@ -5,7 +5,7 @@
 // always treated as admin. The "user" lookup stays public.
 
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.40';
-import { computeModdedAttrs, getBeatmapAttrs, getBeatmap, getBeatmapsBatch, getAppToken, getMatch, getUser, modToArray } from "../../shared/osuApi.ts";
+import { computeModdedAttrs, getBeatmapAttrs, getBeatmap, getBeatmapsBatch, getAppToken, getMatch, getUser, modToArray, searchUsers } from "../../shared/osuApi.ts";
 // Bundle shared osu! transport revision 2026-09-12.5: strict rolling 30/minute, global cooldown.
 import { verifyStaff, sessionToken } from "../../shared/staff.ts";
 import { playerCacheResponse, upsertPlayerCache } from "../../shared/playerCache.ts";
@@ -28,6 +28,14 @@ export default async function (req) {
       const data = await getUser(token, body.osu_user_id, svc);
       await upsertPlayerCache(svc, data);
       return Response.json(data);
+    }
+
+    if (body.action === "user_search") {
+      const q = String(body.query || "").trim();
+      if (!q) return Response.json({ error: "query required" }, { status: 400 });
+      const token = () => getAppToken(svc);
+      const results = await searchUsers(token, q, svc);
+      return Response.json({ results });
     }
 
     if (body.action === "refresh_user") {

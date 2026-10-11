@@ -343,6 +343,26 @@ export async function getMatch(token, matchId, svc) {
   };
 }
 
+// Fuzzy user search via the osu! search endpoint (app token / client_credentials).
+// Used by admin tooling (draft player picker). Returns a slim shape, max 8 rows.
+export async function searchUsers(token, query, svc) {
+  const q = encodeURIComponent(String(query).slice(0, 32));
+  const res = await queuedOsuFetch(svc, `${API}/search/?mode=osu&query=${q}`, { headers: await authHeaders(token) });
+  if (!res.ok) {
+    await res.body?.cancel().catch(() => {});
+    throw new Error(`user search failed (${res.status})`);
+  }
+  const data = await res.json();
+  return (data?.user?.data || []).slice(0, 8).map((u) => ({
+    id: String(u.id),
+    username: u.username,
+    avatar_url: u.avatar_url,
+    country_code: u.country_code,
+    global_rank: u.statistics?.global_rank ?? null,
+    pp: u.statistics?.pp ?? null,
+  }));
+}
+
 // Fetch a public osu! user profile by id (app token / client_credentials).
 // Returns the fields the player profile page renders. Statistics may be null
 // for restricted/inactive accounts.
