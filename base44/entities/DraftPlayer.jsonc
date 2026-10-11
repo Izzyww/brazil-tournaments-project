@@ -23,16 +23,18 @@
       "type": "number",
       "description": "Performance points (cached)"
     },
-    "status": {
+    "team": {
       "type": "string",
       "enum": [
-        "candidato",
-        "contatado",
-        "convidado",
-        "descartado"
+        "a",
+        "b"
       ],
-      "default": "candidato",
-      "description": "Status do jogador no draft"
+      "description": "Time escolhido no draft (vazio = ainda no pool)"
+    },
+    "captain": {
+      "type": "boolean",
+      "default": false,
+      "description": "Capit\u00e3o do time (um por time)"
     },
     "note": {
       "type": "string",

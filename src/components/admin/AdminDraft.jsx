@@ -3,23 +3,26 @@ import { base44 } from "@/api/base44Client";
 import { Image } from "@/components/ui/image";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-import { Plus, Trash2, ExternalLink } from "lucide-react";
+import { Plus, Trash2, ExternalLink, Crown } from "lucide-react";
 
-const STATUS_OPTIONS = ["candidato", "contatado", "convidado", "descartado"];
-
-const STATUS_STYLES = {
-  candidato: "bg-secondary text-foreground",
-  contatado: "bg-chart-3/20 text-chart-3",
-  convidado: "bg-accent/20 text-accent",
-  descartado: "bg-destructive/20 text-destructive",
+const TEAM_META = {
+  a: {
+    label: "Time A",
+    ring: "ring-2 ring-chart-2",
+    dot: "bg-chart-2",
+    text: "text-chart-2",
+    panel: "border-chart-2/40",
+  },
+  b: {
+    label: "Time B",
+    ring: "ring-2 ring-chart-4",
+    dot: "bg-chart-4",
+    text: "text-chart-4",
+    panel: "border-chart-4/40",
+  },
 };
+
+const nextTeam = { undefined: "a", null: "a", "": "a", a: "b", b: null };
 
 export default function AdminDraft() {
   const [players, setPlayers] = useState([]);
@@ -55,7 +58,6 @@ export default function AdminDraft() {
         avatar_url: d.avatar_url,
         global_rank: d.statistics?.global_rank ?? null,
         pp: d.statistics?.pp ?? null,
-        status: "candidato",
       });
       setNewName("");
       await load();
@@ -66,8 +68,22 @@ export default function AdminDraft() {
     }
   };
 
-  const setStatus = async (player, status) => {
-    await base44.entities.DraftPlayer.update(player.id, { status });
+  const cycleTeam = async (player) => {
+    const to = nextTeam[player.team ?? ""] ?? "a";
+    await base44.entities.DraftPlayer.update(player.id, { team: to, captain: false });
+    await load();
+  };
+
+  const setCaptain = async (player) => {
+    if (player.captain) {
+      await base44.entities.DraftPlayer.update(player.id, { captain: false });
+    } else {
+      await base44.entities.DraftPlayer.updateMany(
+        { team: player.team, captain: true },
+        { $set: { captain: false } }
+      );
+      await base44.entities.DraftPlayer.update(player.id, { captain: true });
+    }
     await load();
   };
 
@@ -80,8 +96,36 @@ export default function AdminDraft() {
     return <p className="text-sm text-muted-foreground">Carregando draft…</p>;
   }
 
+  const pool = players.filter((p) => !p.team);
+  const teams = {
+    a: players.filter((p) => p.team === "a"),
+    b: players.filter((p) => p.team === "b"),
+  };
+  const rankLabel = (p) =>
+    p.global_rank != null ? `#${p.global_rank.toLocaleString("pt-BR")}` : "sem rank";
+
+  const PlayerTag = ({ p, showCaptain }) => (
+    <div className="flex items-center gap-2 rounded-lg bg-secondary/50 px-2 py-1.5">
+      {p.avatar_url && (
+        <Image src={p.avatar_url} alt={p.username} className="h-7 w-7 rounded-full" fittingType="fill" />
+      )}
+      <span className="truncate text-sm font-medium">{p.username}</span>
+      {showCaptain && (
+        <button
+          type="button"
+          onClick={() => setCaptain(p)}
+          title={p.captain ? "Remover capitão" : "Tornar capitão"}
+          aria-label={p.captain ? "Remover capitão" : "Tornar capitão"}
+          className="ml-auto shrink-0 rounded p-1 text-muted-foreground transition-colors hover:text-foreground"
+        >
+          <Crown className={`h-4 w-4 ${p.captain ? "fill-current text-primary" : ""}`} />
+        </button>
+      )}
+    </div>
+  );
+
   return (
-    <div className="space-y-4">
+    <div className="space-y-6">
       <form onSubmit={addPlayer} className="flex flex-col gap-2 sm:flex-row">
         <Input
           value={newName}
@@ -96,64 +140,108 @@ export default function AdminDraft() {
       </form>
       {error && <p className="text-sm text-destructive">{error}</p>}
 
-      {players.length === 0 ? (
-        <p className="text-sm text-muted-foreground">Nenhum jogador no draft ainda.</p>
-      ) : (
-        <div className="overflow-hidden rounded-xl border border-border">
-          <div className="divide-y divide-border">
-            {players.map((p) => (
+      {/* Pool — clique alterna: Time A → Time B → volta pro pool */}
+      <div>
+        <div className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground/70">
+          Pool ({pool.length}) — clique para alternar Time A → Time B → pool
+        </div>
+        {pool.length === 0 ? (
+          <p className="text-sm text-muted-foreground">Todos os jogadores estão em um time.</p>
+        ) : (
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4">
+            {pool.map((p) => (
               <div
                 key={p.id}
-                className="flex flex-wrap items-center gap-3 bg-card/60 px-4 py-3 transition-colors hover:bg-secondary/40"
+                role="button"
+                tabIndex={0}
+                onClick={() => cycleTeam(p)}
+                onKeyDown={(e) => e.key === "Enter" && cycleTeam(p)}
+                className="group flex cursor-pointer items-center gap-2 rounded-lg border border-border bg-card/60 px-3 py-2 transition-colors hover:bg-secondary/50"
               >
-                <div className="flex min-w-0 flex-1 items-center gap-3">
-                  {p.avatar_url && (
-                    <Image src={p.avatar_url} alt={p.username} className="h-10 w-10 rounded-full" fittingType="fill" />
-                  )}
-                  <div className="min-w-0">
-                    <a
-                      href={`https://osu.ppy.sh/users/${p.osu_user_id}`}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1 text-sm font-semibold hover:text-primary"
-                    >
-                      {p.username}
-                      <ExternalLink className="h-3 w-3 text-muted-foreground" />
-                    </a>
-                    <div className="text-xs text-muted-foreground">
-                      #{p.global_rank != null ? p.global_rank.toLocaleString("pt-BR") : "—"} global
-                      {p.pp != null ? ` · ${Math.round(p.pp).toLocaleString("pt-BR")} pp` : ""}
-                    </div>
-                  </div>
+                {p.avatar_url && (
+                  <Image src={p.avatar_url} alt={p.username} className="h-8 w-8 rounded-full" fittingType="fill" />
+                )}
+                <div className="min-w-0 flex-1">
+                  <a
+                    href={`https://osu.ppy.sh/users/${p.osu_user_id}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    onClick={(e) => e.stopPropagation()}
+                    className="flex items-center gap-1 truncate text-sm font-semibold hover:text-primary"
+                  >
+                    {p.username}
+                    <ExternalLink className="h-3 w-3 shrink-0 text-muted-foreground" />
+                  </a>
+                  <div className="text-xs text-muted-foreground">{rankLabel(p)}</div>
                 </div>
-                <div className="w-40">
-                  <Select value={p.status || "candidato"} onValueChange={(v) => setStatus(p, v)}>
-                    <SelectTrigger className={`h-8 text-xs ${STATUS_STYLES[p.status || "candidato"]}`}>
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {STATUS_OPTIONS.map((s) => (
-                        <SelectItem key={s} value={s}>
-                          {s}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </div>
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  onClick={() => removePlayer(p)}
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    removePlayer(p);
+                  }}
                   aria-label={`Remover ${p.username}`}
-                  className="text-muted-foreground hover:text-destructive"
+                  className="rounded p-1 text-muted-foreground opacity-0 transition-opacity hover:text-destructive group-hover:opacity-100"
                 >
                   <Trash2 className="h-4 w-4" />
-                </Button>
+                </button>
               </div>
             ))}
           </div>
-        </div>
-      )}
+        )}
+      </div>
+
+      {/* Times */}
+      <div className="grid gap-4 md:grid-cols-2">
+        {["a", "b"].map((side) => {
+          const meta = TEAM_META[side];
+          const members = teams[side];
+          const captain = members.find((p) => p.captain);
+          return (
+            <div key={side} className={`rounded-xl border ${meta.panel} bg-card/60 p-4`}>
+              <div className="flex items-center justify-between">
+                <h3 className={`font-heading text-sm font-extrabold uppercase tracking-wide ${meta.text}`}>
+                  <span className={`mr-2 inline-block h-2.5 w-2.5 rounded-full align-middle ${meta.dot}`} />
+                  {meta.label}
+                </h3>
+                <span className="text-xs text-muted-foreground">
+                  {members.length} {captain ? `· cap. ${captain.username}` : "· sem capitão"}
+                </span>
+              </div>
+              {members.length === 0 ? (
+                <p className="mt-3 text-sm text-muted-foreground">Clique em jogadores do pool para adicioná-los aqui.</p>
+              ) : (
+                <div className="mt-3 space-y-1.5">
+                  {members.map((p) => (
+                    <div key={p.id} className="flex items-center gap-2">
+                      <div
+                        className={`min-w-0 flex-1 cursor-pointer transition-opacity ${p.captain ? "ring-1 ring-primary rounded-lg" : ""}`}
+                        onClick={() => cycleTeam(p)}
+                        title="Clique para trocar de time / devolver ao pool"
+                      >
+                        <PlayerTag p={p} showCaptain />
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => removePlayer(p)}
+                        aria-label={`Remover ${p.username}`}
+                        className="rounded p-1 text-muted-foreground hover:text-destructive"
+                      >
+                        <Trash2 className="h-4 w-4" />
+                      </button>
+                    </div>
+                  ))}
+                  {!captain && (
+                    <p className="pt-1 text-xs text-muted-foreground">
+                      Escolha um capitão clicando na coroa ao lado do jogador.
+                    </p>
+                  )}
+                </div>
+              )}
+            </div>
+          );
+        })}
+      </div>
     </div>
   );
 }
