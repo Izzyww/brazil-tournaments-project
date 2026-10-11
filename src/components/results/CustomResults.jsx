@@ -26,6 +26,27 @@ export default function CustomResults({ data }) {
     return out;
   }, [players, skillsets]);
 
+  // Players who submitted scores in fewer pools than the husk covers —
+  // grayed out in the overall ranking.
+  const partialPlayers = useMemo(() => {
+    const calc = data?.calculation;
+    const pools = calc?.pools || [];
+    if (pools.length < 2) return {};
+    const mapPool = new Map((calc?.maps || []).map((m) => [m.id, m.mappool_id]));
+    const played = {};
+    for (const s of calc?.scores || []) {
+      const pid = mapPool.get(s.mapId);
+      if (!pid) continue;
+      (played[String(s.userId)] = played[String(s.userId)] || new Set()).add(pid);
+    }
+    const out = {};
+    for (const p of players) {
+      const set = played[String(p.userId)];
+      if (set && set.size < pools.length) out[String(p.userId)] = true;
+    }
+    return out;
+  }, [data, players]);
+
   const genDate = data?.generated_at
     ? new Date(data.generated_at).toLocaleString("pt-BR", { timeZone: "America/Sao_Paulo", day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" })
     : null;
@@ -84,7 +105,11 @@ export default function CustomResults({ data }) {
                 </thead>
                 <tbody>
                   {players.map((p, i) => (
-                    <tr key={p.userId} className={`border-t border-border/60 transition-colors hover:bg-secondary/20 ${i === 0 ? "bg-primary/5" : ""}`}>
+                    <tr
+                      key={p.userId}
+                      title={partialPlayers[String(p.userId)] ? "Jogou apenas um pool" : undefined}
+                      className={`border-t border-border/60 transition-colors hover:bg-secondary/20 ${i === 0 ? "bg-primary/5" : ""} ${partialPlayers[String(p.userId)] ? "opacity-40" : ""}`}
+                    >
                       <td className={`px-3 py-2 text-center font-mono text-xs font-bold ${MEDALS[i] || "text-muted-foreground"}`}>{i + 1}</td>
                       <td className="px-3 py-2">
                         <div className="flex items-center gap-2.5">
