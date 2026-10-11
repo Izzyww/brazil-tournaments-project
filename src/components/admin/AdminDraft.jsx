@@ -1,5 +1,6 @@
 import { useState } from "react";
 import useDraftPlayers from "@/components/admin/useDraftPlayers";
+import DraftCaptainSlot from "@/components/admin/DraftCaptainSlot";
 import { Image } from "@/components/ui/image";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -41,7 +42,7 @@ export default function AdminDraft({ api }) {
       {/* Todos os jogadores, sempre visíveis */}
       <div>
         <div className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground/70">
-          Todos os jogadores ({players.length}) — clique para alternar Time A → Time B → sem time, ou arraste para um time
+          Todos os jogadores ({players.length})
         </div>
         {!players.length && !error && <p className="text-sm text-muted-foreground">Nenhum jogador cadastrado no draft.</p>}
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
@@ -176,13 +177,10 @@ export default function AdminDraft({ api }) {
                       </button>
                     </div>
                   ))}
-                  {!captain && (
-                    <p className="pt-1 text-xs text-muted-foreground">
-                      Escolha um capitão clicando na coroa ao lado do jogador.
-                    </p>
-                  )}
+
                 </div>
               )}
+              <DraftCaptainSlot side={side} members={members} captain={captain} busy={busy} onSelect={setCaptain} />
             </div>
           );
         })}
