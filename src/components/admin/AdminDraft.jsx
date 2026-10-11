@@ -7,8 +7,8 @@ import { Input } from "@/components/ui/input";
 import { Plus, Trash2, ExternalLink, Crown } from "lucide-react";
 
 const TEAM_META = {
-  a: { label: "Time A", text: "text-chart-2", panel: "border-chart-2/40", ring: "ring-2 ring-chart-2", badge: "bg-chart-2/20 text-chart-2" },
-  b: { label: "Time B", text: "text-chart-4", panel: "border-chart-4/40", ring: "ring-2 ring-chart-4", badge: "bg-chart-4/20 text-chart-4" },
+  a: { label: "Time B", text: "text-chart-2", panel: "border-chart-2/40", ring: "ring-2 ring-chart-2", badge: "bg-chart-2/20 text-chart-2" },
+  b: { label: "Time C", text: "text-chart-4", panel: "border-chart-4/40", ring: "ring-2 ring-chart-4", badge: "bg-chart-4/20 text-chart-4" },
 };
 
 const nextTeam = { "": "a", a: "b", b: null };
@@ -57,7 +57,7 @@ export default function AdminDraft({ api }) {
                 role="button"
                 tabIndex={0}
                 onKeyDown={(e) => e.key === "Enter" && cycleTeam(p)}
-                title={meta ? `${meta.label} — clique para trocar` : "Sem time — clique para o Time A"}
+                title={meta ? `${meta.label} — clique para trocar` : "Sem time — clique para o Time B"}
                 className={`group relative flex cursor-grab items-center gap-2 rounded-lg border bg-card/60 px-3 py-2 transition-colors hover:bg-secondary/50 active:cursor-grabbing ${
                   meta ? meta.panel : "border-border"
                 } ${meta ? meta.ring : ""}`}
