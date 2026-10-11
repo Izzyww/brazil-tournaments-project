@@ -6,20 +6,8 @@ import { Input } from "@/components/ui/input";
 import { Plus, Trash2, ExternalLink, Crown } from "lucide-react";
 
 const TEAM_META = {
-  a: {
-    label: "Time A",
-    ring: "ring-2 ring-chart-2",
-    dot: "bg-chart-2",
-    text: "text-chart-2",
-    panel: "border-chart-2/40",
-  },
-  b: {
-    label: "Time B",
-    ring: "ring-2 ring-chart-4",
-    dot: "bg-chart-4",
-    text: "text-chart-4",
-    panel: "border-chart-4/40",
-  },
+  a: { label: "Time A", text: "text-chart-2", panel: "border-chart-2/40", ring: "ring-2 ring-chart-2", badge: "bg-chart-2/20 text-chart-2" },
+  b: { label: "Time B", text: "text-chart-4", panel: "border-chart-4/40", ring: "ring-2 ring-chart-4", badge: "bg-chart-4/20 text-chart-4" },
 };
 
 const nextTeam = { undefined: "a", null: "a", "": "a", a: "b", b: null };
@@ -74,6 +62,12 @@ export default function AdminDraft() {
     await load();
   };
 
+  const setTeam = async (player, team) => {
+    if (player.team === team) return;
+    await base44.entities.DraftPlayer.update(player.id, { team, captain: false });
+    await load();
+  };
+
   const setCaptain = async (player) => {
     if (player.captain) {
       await base44.entities.DraftPlayer.update(player.id, { captain: false });
@@ -96,33 +90,12 @@ export default function AdminDraft() {
     return <p className="text-sm text-muted-foreground">Carregando draft…</p>;
   }
 
-  const pool = players.filter((p) => !p.team);
   const teams = {
     a: players.filter((p) => p.team === "a"),
     b: players.filter((p) => p.team === "b"),
   };
   const rankLabel = (p) =>
     p.global_rank != null ? `#${p.global_rank.toLocaleString("pt-BR")}` : "sem rank";
-
-  const PlayerTag = ({ p, showCaptain }) => (
-    <div className="flex items-center gap-2 rounded-lg bg-secondary/50 px-2 py-1.5">
-      {p.avatar_url && (
-        <Image src={p.avatar_url} alt={p.username} className="h-7 w-7 rounded-full" fittingType="fill" />
-      )}
-      <span className="truncate text-sm font-medium">{p.username}</span>
-      {showCaptain && (
-        <button
-          type="button"
-          onClick={() => setCaptain(p)}
-          title={p.captain ? "Remover capitão" : "Tornar capitão"}
-          aria-label={p.captain ? "Remover capitão" : "Tornar capitão"}
-          className="ml-auto shrink-0 rounded p-1 text-muted-foreground transition-colors hover:text-foreground"
-        >
-          <Crown className={`h-4 w-4 ${p.captain ? "fill-current text-primary" : ""}`} />
-        </button>
-      )}
-    </div>
-  );
 
   return (
     <div className="space-y-6">
@@ -140,40 +113,57 @@ export default function AdminDraft() {
       </form>
       {error && <p className="text-sm text-destructive">{error}</p>}
 
-      {/* Pool — clique alterna: Time A → Time B → volta pro pool */}
+      {/* Todos os jogadores, sempre visíveis */}
       <div>
         <div className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground/70">
-          Pool ({pool.length}) — clique para alternar Time A → Time B → pool
+          Todos os jogadores ({players.length}) — clique para alternar Time A → Time B → sem time, ou arraste para um time
         </div>
-        {pool.length === 0 ? (
-          <p className="text-sm text-muted-foreground">Todos os jogadores estão em um time.</p>
-        ) : (
-          <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4">
-            {pool.map((p) => (
+        <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5">
+          {players.map((p) => {
+            const meta = p.team ? TEAM_META[p.team] : null;
+            return (
               <div
                 key={p.id}
+                draggable
+                onDragStart={(e) => {
+                  e.dataTransfer.setData("text/plain", p.id);
+                  e.dataTransfer.effectAllowed = "move";
+                }}
+                onClick={() => cycleTeam(p)}
                 role="button"
                 tabIndex={0}
-                onClick={() => cycleTeam(p)}
                 onKeyDown={(e) => e.key === "Enter" && cycleTeam(p)}
-                className="group flex cursor-pointer items-center gap-2 rounded-lg border border-border bg-card/60 px-3 py-2 transition-colors hover:bg-secondary/50"
+                title={meta ? `${meta.label} — clique para trocar` : "Sem time — clique para o Time A"}
+                className={`group relative flex cursor-grab items-center gap-2 rounded-lg border bg-card/60 px-3 py-2 transition-colors hover:bg-secondary/50 active:cursor-grabbing ${
+                  meta ? meta.panel : "border-border"
+                } ${meta ? meta.ring : ""}`}
               >
                 {p.avatar_url && (
-                  <Image src={p.avatar_url} alt={p.username} className="h-8 w-8 rounded-full" fittingType="fill" />
+                  <Image src={p.avatar_url} alt={p.username} className="h-9 w-9 shrink-0 rounded-full" fittingType="fill" />
                 )}
                 <div className="min-w-0 flex-1">
-                  <a
-                    href={`https://osu.ppy.sh/users/${p.osu_user_id}`}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    onClick={(e) => e.stopPropagation()}
-                    className="flex items-center gap-1 truncate text-sm font-semibold hover:text-primary"
-                  >
-                    {p.username}
-                    <ExternalLink className="h-3 w-3 shrink-0 text-muted-foreground" />
-                  </a>
+                  <div className="flex items-center gap-1">
+                    <span className="truncate text-sm font-semibold">{p.username}</span>
+                    {p.captain && <Crown className="h-3.5 w-3.5 shrink-0 fill-current text-primary" />}
+                    <a
+                      href={`https://osu.ppy.sh/users/${p.osu_user_id}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      onClick={(e) => e.stopPropagation()}
+                      className="shrink-0"
+                    >
+                      <ExternalLink className="h-3 w-3 text-muted-foreground hover:text-foreground" />
+                    </a>
+                  </div>
                   <div className="text-xs text-muted-foreground">{rankLabel(p)}</div>
                 </div>
+                {meta && (
+                  <span
+                    className={`absolute -top-2 right-1 rounded px-1.5 text-[10px] font-bold uppercase ${meta.badge}`}
+                  >
+                    {meta.label.replace("Time ", "")}
+                  </span>
+                )}
                 <button
                   type="button"
                   onClick={(e) => {
@@ -186,9 +176,9 @@ export default function AdminDraft() {
                   <Trash2 className="h-4 w-4" />
                 </button>
               </div>
-            ))}
-          </div>
-        )}
+            );
+          })}
+        </div>
       </div>
 
       {/* Times */}
@@ -198,10 +188,19 @@ export default function AdminDraft() {
           const members = teams[side];
           const captain = members.find((p) => p.captain);
           return (
-            <div key={side} className={`rounded-xl border ${meta.panel} bg-card/60 p-4`}>
+            <div
+              key={side}
+              onDragOver={(e) => e.preventDefault()}
+              onDrop={(e) => {
+                e.preventDefault();
+                const id = e.dataTransfer.getData("text/plain");
+                const player = players.find((x) => x.id === id);
+                if (player) setTeam(player, side);
+              }}
+              className={`min-h-24 rounded-xl border-2 border-dashed ${meta.panel} bg-card/60 p-4`}
+            >
               <div className="flex items-center justify-between">
                 <h3 className={`font-heading text-sm font-extrabold uppercase tracking-wide ${meta.text}`}>
-                  <span className={`mr-2 inline-block h-2.5 w-2.5 rounded-full align-middle ${meta.dot}`} />
                   {meta.label}
                 </h3>
                 <span className="text-xs text-muted-foreground">
@@ -209,23 +208,41 @@ export default function AdminDraft() {
                 </span>
               </div>
               {members.length === 0 ? (
-                <p className="mt-3 text-sm text-muted-foreground">Clique em jogadores do pool para adicioná-los aqui.</p>
+                <p className="mt-3 text-sm text-muted-foreground">
+                  Arraste jogadores aqui ou clique neles no painel acima.
+                </p>
               ) : (
                 <div className="mt-3 space-y-1.5">
                   {members.map((p) => (
-                    <div key={p.id} className="flex items-center gap-2">
-                      <div
-                        className={`min-w-0 flex-1 cursor-pointer transition-opacity ${p.captain ? "ring-1 ring-primary rounded-lg" : ""}`}
-                        onClick={() => cycleTeam(p)}
-                        title="Clique para trocar de time / devolver ao pool"
-                      >
-                        <PlayerTag p={p} showCaptain />
-                      </div>
+                    <div
+                      key={p.id}
+                      onClick={() => cycleTeam(p)}
+                      className="flex cursor-pointer items-center gap-2 rounded-lg bg-secondary/50 px-2 py-1.5 transition-opacity hover:bg-secondary"
+                    >
+                      {p.avatar_url && (
+                        <Image src={p.avatar_url} alt={p.username} className="h-7 w-7 rounded-full" fittingType="fill" />
+                      )}
+                      <span className="truncate text-sm font-medium">{p.username}</span>
                       <button
                         type="button"
-                        onClick={() => removePlayer(p)}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setCaptain(p);
+                        }}
+                        title={p.captain ? "Remover capitão" : "Tornar capitão"}
+                        aria-label={p.captain ? "Remover capitão" : "Tornar capitão"}
+                        className="ml-auto shrink-0 rounded p-1 text-muted-foreground transition-colors hover:text-foreground"
+                      >
+                        <Crown className={`h-4 w-4 ${p.captain ? "fill-current text-primary" : ""}`} />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          removePlayer(p);
+                        }}
                         aria-label={`Remover ${p.username}`}
-                        className="rounded p-1 text-muted-foreground hover:text-destructive"
+                        className="shrink-0 rounded p-1 text-muted-foreground hover:text-destructive"
                       >
                         <Trash2 className="h-4 w-4" />
                       </button>
