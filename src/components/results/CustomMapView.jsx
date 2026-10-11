@@ -3,15 +3,47 @@ import { Link } from "react-router-dom";
 import { Image } from "@/components/ui/image";
 import { base44 } from "@/api/base44Client";
 import { avatarUrl } from "@/lib/tryouts2025";
-import { SKILLSET_SHORT, fmtSr } from "@/lib/poolConstants";
+import { SKILLSETS, SKILLSET_SHORT, fmtSr } from "@/lib/poolConstants";
 import { MOD_TONES } from "@/lib/modColors";
 import { ChevronDown } from "lucide-react";
 import PlayableBanner from "@/components/pool/PlayableBanner";
 
 const RANK_TONE = ["text-yellow-400", "text-slate-300", "text-amber-500"];
 
+// Fallback when a played map has no slot: granular side-tag -> main skillset.
+const TAG_TO_MAIN = {
+  "Jump Aim": "AIM", "Awkward Aim": "AIM", "Speed Aim": "AIM", "Snap Aim": "AIM",
+  "Linear Aim": "AIM", "Mixed Aim": "AIM", "Slider Aim": "AIM", "Aim Control": "ALT",
+  Speed: "SPEED", Bursts: "SPEED",
+  Streams: "FINGER CONTROL", "High BPM Finger Ctrl": "FINGER CONTROL",
+  "Low BPM Finger Ctrl": "FINGER CONTROL", Deathstreams: "FINGER CONTROL",
+  "Hybrid Tapping": "FINGER CONTROL", "Cut Streams": "FINGER CONTROL",
+  Stamina: "STAMINA",
+  "Snap Alt": "ALT", "Flow Alt": "ALT", Alt: "ALT",
+  "Flow Control": "FLOW", "Flow Aim": "FLOW", Rhythm: "FLOW", Swing: "FLOW",
+  Tech: "TECH", "Control Tech": "TECH", "Mech Tech": "TECH", "Chinese Tech": "TECH",
+  "Light Tech": "TECH", "Stream/Flow Tech": "TECH", "Alt-Tech": "TECH",
+  Precision: "PRECISION",
+  "Structural Reading": "READING", "Low AR Reading": "READING",
+  "High Density Reading": "READING", "High AR Reading": "READING",
+  Jank: "READING", Antimod: "READING", "Speedup/Slowdown": "READING",
+  "Big Circles": "READING", Gimmick: "PRECISION",
+};
+
+// Main skillset of a map: the mappool slot prefix (FLOW2, TECH3, …) wins;
+// falls back to a stored main skillset, then the granular side-tag.
+function mainSkillset(m) {
+  const slot = String(m.slot || "").toUpperCase();
+  const prefix = (slot.match(/^[A-Z]+/) || [""])[0];
+  const bySlot = prefix === "FC" ? "FINGER CONTROL" : (SKILLSETS.includes(prefix) || prefix === "FLOW" ? prefix : undefined);
+  if (bySlot) return bySlot;
+  const raw = (m.skillset || "").trim();
+  if (SKILLSETS.includes(raw)) return raw;
+  return TAG_TO_MAIN[raw] || null;
+}
+
 // Per-map results for "custom"-kind husks, in the style of the dans map list:
-// one compact table per skillset (banner, mod, beatmap, SR, média), and a
+// one compact table per main skillset (banner, mod, beatmap, SR, média), and a
 // click-to-expand scoreboard with the actual score each player submitted.
 export default function CustomMapView({ data }) {
   const rawScores = data?.calculation?.scores || [];
@@ -32,7 +64,6 @@ export default function CustomMapView({ data }) {
   const infoByBeatmap = useMemo(() => {
     const out = {};
     for (const pm of poolMaps || []) {
-      // Skip duplicates: the first pool that placed this beatmap wins.
       if (!out[String(pm.beatmap_id)]) out[String(pm.beatmap_id)] = pm;
     }
     return out;
@@ -44,23 +75,51 @@ export default function CustomMapView({ data }) {
     return out;
   }, [players]);
 
-  // Only maps that were actually played get a row.
   const byMap = useMemo(() => {
     const out = {};
     for (const s of rawScores) (out[s.mapId] = out[s.mapId] || []).push(s);
-    for (const k of Object.keys(out)) out[k].sort((a, b) => b.score - a.score);
     return out;
   }, [rawScores]);
 
+  // Scored maps grouped by MAIN skillset, deduplicated by beatmap id: the same
+  // beatmap placed in both pools renders once, with its scores merged.
   const groups = useMemo(() => {
     const out = {};
+    const seen = new Set();
     for (const m of data?.maps || []) {
-      if (!byMap[m.id]) continue;
-      const k = m.skillset || "OUTROS";
-      (out[k] = out[k] || []).push(m);
+      const rows = byMap[m.id];
+      if (!rows) continue;
+      const bid = String(m.beatmap_id);
+      if (seen.has(bid)) {
+        // Duplicate placement: merge scores into the first entry.
+        for (const key of Object.keys(out)) {
+          for (const row of out[key].maps) {
+            if (String(row.beatmap_id) === bid) {
+              row.__rows.push(...rows);
+              row.__rows.sort((a, b) => b.score - a.score);
+              row.mean = row.__rows.reduce((a, r) => a + Number(r.score || 0), 0) / row.__rows.length;
+              break;
+            }
+          }
+        }
+        continue;
+      }
+      const main = mainSkillset(m);
+      if (!main) continue;
+      seen.add(bid);
+      (out[main] = out[main] || { maps: [] }).maps.push({ ...m, __rows: [...rows].sort((a, b) => b.score - a.score) });
+    }
+    for (const g of Object.values(out)) {
+      g.maps.sort((a, b) => String(a.slot || "").localeCompare(String(b.slot || "")) || Number(a.beatmap_id) - Number(b.beatmap_id));
     }
     return out;
   }, [data?.maps, byMap]);
+
+  const groupOrder = useMemo(() => {
+    const main = (data?.skillsets || []).filter((s) => groups[s]);
+    const extra = Object.keys(groups).filter((s) => !main.includes(s));
+    return [...main, ...extra];
+  }, [data?.skillsets, groups]);
 
   if (!rawScores.length) {
     return (
@@ -72,55 +131,58 @@ export default function CustomMapView({ data }) {
 
   return (
     <div className="space-y-8">
-      {Object.entries(groups).map(([skillset, ms]) => (
-        <div key={skillset}>
-          <div className="mb-3 flex items-center gap-2">
-            <span className="rounded bg-primary/10 px-2 py-0.5 text-[10px] font-bold text-primary">
-              {SKILLSET_SHORT[skillset] || skillset}
-            </span>
-            <span className="text-xs font-semibold uppercase tracking-wide text-muted-foreground/70">{skillset}</span>
+      {groupOrder.map((skillset) => {
+        const ms = groups[skillset].maps;
+        return (
+          <div key={skillset}>
+            <div className="mb-3 flex items-center gap-2">
+              <span className="rounded bg-primary/10 px-2 py-0.5 text-[10px] font-bold text-primary">
+                {SKILLSET_SHORT[skillset] || skillset}
+              </span>
+              <span className="text-xs font-semibold uppercase tracking-wide text-muted-foreground/70">{skillset}</span>
+            </div>
+            <div className="overflow-x-auto rounded-xl border border-border bg-card/40">
+              <table className="w-full min-w-[760px] border-collapse text-left">
+                <thead>
+                  <tr className="border-b border-border bg-secondary/40 text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">
+                    <th className="px-3 py-2">Slot</th>
+                    <th className="px-2 py-2">Mod</th>
+                    <th className="px-2 py-2">Banner</th>
+                    <th className="px-3 py-2">ID</th>
+                    <th className="px-3 py-2">Beatmap</th>
+                    <th className="px-2 py-2 text-center">★</th>
+                    <th className="px-3 py-2 text-right">Média</th>
+                    <th className="px-2 py-2 text-center">#</th>
+                    <th className="w-6 px-2 py-2" />
+                  </tr>
+                </thead>
+                <tbody>
+                  {ms.map((m) => {
+                    const info = infoByBeatmap[String(m.beatmap_id)] || {};
+                    const merged = { ...m, ...info };
+                    const rows = m.__rows;
+                    const open = openMap === String(m.beatmap_id);
+                    const mod = (m.mod || "NM").toUpperCase();
+                    const tone = MOD_TONES[mod] || MOD_TONES.NM;
+                    return (
+                      <FragmentRow
+                        key={m.beatmap_id}
+                        m={merged}
+                        tone={tone}
+                        rows={rows}
+                        open={open}
+                        onToggle={() => setOpenMap(open ? null : String(m.beatmap_id))}
+                        playerById={playerById}
+                        mapAvg={m.mean}
+                      />
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
           </div>
-          <div className="overflow-x-auto rounded-xl border border-border bg-card/40">
-            <table className="w-full min-w-[760px] border-collapse text-left">
-              <thead>
-                <tr className="border-b border-border bg-secondary/40 text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">
-                  <th className="px-3 py-2">Slot</th>
-                  <th className="px-2 py-2">Mod</th>
-                  <th className="px-2 py-2">Banner</th>
-                  <th className="px-3 py-2">ID</th>
-                  <th className="px-3 py-2">Beatmap</th>
-                  <th className="px-2 py-2 text-center">★</th>
-                  <th className="px-3 py-2 text-right">Média</th>
-                  <th className="px-2 py-2 text-center">#</th>
-                  <th className="w-6 px-2 py-2" />
-                </tr>
-              </thead>
-              <tbody>
-                {ms.map((m) => {
-                  const info = infoByBeatmap[String(m.beatmap_id)] || {};
-                  const merged = { ...m, ...info };
-                  const rows = byMap[m.id] || [];
-                  const open = openMap === m.id;
-                  const mod = (m.mod || "NM").toUpperCase();
-                  const tone = MOD_TONES[mod] || MOD_TONES.NM;
-                  return (
-                    <FragmentRow
-                      key={m.id}
-                      m={merged}
-                      tone={tone}
-                      rows={rows}
-                      open={open}
-                      onToggle={() => setOpenMap(open ? null : m.id)}
-                      playerById={playerById}
-                      mapAvg={m.mean}
-                    />
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
-        </div>
-      ))}
+        );
+      })}
       {!poolMaps && poolKey && (
         <div className="flex justify-center py-2">
           <div className="h-5 w-5 animate-spin rounded-full border-2 border-primary border-t-transparent" />
