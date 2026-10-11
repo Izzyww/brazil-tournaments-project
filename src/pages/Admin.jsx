@@ -1,7 +1,7 @@
 import { Link, useOutletContext, useSearchParams } from "react-router-dom";
 import { base44 } from "@/api/base44Client";
 import { useOsuAuth } from "@/lib/osuAuth";
-import { ArrowLeft, House, Newspaper, Users, Trophy, LayoutList, UserCog, Calculator, CalendarClock } from "lucide-react";
+import { ArrowLeft, House, Newspaper, Users, Trophy, LayoutList, UserCog, Calculator, CalendarClock, ClipboardList } from "lucide-react";
 import AdminHome from "@/components/admin/AdminHome";
 import AdminNews from "@/components/admin/AdminNews";
 import AdminRosters from "@/components/admin/AdminRosters";
@@ -10,6 +10,7 @@ import AdminTryoutStudio from "@/components/admin/AdminTryoutStudio";
 import AdminPoolCalc from "@/components/admin/AdminPoolCalc";
 import AdminSchedule from "@/components/admin/AdminSchedule";
 import AdminUsers from "@/components/admin/AdminUsers";
+import AdminDraft from "@/components/admin/AdminDraft";
 import useAdminPresence from "@/hooks/useAdminPresence";
 import PresenceStrip from "@/components/admin/PresenceStrip";
 import useRememberedView from "@/components/navigation/useRememberedView";
@@ -24,6 +25,7 @@ const TABS = [
   { id: "news", label: "Notícias", icon: Newspaper, group: "Conteúdo", roles: ["admin", "news"] },
   { id: "rosters", label: "Rosters", icon: Users, group: "Conteúdo", roles: ["admin"] },
   { id: "tryouts", label: "Tryouts", icon: Trophy, group: "Conteúdo", roles: ["admin"] },
+  { id: "draft", label: "Draft", icon: ClipboardList, group: "Conteúdo", roles: ["admin"] },
 ];
 
 const SUBTITLES = {
@@ -35,6 +37,7 @@ const SUBTITLES = {
   news: "Crie e edite publicações de notícias.",
   rosters: "Adicione e edite os rosters das edições da OWC.",
   tryouts: "Gerencie os husks, publique resultados e acompanhe os inscritos.",
+  draft: "Lista interna de candidatos para o draft da próxima temporada.",
 };
 
 export default function Admin() {
@@ -162,6 +165,7 @@ export default function Admin() {
               {tab === "news" && <AdminNews api={api} />}
               {tab === "rosters" && <AdminRosters api={api} />}
               {tab === "tryouts" && <AdminTryouts api={api} session={session} />}
+              {tab === "draft" && <AdminDraft />}
             </div>
           )}
         </main>

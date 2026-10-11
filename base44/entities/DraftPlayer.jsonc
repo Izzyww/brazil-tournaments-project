@@ -1,0 +1,68 @@
+{
+  "name": "DraftPlayer",
+  "type": "object",
+  "properties": {
+    "osu_user_id": {
+      "type": "string",
+      "description": "osu! user id do jogador listado no draft"
+    },
+    "username": {
+      "type": "string",
+      "description": "osu! username (cached no momento da inclus\u00e3o)"
+    },
+    "avatar_url": {
+      "type": "string",
+      "format": "uri",
+      "description": "Avatar do osu! (cached)"
+    },
+    "global_rank": {
+      "type": "integer",
+      "description": "Rank global (cached)"
+    },
+    "pp": {
+      "type": "number",
+      "description": "Performance points (cached)"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "candidato",
+        "contatado",
+        "convidado",
+        "descartado"
+      ],
+      "default": "candidato",
+      "description": "Status do jogador no draft"
+    },
+    "note": {
+      "type": "string",
+      "description": "Anota\u00e7\u00e3o interna do staff sobre o jogador"
+    }
+  },
+  "required": [
+    "osu_user_id",
+    "username"
+  ],
+  "rls": {
+    "read": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}
