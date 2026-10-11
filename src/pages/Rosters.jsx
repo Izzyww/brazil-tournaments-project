@@ -5,7 +5,7 @@ import Footer from "@/components/Footer";
 import RosterWallCard from "@/components/RosterWallCard";
 import RosterBanner from "@/components/RosterBanner";
 import { useOsuAuth } from "@/lib/osuAuth";
-import { EDITIONS, STANDINGS, STANDING_RANK, buildOwcCounts } from "@/lib/owcEditions";
+import { EDITIONS, STANDINGS, STANDING_RANK, standingFor, buildOwcCounts } from "@/lib/owcEditions";
 
 const SORTS = [
   { id: "newest", label: "Mais recente" },
@@ -60,9 +60,15 @@ export default function Rosters() {
   const mergedStandings = { ...STANDINGS };
   const dbEditions = tournamentYears.map((t) => {
     const id = String(t.year);
-    const standing = { stage: t.placement || "—", standing: t.result_label || "" };
+    const standing = standingFor(t, id);
     mergedStandings[id] = standing;
-    return { id, label: id, banner: t.banner_url || "", standing, ongoing: !!t.ongoing };
+    return {
+      id,
+      label: id,
+      banner: t.banner_url || EDITIONS.find((se) => se.id === id)?.banner || "",
+      standing,
+      ongoing: !!t.ongoing,
+    };
   });
   const staticEditions = EDITIONS.filter((e) => !dbIds.has(e.id)).map((e) => ({
     ...e,

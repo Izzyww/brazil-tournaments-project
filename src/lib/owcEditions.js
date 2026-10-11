@@ -64,6 +64,18 @@ export const STANDING_RANK = {
 
 export const getEdition = (id) => EDITIONS.find((e) => e.id === String(id));
 
+// Merges an admin TournamentYear record over the static standing. Empty admin
+// fields (a half-filled record) fall back to the static values instead of
+// blanking the display.
+export const standingFor = (record, id) => {
+  const s = STANDINGS[String(id)];
+  if (!record) return s;
+  return {
+    stage: record.placement || s?.stage || "—",
+    standing: record.result_label || s?.standing || "",
+  };
+};
+
 // Featured past edition shown on the History hero — Brazil's best OWC run.
 export const FEATURED_EDITION_ID = "2020";
 

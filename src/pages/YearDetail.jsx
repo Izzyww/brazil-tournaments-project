@@ -7,7 +7,7 @@ import RosterCard from "@/components/RosterCard";
 import YearAdminPanel from "@/components/history/YearAdminPanel";
 import EditionMatchCard from "@/components/history/EditionMatchCard";
 import { Image } from "@/components/ui/image";
-import { STANDINGS, getEdition, canonicalUsername, profileUrlFor, identityKey } from "@/lib/owcEditions";
+import { STANDINGS, getEdition, standingFor, canonicalUsername, profileUrlFor, identityKey } from "@/lib/owcEditions";
 import { useOsuAuth } from "@/lib/osuAuth";
 import CommentaryComposer from "@/components/history/CommentaryComposer";
 import { ArrowLeft, Trophy, MessageSquare, Film, Swords } from "lucide-react";
@@ -101,9 +101,7 @@ export default function YearDetail() {
   }
 
   const banner = year?.banner_url || edition.banner;
-  const standing = year
-    ? { stage: year.placement || "—", standing: year.result_label || "" }
-    : STANDINGS[edition.id];
+  const standing = year ? standingFor(year, edition.id) : STANDINGS[edition.id];
   const description = year?.description;
   const sortedVideos = [...roundVideos].sort((a, b) => roundRank(a.round) - roundRank(b.round));
 

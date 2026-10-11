@@ -5,7 +5,7 @@ import Footer from "@/components/Footer";
 import FeaturedYearCard from "@/components/history/FeaturedYearCard";
 import HistoryExplorer from "@/components/history/HistoryExplorer";
 import OwcAppearances from "@/components/history/OwcAppearances";
-import { EDITIONS, STANDINGS, getEdition, FEATURED_EDITION_ID } from "@/lib/owcEditions";
+import { EDITIONS, STANDINGS, getEdition, standingFor, FEATURED_EDITION_ID } from "@/lib/owcEditions";
 
 export default function History() {
   const [players, setPlayers] = useState([]);
@@ -39,7 +39,7 @@ export default function History() {
   const editions = EDITIONS.map((e) => {
     const t = tournamentYears.find((ty) => String(ty.year) === e.id);
     if (!t) return e;
-    mergedStandings[e.id] = { stage: t.placement || "—", standing: t.result_label || "" };
+    mergedStandings[e.id] = standingFor(t, e.id);
     return { ...e, banner: t.banner_url || e.banner, standing: mergedStandings[e.id] };
   });
   // DB-only editions not present in the static list (e.g. a brand new year).
@@ -47,7 +47,7 @@ export default function History() {
   for (const t of tournamentYears) {
     const id = String(t.year);
     if (!staticIds.has(id)) {
-      mergedStandings[id] = { stage: t.placement || "—", standing: t.result_label || "" };
+      mergedStandings[id] = standingFor(t, id);
       editions.unshift({ id, label: id, banner: t.banner_url || "", standing: mergedStandings[id] });
     }
   }
