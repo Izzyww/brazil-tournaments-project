@@ -126,17 +126,22 @@ export function calculateResults(maps, scores) {
   }
 
   // Normalize: per-skillset weighted sum ÷ that skillset's total weight (average
-  // impact in [0,1]), and the total is the sum of those — every skillset counts
-  // the same regardless of how many maps it has.
+  // impact in [0,1]). Official total = GEOMETRIC MEAN of the skillset values:
+  // rewards the all-around player — dominating one skillset no longer compensates
+  // for being below average elsewhere (an organizer requirement). A zero value
+  // (category never played) collapses the total to 0: partial participants rank
+  // at the bottom by design, ahead-ranked by the completion flag upstream.
   for (const p of Object.values(players)) {
-    let total = 0;
+    let logSum = 0;
+    let hasZero = false;
     for (const sk of skillsets) {
       const W = skillsetWeightSum[sk] || 0;
       const val = W ? (p.skillsets[sk] || 0) / W : 0;
       p.skillsets[sk] = val;
-      total += val;
+      if (val <= 0) hasZero = true;
+      else logSum += Math.log(val);
     }
-    p.total = total;
+    p.total = hasZero ? 0 : Math.exp(logSum / skillsets.length);
   }
 
   const playerList = Object.values(players).sort((a, b) => b.total - a.total);
