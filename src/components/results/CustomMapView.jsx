@@ -3,34 +3,38 @@ import { Link } from "react-router-dom";
 import { Image } from "@/components/ui/image";
 import { base44 } from "@/api/base44Client";
 import { avatarUrl } from "@/lib/tryouts2025";
-import { SKILLSET_SHORT } from "@/lib/poolConstants";
-import { MOD_COLORS } from "@/lib/modColors";
-import { Music, Users, Loader2 } from "lucide-react";
+import { SKILLSET_SHORT, fmtSr } from "@/lib/poolConstants";
+import { MOD_TONES } from "@/lib/modColors";
+import { ChevronDown } from "lucide-react";
+import PlayableBanner from "@/components/pool/PlayableBanner";
 
 const RANK_TONE = ["text-yellow-400", "text-slate-300", "text-amber-500"];
 
-// Per-map results for "custom"-kind husks: banner cards (cover art from the
-// pool maps), the map average and the actual score each player submitted,
-// ranked with the impact that fed the overall classification.
+// Per-map results for "custom"-kind husks, in the style of the dans map list:
+// one compact table per skillset (banner, mod, beatmap, SR, média), and a
+// click-to-expand scoreboard with the actual score each player submitted.
 export default function CustomMapView({ data }) {
-  const maps = data?.maps || [];
-  const players = data?.players || [];
   const rawScores = data?.calculation?.scores || [];
+  const players = data?.players || [];
   const poolKey = (data?.calculation?.pools || []).map((p) => p.id).join(",");
 
   const [poolMaps, setPoolMaps] = useState(null);
+  const [openMap, setOpenMap] = useState(null);
+
   useEffect(() => {
     if (!poolKey) return;
     let alive = true;
-    const ids = poolKey.split(",");
-    Promise.all(ids.map((id) => base44.entities.PoolMap.filter({ mappool_id: id }).catch(() => [])))
+    Promise.all(poolKey.split(",").map((id) => base44.entities.PoolMap.filter({ mappool_id: id }).catch(() => [])))
       .then((all) => { if (alive) setPoolMaps(all.flat()); });
     return () => { alive = false; };
   }, [poolKey]);
 
   const infoByBeatmap = useMemo(() => {
     const out = {};
-    for (const pm of poolMaps || []) out[String(pm.beatmap_id)] = pm;
+    for (const pm of poolMaps || []) {
+      // Skip duplicates: the first pool that placed this beatmap wins.
+      if (!out[String(pm.beatmap_id)]) out[String(pm.beatmap_id)] = pm;
+    }
     return out;
   }, [poolMaps]);
 
@@ -40,20 +44,23 @@ export default function CustomMapView({ data }) {
     return out;
   }, [players]);
 
+  // Only maps that were actually played get a row.
   const byMap = useMemo(() => {
     const out = {};
-    for (const s of rawScores) {
-      (out[s.mapId] = out[s.mapId] || []).push(s);
-    }
+    for (const s of rawScores) (out[s.mapId] = out[s.mapId] || []).push(s);
     for (const k of Object.keys(out)) out[k].sort((a, b) => b.score - a.score);
     return out;
   }, [rawScores]);
 
   const groups = useMemo(() => {
     const out = {};
-    for (const m of maps) (out[m.skillset || "OUTROS"] = out[m.skillset || "OUTROS"] || []).push(m);
+    for (const m of data?.maps || []) {
+      if (!byMap[m.id]) continue;
+      const k = m.skillset || "OUTROS";
+      (out[k] = out[k] || []).push(m);
+    }
     return out;
-  }, [maps]);
+  }, [data?.maps, byMap]);
 
   if (!rawScores.length) {
     return (
@@ -73,106 +80,143 @@ export default function CustomMapView({ data }) {
             </span>
             <span className="text-xs font-semibold uppercase tracking-wide text-muted-foreground/70">{skillset}</span>
           </div>
-          <div className="space-y-4">
-            {ms.map((m) => {
-              const info = infoByBeatmap[String(m.beatmap_id)];
-              const rows = byMap[m.id] || [];
-              const mod = (m.mod || "NM").toUpperCase();
-              return (
-                <div key={m.id} className="overflow-hidden rounded-2xl border border-border bg-card/60 backdrop-blur">
-                  {/* Banner */}
-                  <div className="relative h-28 sm:h-36">
-                    {info?.cover?.list || info?.cover?.card ? (
-                      <Image
-                        src={info.cover.list || info.cover.card}
-                        alt={m.title || ""}
-                        className="h-full w-full"
-                        fittingType="fill"
-                      />
-                    ) : (
-                      <div className="flex h-full w-full items-center justify-center bg-gradient-to-br from-secondary to-background">
-                        <Music className="h-8 w-8 text-muted-foreground/40" />
-                      </div>
-                    )}
-                    <div className="absolute inset-0 bg-gradient-to-t from-card via-card/40 to-transparent" />
-                    <div className="absolute bottom-2 left-3 right-3 flex flex-wrap items-end justify-between gap-2">
-                      <div className="min-w-0">
-                        <div className="flex items-center gap-1.5">
-                          <span className={`rounded border px-1.5 py-0.5 font-mono text-[10px] font-bold ${MOD_COLORS[mod] || MOD_COLORS.NM}`}>{mod}</span>
-                          <span className="rounded bg-secondary px-1.5 py-0.5 font-mono text-[10px] font-bold text-secondary-foreground">{m.slot}</span>
-                          {m.skillset && m.skillset !== skillset && (
-                            <span className="rounded bg-primary/10 px-1.5 py-0.5 text-[10px] font-bold text-primary">{SKILLSET_SHORT[m.skillset] || m.skillset}</span>
-                          )}
-                        </div>
-                        <div className="mt-1 truncate font-heading text-sm font-extrabold sm:text-base">
-                          {m.artist ? `${m.artist} - ${m.title}` : m.title || `#${m.beatmap_id}`}
-                          {m.version && <span className="font-body text-xs font-medium text-muted-foreground"> [{m.version}]</span>}
-                        </div>
-                      </div>
-                      <div className="text-right">
-                        <div className="text-[10px] uppercase tracking-wide text-muted-foreground">Média do mapa</div>
-                        <div className="font-mono text-lg font-bold text-primary tabular-nums sm:text-xl">
-                          {m.mean != null ? Math.round(m.mean).toLocaleString("pt-BR") : "—"}
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-
-                  {/* Meta + leaderboard */}
-                  <div className="flex flex-wrap items-center gap-3 border-t border-border px-3 py-2 text-[11px] text-muted-foreground">
-                    <span className="inline-flex items-center gap-1"><Users className="h-3 w-3" /> {rows.length || m.n || 0} jogadores</span>
-                    {(info?.modded_sr || info?.base_sr) != null && (
-                      <span>★ {(info.modded_sr || info.base_sr).toFixed(2)}</span>
-                    )}
-                  </div>
-                  {rows.length === 0 ? (
-                    <div className="border-t border-border px-4 py-4 text-center text-xs text-muted-foreground">Sem pontuações.</div>
-                  ) : (
-                    <div className="divide-y divide-border/60 border-t border-border">
-                      {rows.map((r, i) => {
-                        const player = playerById[String(r.userId)];
-                        const impact = player?.perMap?.[m.id];
-                        return (
-                          <div key={`${r.userId}-${r.id ?? i}`} className={`flex items-center gap-3 px-3 py-2 ${i === 0 ? "bg-primary/5" : ""}`}>
-                            <span className={`w-6 text-center font-mono text-xs font-bold ${RANK_TONE[i] || "text-muted-foreground"}`}>{i + 1}</span>
-                            <div className="h-7 w-7 shrink-0 overflow-hidden rounded-full border border-border">
-                              {r.userId ? (
-                                <Image src={avatarUrl(r.userId)} alt={r.username} className="h-full w-full" fittingType="fill" />
-                              ) : (
-                                <div className="flex h-full w-full items-center justify-center bg-secondary text-[10px] font-bold text-muted-foreground">?</div>
-                              )}
-                            </div>
-                            <div className="min-w-0 flex-1">
-                              {r.userId ? (
-                                <Link to={`/player/${r.userId}`} className="truncate text-sm font-semibold hover:text-primary">
-                                  {r.username || r.userId}
-                                </Link>
-                              ) : (
-                                <span className="truncate text-sm font-semibold">{r.username || r.userId}</span>
-                              )}
-                            </div>
-                            {impact != null && (
-                              <span className="rounded bg-secondary px-1.5 py-0.5 font-mono text-[10px] text-muted-foreground" title="Impacto na classificação">
-                                {Number(impact).toFixed(2)}
-                              </span>
-                            )}
-                            <span className="w-24 text-right font-mono text-sm font-bold tabular-nums text-primary">
-                              {Number(r.score).toLocaleString("pt-BR")}
-                            </span>
-                          </div>
-                        );
-                      })}
-                    </div>
-                  )}
-                </div>
-              );
-            })}
+          <div className="overflow-x-auto rounded-xl border border-border bg-card/40">
+            <table className="w-full min-w-[760px] border-collapse text-left">
+              <thead>
+                <tr className="border-b border-border bg-secondary/40 text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">
+                  <th className="px-3 py-2">Slot</th>
+                  <th className="px-2 py-2">Mod</th>
+                  <th className="px-2 py-2">Banner</th>
+                  <th className="px-3 py-2">ID</th>
+                  <th className="px-3 py-2">Beatmap</th>
+                  <th className="px-2 py-2 text-center">★</th>
+                  <th className="px-3 py-2 text-right">Média</th>
+                  <th className="px-2 py-2 text-center">#</th>
+                  <th className="w-6 px-2 py-2" />
+                </tr>
+              </thead>
+              <tbody>
+                {ms.map((m) => {
+                  const info = infoByBeatmap[String(m.beatmap_id)] || {};
+                  const merged = { ...m, ...info };
+                  const rows = byMap[m.id] || [];
+                  const open = openMap === m.id;
+                  const mod = (m.mod || "NM").toUpperCase();
+                  const tone = MOD_TONES[mod] || MOD_TONES.NM;
+                  return (
+                    <FragmentRow
+                      key={m.id}
+                      m={merged}
+                      tone={tone}
+                      rows={rows}
+                      open={open}
+                      onToggle={() => setOpenMap(open ? null : m.id)}
+                      playerById={playerById}
+                      mapAvg={m.mean}
+                    />
+                  );
+                })}
+              </tbody>
+            </table>
           </div>
         </div>
       ))}
-      {poolMaps === null && poolKey && (
-        <div className="flex justify-center"><Loader2 className="h-5 w-5 animate-spin text-primary" /></div>
+      {!poolMaps && poolKey && (
+        <div className="flex justify-center py-2">
+          <div className="h-5 w-5 animate-spin rounded-full border-2 border-primary border-t-transparent" />
+        </div>
       )}
     </div>
+  );
+}
+
+function FragmentRow({ m, tone, rows, open, onToggle, playerById, mapAvg }) {
+  return (
+    <>
+      <tr onClick={onToggle} className="cursor-pointer border-b border-border/50 transition-colors hover:bg-secondary/20">
+        <td className="px-3 py-2.5">
+          <span className="inline-block rounded bg-secondary px-1.5 py-0.5 font-mono text-[10px] font-bold tracking-tight text-secondary-foreground">
+            {m.slot || "—"}
+          </span>
+        </td>
+        <td className="px-2 py-2.5">
+          <span className={"inline-block rounded border px-1.5 py-0.5 font-mono text-[10px] font-bold " + tone}>
+            {m.mod || "NM"}
+          </span>
+        </td>
+        <td className="px-2 py-2">
+          <PlayableBanner map={m} className="h-9 w-16 rounded" />
+        </td>
+        <td className="px-3 py-2.5">
+          <a
+            href={`https://osu.ppy.sh/beatmaps/${m.beatmap_id}`}
+            target="_blank"
+            rel="noreferrer"
+            onClick={(e) => e.stopPropagation()}
+            className="font-mono text-xs text-primary hover:underline"
+          >
+            {m.beatmap_id}
+          </a>
+        </td>
+        <td className="px-3 py-2.5">
+          <div className="line-clamp-1 text-sm font-medium">{[m.artist, m.title].filter(Boolean).join(" - ")}</div>
+          <div className="line-clamp-1 text-xs text-muted-foreground">[{m.version || "—"}]</div>
+        </td>
+        <td className="px-2 py-2.5 text-center font-mono text-xs">{fmtSr(m.modded_sr ?? m.base_sr)}</td>
+        <td className="px-3 py-2.5 text-right font-mono text-xs font-semibold tabular-nums text-primary">
+          {mapAvg != null ? Math.round(mapAvg).toLocaleString("pt-BR") : "—"}
+        </td>
+        <td className="px-2 py-2.5 text-center font-mono text-xs text-muted-foreground">{rows.length}</td>
+        <td className="px-2 py-2.5">
+          <ChevronDown className={`h-4 w-4 text-muted-foreground transition-transform ${open ? "rotate-180" : ""}`} />
+        </td>
+      </tr>
+      {open && (
+        <tr className="border-b border-border/50 bg-secondary/10">
+          <td colSpan={9} className="px-4 py-3">
+            <div className="rounded-lg border border-border bg-background/60">
+              <div className="flex items-center justify-between border-b border-border px-3 py-2 text-[11px] text-muted-foreground">
+                <span className="font-semibold uppercase tracking-wide">Scores do mapa</span>
+                <span>Média: {mapAvg != null ? Math.round(mapAvg).toLocaleString("pt-BR") : "—"}</span>
+              </div>
+              <div className="divide-y divide-border/50">
+                {rows.map((r, i) => {
+                  const impact = playerById[String(r.userId)]?.perMap?.[m.id];
+                  return (
+                    <div key={`${r.userId}-${r.id ?? i}`} className="flex items-center gap-3 px-3 py-2">
+                      <span className={`w-5 text-center font-mono text-xs font-bold ${RANK_TONE[i] || "text-muted-foreground"}`}>{i + 1}</span>
+                      <div className="h-7 w-7 shrink-0 overflow-hidden rounded-full border border-border">
+                        {r.userId ? (
+                          <Image src={avatarUrl(r.userId)} alt={r.username} className="h-full w-full" fittingType="fill" />
+                        ) : (
+                          <div className="flex h-full w-full items-center justify-center bg-secondary text-[10px] font-bold text-muted-foreground">?</div>
+                        )}
+                      </div>
+                      <div className="min-w-0 flex-1">
+                        {r.userId ? (
+                          <Link to={`/player/${r.userId}`} onClick={(e) => e.stopPropagation()} className="truncate text-sm font-semibold hover:text-primary">
+                            {r.username || r.userId}
+                          </Link>
+                        ) : (
+                          <span className="truncate text-sm font-semibold">{r.username || r.userId}</span>
+                        )}
+                      </div>
+                      {impact != null && (
+                        <span className="rounded bg-secondary px-1.5 py-0.5 font-mono text-[10px] text-muted-foreground" title="Impacto na classificação">
+                          {Number(impact).toFixed(2)}
+                        </span>
+                      )}
+                      <span className="w-28 text-right font-mono text-sm font-bold tabular-nums text-primary">
+                        {Number(r.score).toLocaleString("pt-BR")}
+                      </span>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          </td>
+        </tr>
+      )}
+    </>
   );
 }
