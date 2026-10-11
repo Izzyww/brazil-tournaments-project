@@ -96,7 +96,6 @@ export default function AdminDraft() {
     return <p className="text-sm text-muted-foreground">Carregando draft…</p>;
   }
 
-  const pool = players.filter((p) => !p.team);
   const teams = {
     a: players.filter((p) => p.team === "a"),
     b: players.filter((p) => p.team === "b"),
@@ -140,55 +139,64 @@ export default function AdminDraft() {
       </form>
       {error && <p className="text-sm text-destructive">{error}</p>}
 
-      {/* Pool — clique alterna: Time A → Time B → volta pro pool */}
+      {/* Todos os jogadores — clique alterna: Time A → Time B → sem time */}
       <div>
         <div className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground/70">
-          Pool ({pool.length}) — clique para alternar Time A → Time B → pool
+          Jogadores ({players.length}) — clique para alternar Time A → Time B → sem time
         </div>
-        {pool.length === 0 ? (
-          <p className="text-sm text-muted-foreground">Todos os jogadores estão em um time.</p>
-        ) : (
-          <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4">
-            {pool.map((p) => (
-              <div
-                key={p.id}
-                role="button"
-                tabIndex={0}
-                onClick={() => cycleTeam(p)}
-                onKeyDown={(e) => e.key === "Enter" && cycleTeam(p)}
-                className="group flex cursor-pointer items-center gap-2 rounded-lg border border-border bg-card/60 px-3 py-2 transition-colors hover:bg-secondary/50"
-              >
-                {p.avatar_url && (
-                  <Image src={p.avatar_url} alt={p.username} className="h-8 w-8 rounded-full" fittingType="fill" />
-                )}
-                <div className="min-w-0 flex-1">
-                  <a
-                    href={`https://osu.ppy.sh/users/${p.osu_user_id}`}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    onClick={(e) => e.stopPropagation()}
-                    className="flex items-center gap-1 truncate text-sm font-semibold hover:text-primary"
-                  >
-                    {p.username}
-                    <ExternalLink className="h-3 w-3 shrink-0 text-muted-foreground" />
-                  </a>
-                  <div className="text-xs text-muted-foreground">{rankLabel(p)}</div>
-                </div>
-                <button
-                  type="button"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    removePlayer(p);
-                  }}
-                  aria-label={`Remover ${p.username}`}
-                  className="rounded p-1 text-muted-foreground opacity-0 transition-opacity hover:text-destructive group-hover:opacity-100"
+        <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4">
+          {players.map((p) => (
+            <div
+              key={p.id}
+              role="button"
+              tabIndex={0}
+              onClick={() => cycleTeam(p)}
+              onKeyDown={(e) => e.key === "Enter" && cycleTeam(p)}
+              className={`group flex cursor-pointer items-center gap-2 rounded-lg bg-card/60 px-3 py-2 transition-colors hover:bg-secondary/50 ${
+                p.team ? TEAM_META[p.team].ring : "border border-border"
+              }`}
+            >
+              {p.avatar_url && (
+                <Image src={p.avatar_url} alt={p.username} className="h-8 w-8 rounded-full" fittingType="fill" />
+              )}
+              <div className="min-w-0 flex-1">
+                <a
+                  href={`https://osu.ppy.sh/users/${p.osu_user_id}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  onClick={(e) => e.stopPropagation()}
+                  className="flex items-center gap-1 truncate text-sm font-semibold hover:text-primary"
                 >
-                  <Trash2 className="h-4 w-4" />
-                </button>
+                  {p.username}
+                  <ExternalLink className="h-3 w-3 shrink-0 text-muted-foreground" />
+                </a>
+                <div className="text-xs text-muted-foreground">{rankLabel(p)}</div>
               </div>
-            ))}
-          </div>
-        )}
+              <span
+                className={`shrink-0 rounded px-1.5 py-0.5 text-[10px] font-extrabold ${
+                  p.team === "a"
+                    ? "bg-chart-2/20 text-chart-2"
+                    : p.team === "b"
+                    ? "bg-chart-4/20 text-chart-4"
+                    : "bg-secondary text-muted-foreground"
+                }`}
+              >
+                {p.team ? p.team.toUpperCase() : "—"}
+              </span>
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  removePlayer(p);
+                }}
+                aria-label={`Remover ${p.username}`}
+                className="rounded p-1 text-muted-foreground opacity-0 transition-opacity hover:text-destructive group-hover:opacity-100"
+              >
+                <Trash2 className="h-4 w-4" />
+              </button>
+            </div>
+          ))}
+        </div>
       </div>
 
       {/* Times */}
@@ -201,7 +209,6 @@ export default function AdminDraft() {
             <div key={side} className={`rounded-xl border ${meta.panel} bg-card/60 p-4`}>
               <div className="flex items-center justify-between">
                 <h3 className={`font-heading text-sm font-extrabold uppercase tracking-wide ${meta.text}`}>
-                  <span className={`mr-2 inline-block h-2.5 w-2.5 rounded-full align-middle ${meta.dot}`} />
                   {meta.label}
                 </h3>
                 <span className="text-xs text-muted-foreground">
