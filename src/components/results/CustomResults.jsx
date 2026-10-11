@@ -47,6 +47,18 @@ export default function CustomResults({ data }) {
     return out;
   }, [data, players]);
 
+  // Sequential rank numbers for complete players only; partial players keep
+  // their sorted position but carry no rank number.
+  const ranks = useMemo(() => {
+    const out = [];
+    let r = 0;
+    for (const p of players) {
+      if (partialPlayers[String(p.userId)]) out.push(null);
+      else out.push(++r);
+    }
+    return out;
+  }, [players, partialPlayers]);
+
   const genDate = data?.generated_at
     ? new Date(data.generated_at).toLocaleString("pt-BR", { timeZone: "America/Sao_Paulo", day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" })
     : null;
@@ -110,7 +122,7 @@ export default function CustomResults({ data }) {
                       title={partialPlayers[String(p.userId)] ? "Jogou apenas um pool" : undefined}
                       className={`border-t border-border/60 transition-colors hover:bg-secondary/20 ${i === 0 ? "bg-primary/5" : ""} ${partialPlayers[String(p.userId)] ? "opacity-40" : ""}`}
                     >
-                      <td className={`px-3 py-2 text-center font-mono text-xs font-bold ${MEDALS[i] || "text-muted-foreground"}`}>{i + 1}</td>
+                      <td className={`px-3 py-2 text-center font-mono text-xs font-bold ${ranks[i] ? MEDALS[ranks[i] - 1] || "text-muted-foreground" : "text-muted-foreground"}`}>{ranks[i] ?? "—"}</td>
                       <td className="px-3 py-2">
                         <div className="flex items-center gap-2.5">
                           <div className="h-8 w-8 shrink-0 overflow-hidden rounded-full border border-border">
