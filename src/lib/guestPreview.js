@@ -22,9 +22,11 @@ export const GUEST_SESSION = Object.freeze({
   play_count: 12000,
   country_code: "BR",
   playstyle: ["mouse"],
-  isAdmin: false,
-  roles: [],
-  isStaff: false,
+  // UI-only: lets the preview open the admin screens. The server never trusts this
+  // (no token), so real admin actions and data calls are still refused.
+  isAdmin: true,
+  roles: ["admin", "news", "pooler", "ref"],
+  isStaff: true,
   isOwcPlayer: false,
   alreadyRegistered: false,
 });

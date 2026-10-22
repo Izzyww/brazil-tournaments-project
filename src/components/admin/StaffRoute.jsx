@@ -6,13 +6,18 @@ import { useOsuAuth } from "@/lib/osuAuth";
 import StaffAccessDenied from "@/components/admin/StaffAccessDenied";
 
 export default function StaffRoute({ requiredRole }) {
-  const { session } = useOsuAuth();
+  const { session, isGuest } = useOsuAuth();
   const { pathname } = useLocation();
   const token = session?.access_token;
   const identity = session?.osu_user_id;
   const [attempt, setAttempt] = useState(0);
   const [result, setResult] = useState(null);
   useEffect(() => {
+    // Preview guest only (never exists on the published site): show the admin UI without a server check.
+    if (isGuest) {
+      setResult({ token, identity, pathname, attempt, roles: ["admin", "news", "pooler", "ref"] });
+      return;
+    }
     let cancelled = false;
     base44.functions.invoke("admin_api", { action: "staffPing", access_token: token })
       .then(({ data }) => {
