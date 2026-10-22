@@ -2,20 +2,24 @@ import { useEffect, useState } from "react";
 import { Switch } from "@/components/ui/switch";
 import { Loader2, Lock, Unlock, Wrench, Hammer } from "lucide-react";
 import { useSiteSettings } from "@/lib/siteSettings";
+import AdminBroadcastSettings from "@/components/admin/AdminBroadcastSettings";
 
 export default function AdminHome({ api }) {
   const { refresh } = useSiteSettings();
   const [closed, setClosed] = useState(null);
   const [maintenance, setMaintenance] = useState(false);
+  const [rawSettings, setRawSettings] = useState(null);
   const [saving, setSaving] = useState(false);
   const [savingMaint, setSavingMaint] = useState(false);
 
   const load = async () => {
     try {
       const r = await api("getSettings");
+      setRawSettings(r.data?.settings || {});
       setClosed(!!r.data?.settings?.tryouts_closed);
       setMaintenance(!!r.data?.settings?.maintenance);
     } catch {
+      setRawSettings({});
       setClosed(false);
       setMaintenance(false);
     }
@@ -64,7 +68,8 @@ export default function AdminHome({ api }) {
   }
 
   return (
-    <div className="max-w-xl space-y-6">
+    <div className="max-w-2xl space-y-6">
+      <AdminBroadcastSettings initialSettings={rawSettings} api={api} onSaved={refresh} />
       <div className="rounded-2xl border border-border bg-card/60 p-6 backdrop-blur">
         <div className="flex items-start justify-between gap-4">
           <div>

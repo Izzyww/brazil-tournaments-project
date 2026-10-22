@@ -25,15 +25,31 @@ export default async function draftActions(svc, staff, body) {
   }
   const player = await entity.get(body.id);
   if (!player) return Response.json({ error: "Jogador não encontrado." }, { status: 404 });
+  const syncPublicTeams = async () => {
+    try {
+      const all = await entity.list("global_rank", 100);
+      const list = Array.isArray(all) ? all : all?.items || [];
+      const mapPublic = (p) => ({ osu_user_id: p.osu_user_id, username: p.username, avatar_url: p.avatar_url, captain: !!p.captain });
+      const bootcamp_teams = {
+        a: list.filter((p) => p.team === "a").map(mapPublic),
+        b: list.filter((p) => p.team === "b").map(mapPublic),
+      };
+      const sRows = await svc.entities.SiteSettings.list("-created_date", 1);
+      if (sRows && sRows[0]) await svc.entities.SiteSettings.update(sRows[0].id, { bootcamp_teams });
+    } catch (_) {}
+  };
   if (body.action === "setDraftTeam") {
     if (!["a", "b", null].includes(body.team)) return Response.json({ error: "Time inválido." }, { status: 400 });
     const row = player.team === body.team ? player : await entity.update(player.id, { team: body.team, captain: false });
+    await syncPublicTeams();
     return Response.json({ row });
   }
   if (body.action === "setDraftCaptain") {
     if (!["a", "b"].includes(player.team) || typeof body.captain !== "boolean") return Response.json({ error: "Escolha um time antes de definir o capitão." }, { status: 400 });
     if (body.captain) await entity.updateMany({ team: player.team, captain: true }, { $set: { captain: false } });
-    return Response.json({ row: await entity.update(player.id, { captain: body.captain }) });
+    const row = await entity.update(player.id, { captain: body.captain });
+    await syncPublicTeams();
+    return Response.json({ row });
   }
   return Response.json({ error: "Ação inválida." }, { status: 400 });
 }

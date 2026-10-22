@@ -155,13 +155,17 @@ export default async function (req) {
 
     if (action === "setSettings") {
       const rows = await base44.asServiceRole.entities.SiteSettings.list("-created_date", 1);
-      const data = { tryouts_closed: !!body.tryouts_closed };
+      const data = {};
+      if (body.tryouts_closed !== undefined) data.tryouts_closed = !!body.tryouts_closed;
       if (body.maintenance !== undefined) data.maintenance = !!body.maintenance;
+      if (body.osulive_twitch_channel !== undefined) data.osulive_twitch_channel = String(body.osulive_twitch_channel || "").trim();
+      if (body.scrim_twitch_channel !== undefined) data.scrim_twitch_channel = String(body.scrim_twitch_channel || "").trim();
+      if (Array.isArray(body.home_matches)) data.home_matches = body.home_matches;
       let settings;
       if (rows && rows[0]) {
         settings = await base44.asServiceRole.entities.SiteSettings.update(rows[0].id, data);
       } else {
-        settings = await base44.asServiceRole.entities.SiteSettings.create(data);
+        settings = await base44.asServiceRole.entities.SiteSettings.create({ tryouts_closed: false, ...data });
       }
       return Response.json({ ok: true, settings });
     }

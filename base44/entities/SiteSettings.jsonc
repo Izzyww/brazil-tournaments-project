@@ -11,6 +11,109 @@
       "type": "boolean",
       "default": false,
       "description": "When on, the public site shows a maintenance screen (header only, nav disabled). Admins can still reach /admin."
+    },
+    "osulive_twitch_channel": {
+      "type": "string",
+      "default": "osulive",
+      "description": "Twitch channel slug for the official OWC stream square on the homepage"
+    },
+    "scrim_twitch_channel": {
+      "type": "string",
+      "description": "Twitch channel slug for the Bootcamp / Team B & C scrim stream square on the homepage"
+    },
+    "home_matches": {
+      "type": "array",
+      "description": "Featured matches shown in the homepage schedule board and Matches squares",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "match_type": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          },
+          "subtitle": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "stage": {
+            "type": "string"
+          },
+          "scheduled_date": {
+            "type": "string"
+          },
+          "date_label": {
+            "type": "string"
+          },
+          "time_label": {
+            "type": "string"
+          },
+          "format": {
+            "type": "string"
+          },
+          "teams_label": {
+            "type": "string"
+          },
+          "referee": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "bootcamp_teams": {
+      "type": "object",
+      "description": "Publicly visible Team B and Team C player rosters synced from the draft panel (excludes internal notes)",
+      "properties": {
+        "a": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "osu_user_id": {
+                "type": "string"
+              },
+              "username": {
+                "type": "string"
+              },
+              "avatar_url": {
+                "type": "string"
+              },
+              "captain": {
+                "type": "boolean"
+              }
+            }
+          }
+        },
+        "b": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "osu_user_id": {
+                "type": "string"
+              },
+              "username": {
+                "type": "string"
+              },
+              "avatar_url": {
+                "type": "string"
+              },
+              "captain": {
+                "type": "boolean"
+              }
+            }
+          }
+        }
+      }
     }
   },
   "required": [],
