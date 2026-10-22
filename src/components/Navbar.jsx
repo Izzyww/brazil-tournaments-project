@@ -7,6 +7,8 @@ import DiscordIcon from "@/components/DiscordIcon";
 import { useOsuAuth } from "@/lib/osuAuth";
 import { useSiteSettings } from "@/lib/siteSettings";
 import useSitePresence from "@/hooks/useSitePresence";
+import useMaintenanceAccess from "@/hooks/useMaintenanceAccess";
+import MaintenanceNotice from "@/components/MaintenanceNotice";
 import { Image } from "@/components/ui/image";
 import { base44 } from "@/api/base44Client";
 import {
@@ -71,9 +73,14 @@ function useDiscordWarning(osuUserId) {
 }
 
 export default function Navbar() {
-  const { session, beginOsu, logout } = useOsuAuth();
+  const { session: authSession, beginOsu, logout, isGuest } = useOsuAuth();
+  // The preview guest has no osu! identity: the header treats it as logged out, so "Entrar" stays available.
+  const session = isGuest ? null : authSession;
   const showDiscordWarning = useDiscordWarning(session?.osu_user_id);
-  const { tryoutsClosed, maintenance } = useSiteSettings();
+  const { tryoutsClosed } = useSiteSettings();
+  const { maintenance: siteInMaintenance, bypass } = useMaintenanceAccess();
+  // Admins (and the preview) keep the normal navigation while the public sees the maintenance screen.
+  const maintenance = siteInMaintenance && !bypass;
   useSitePresence();
   const [open, setOpen] = useState(false);
 
@@ -84,6 +91,7 @@ export default function Navbar() {
 
   return (
     <header className="sticky top-0 z-50 w-full border-b border-border/60 bg-background/70 backdrop-blur-xl">
+      {bypass && <MaintenanceNotice guest={isGuest} />}
       {showDiscordWarning && (
         <div className="w-full bg-primary px-4 py-2 text-center text-xs font-semibold text-primary-foreground sm:text-sm">
           <DiscordIcon className="mr-1.5 inline h-4 w-4 align-[-3px]" />

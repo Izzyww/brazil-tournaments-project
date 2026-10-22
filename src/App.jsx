@@ -8,7 +8,8 @@ import { AuthProvider, useAuth } from '@/lib/AuthContext';
 import UserNotRegisteredError from '@/components/UserNotRegisteredError';
 import ScrollToTop from './components/ScrollToTop';
 import { OsuAuthProvider, useOsuAuth } from '@/lib/osuAuth';
-import { SiteSettingsProvider, useSiteSettings } from '@/lib/siteSettings';
+import { SiteSettingsProvider } from '@/lib/siteSettings';
+import useMaintenanceAccess from '@/hooks/useMaintenanceAccess';
 import Navbar from '@/components/Navbar';
 import { LoginGate, NotBrazilianGate, MaintenanceScreen } from '@/components/AccessGates';
 import Home from '@/pages/Home';
@@ -35,7 +36,7 @@ import TryoutsMath from '@/pages/TryoutsMath';
 const AuthenticatedApp = () => {
   const { isLoadingAuth, isLoadingPublicSettings, authError, navigateToLogin } = useAuth();
   const { session, logout } = useOsuAuth();
-  const { maintenance } = useSiteSettings();
+  const { maintenance, bypass, pending } = useMaintenanceAccess();
   const location = useLocation();
 
   // Show loading spinner while checking app public settings or auth
@@ -59,11 +60,21 @@ const AuthenticatedApp = () => {
   }
 
   // Maintenance takes precedence — the public site is down. Staff can still
-  // reach /admin (their own console); every other page is hidden.
+  // reach /admin (their own console) and admins keep the whole site (with a notice
+  // in the header); every other page is hidden.
   // Admin URLs always reach the server-verified guard, including during maintenance.
   // Browser-stored staff flags never authorize access to the panel.
   const adminOnAdmin = /^\/admin(?:\/|$)/.test(location.pathname);
-  if (maintenance && !adminOnAdmin) {
+  if (maintenance && !adminOnAdmin && !bypass) {
+    // Stored flags are only a hint: they avoid flashing the maintenance screen at an admin
+    // while the server confirms the role. They never grant access.
+    if (pending && session?.isAdmin) {
+      return (
+        <div className="fixed inset-0 flex items-center justify-center">
+          <div className="w-8 h-8 border-4 border-slate-200 border-t-slate-800 rounded-full animate-spin"></div>
+        </div>
+      );
+    }
     return (
       <div className="min-h-screen">
         <Navbar />

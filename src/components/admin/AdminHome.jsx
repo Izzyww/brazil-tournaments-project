@@ -112,7 +112,7 @@ export default function AdminHome({ api }) {
             </div>
             <p className="mt-2 text-sm text-muted-foreground">
               {maintenance
-                ? "O site público está em manutenção. Apenas o cabeçalho aparece e os links ficam desativados; admins ainda acessam /admin."
+                ? "O site público está em manutenção: visitantes veem só o cabeçalho e os links ficam desativados. Admins continuam vendo o site completo, com um aviso no topo."
                 : "Site no ar normalmente. Ative para esconder todas as páginas públicas com um aviso de manutenção."}
             </p>
           </div>

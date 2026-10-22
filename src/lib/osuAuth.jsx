@@ -5,6 +5,7 @@ import useOsuSessionCheck from "@/hooks/useOsuSessionCheck";
 import { useNavigate } from "react-router-dom";
 import useRememberedPage from "@/components/navigation/useRememberedPage";
 import { saveLoginReturn, consumeLoginReturn } from "@/components/navigation/pageMemory";
+import { GUEST_SESSION, IS_PREVIEW } from "@/lib/guestPreview";
 
 const OsuAuthContext = createContext(null);
 const KEY = "browc-osu-session";
@@ -88,6 +89,10 @@ export function OsuAuthProvider({ children }) {
   const navigate = useNavigate();
   useRememberedPage();
   const [session, setSessionState] = useState(readStoredSession);
+  // Roles confirmed by the server for the current osu! login (stored session flags are only a UI hint).
+  const [verifiedRoles, setVerifiedRoles] = useState(null);
+  // Base44 preview only: with nobody logged in, a predefined guest profile keeps the preview off the login gate.
+  const isGuest = !session && IS_PREVIEW;
 
   const setSession = useCallback((s) => {
     setSessionState((prev) => {
@@ -182,18 +187,22 @@ export function OsuAuthProvider({ children }) {
   // These flags are cosmetic; administrative routes independently verify access.
   useEffect(() => {
     const osuUserId = session?.osu_user_id;
+    setVerifiedRoles(null);
     if (!osuUserId) return;
     let cancelled = false;
     base44.functions
       .invoke("admin_api", { action: "lookupRoles" })
       .then(({ data }) => {
         if (cancelled) return;
+        setVerifiedRoles({ osuUserId, roles: data.roles || [] });
         setSession(prev => prev?.osu_user_id === osuUserId ? {
           ...prev, roles: data.roles || [], isAdmin: !!data.isAdmin, isStaff: !!data.isStaff,
         } : prev);
       })
       .catch(() => {
-        if (!cancelled) setSession(prev => prev?.osu_user_id === osuUserId ? {
+        if (cancelled) return;
+        setVerifiedRoles({ osuUserId, roles: [] });
+        setSession(prev => prev?.osu_user_id === osuUserId ? {
           ...prev, roles: [], isAdmin: false, isStaff: false,
         } : prev);
       });
@@ -229,7 +238,12 @@ export function OsuAuthProvider({ children }) {
 
   return (
     <OsuAuthContext.Provider
-      value={{ session, setSession, logout, beginOsu, lastLogin, loginError, clearLoginError }}
+      value={{
+        session: isGuest ? GUEST_SESSION : session,
+        isGuest,
+        verifiedRoles,
+        setSession, logout, beginOsu, lastLogin, loginError, clearLoginError,
+      }}
     >
       {children}
     </OsuAuthContext.Provider>
