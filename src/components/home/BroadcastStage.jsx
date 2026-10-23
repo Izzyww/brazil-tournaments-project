@@ -193,42 +193,11 @@ export default function BroadcastStage({
                 <div className="mt-2 font-heading text-base font-extrabold tracking-tight">
                   {activeMatch.teams_label || "Time B & Time C"}
                 </div>
-                <div className="mt-0.5 text-xs text-muted-foreground">
-                  {activeMatch.referee ? `Org: ${activeMatch.referee}` : "Bootcamp Brasil"}
-                </div>
+                {activeMatch.referee && (
+                  <div className="mt-0.5 text-xs text-muted-foreground">Org: {activeMatch.referee}</div>
+                )}
               </div>
             </div>
-
-            {/* If Qualifiers is selected and there are lobbies, show a compact lobby schedule strip */}
-            {activeMatch.match_type === "qualifiers" && upcomingLobbies.length > 0 && (
-              <div className="mt-5 rounded-2xl border border-border bg-background/60 p-3.5">
-                <div className="mb-2 flex items-center justify-between text-xs">
-                  <span className="font-heading font-bold uppercase tracking-wider text-muted-foreground">
-                    Lobbies de Qualifiers Recentes / Agendados
-                  </span>
-                  <Link to="/schedule" className="font-semibold text-primary hover:underline">
-                    Ver todos ({upcomingLobbies.length})
-                  </Link>
-                </div>
-                <div className="grid gap-2 sm:grid-cols-3">
-                  {upcomingLobbies.slice(0, 3).map((l) => {
-                    const ldt = formatMatchDateTime(l.scheduled_date);
-                    return (
-                      <Link
-                        key={l.id}
-                        to={l.schedule_id ? `/schedule/${l.schedule_id}` : "/schedule"}
-                        className="flex items-center justify-between rounded-xl border border-border/80 bg-card/80 px-3 py-2 text-xs transition-colors hover:border-primary/40"
-                      >
-                        <span className="font-mono font-bold text-primary">Lobby {l.lobby_id}</span>
-                        <span className="font-mono text-[11px] text-muted-foreground">
-                          {ldt ? `${ldt.dateShort} · ${ldt.timeBr}` : "—"}
-                        </span>
-                      </Link>
-                    );
-                  })}
-                </div>
-              </div>
-            )}
 
             {/* Team B & Team C Roster Preview */}
             {(teamB.length > 0 || teamC.length > 0) && (

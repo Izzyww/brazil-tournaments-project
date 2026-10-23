@@ -35,7 +35,7 @@ export const DEFAULT_MATCHES = [
     time_label: "Ver lobbies agendados",
     format: "Qualifiers OWC (Individual)",
     teams_label: "Jogadores do Time B & Time C",
-    referee: "Staff OWC Brasil",
+    referee: "Staff",
     description:
       "Os jogadores dos Times B e C jogam a mappool das Qualifiers individualmente neste fim de semana, simulando a experiência oficial da osu! World Cup.",
   },
@@ -51,7 +51,7 @@ export const DEFAULT_MATCHES = [
     time_label: "Horário a definir",
     format: "Team VS (4v4)",
     teams_label: "Time B vs Time C",
-    referee: "Staff OWC Brasil",
+    referee: "Staff",
     description:
       "Confronto entre o Time B e o Time C no nosso bootcamp simulando uma partida oficial da osu! World Cup.",
   },

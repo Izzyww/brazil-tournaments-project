@@ -36,8 +36,8 @@ export default function AdminBroadcastSettings({ initialSettings, api, onSaved }
         time_label: "A definir",
         format: "Team VS (4v4)",
         teams_label: "Time B vs Time C",
-        referee: "Staff OWC Brasil",
-        description: "Partida do bootcamp OWC Brasil.",
+        referee: "Staff",
+        description: "Partida do bootcamp.",
       },
     ]);
   };
