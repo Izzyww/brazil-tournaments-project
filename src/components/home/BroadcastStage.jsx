@@ -146,17 +146,7 @@ export default function BroadcastStage({
         /* Match Details View (No Twitch embed — shows date, format, lobbies, and team info) */
         <div className="flex min-h-[26rem] flex-1 flex-col justify-between bg-gradient-to-br from-card via-background/90 to-secondary/40 p-6 sm:p-8">
           <div>
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="inline-flex items-center gap-1.5 rounded-full border border-primary/30 bg-primary/10 px-3 py-1 text-xs font-bold text-primary">
-                <Trophy className="h-3.5 w-3.5" />
-                {activeMatch.stage || "Bootcamp OWC Brasil"}
-              </span>
-              <span className="inline-flex items-center gap-1.5 rounded-full border border-border bg-secondary/70 px-3 py-1 font-mono text-xs font-semibold text-muted-foreground">
-                {activeMatch.format || "Formato OWC"}
-              </span>
-            </div>
-
-            <h3 className="mt-4 font-heading text-2xl font-extrabold tracking-tight sm:text-3xl">
+            <h3 className="font-heading text-2xl font-extrabold tracking-tight sm:text-3xl">
               {activeMatch.title}
             </h3>
             <p className="mt-2.5 max-w-2xl text-sm leading-relaxed text-muted-foreground">
