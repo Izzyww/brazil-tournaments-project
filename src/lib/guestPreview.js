@@ -3,7 +3,9 @@
 // `import.meta.env.DEV` is true on the Vite dev server (the editor preview) and is
 // replaced by `false` when the app is built for publishing, so the published site can
 // never hand out this profile: real visitors always go through the osu! login.
-export const IS_PREVIEW = import.meta.env.DEV === true;
+// The editor preview can also run a built bundle, so the preview/sandbox/localhost host counts too.
+const PREVIEW_HOST = typeof window !== "undefined" && /(^|[.-])(preview|sandbox|localhost)|^127\.0\.0\.1$/i.test(window.location.hostname);
+export const IS_PREVIEW = import.meta.env.DEV === true || PREVIEW_HOST;
 
 const AVATAR_SVG =
   '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" fill="#f2b10d"/><circle cx="32" cy="24" r="11" fill="#0e1b14"/><path d="M10 58c2-13 11-20 22-20s20 7 22 20z" fill="#0e1b14"/></svg>';

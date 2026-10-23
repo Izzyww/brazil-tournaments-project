@@ -97,7 +97,6 @@ export function MaintenanceScreen() {
       <p className="max-w-md text-muted-foreground">
         Estamos consertando algumas coisas e o portal voltará em breve. Volte mais tarde!
       </p>
-      <p className="text-xs uppercase tracking-wide text-muted-foreground/70">— Team Brazil OWC</p>
     </main>
   );
 }
