@@ -29,7 +29,7 @@ export default function AdminBroadcastSettings({ initialSettings, api, onSaved }
         match_type: "scrim",
         label: "Nova Partida",
         subtitle: "Time B vs Time C",
-        title: "Scrim — Time B vs Time C",
+        title: "Scrim Time B vs Time C",
         stage: "Bootcamp",
         scheduled_date: "",
         date_label: "Fim de semana",

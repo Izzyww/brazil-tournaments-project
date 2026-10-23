@@ -3,11 +3,9 @@ import {
   Tv,
   CalendarDays,
   Clock,
-  Trophy,
   ExternalLink,
   Radio,
   Users,
-  ChevronRight,
   Crown,
   MapPin,
 } from "lucide-react";
@@ -22,7 +20,6 @@ export default function BroadcastStage({
   matches,
   teamB,
   teamC,
-  upcomingLobbies,
   onSelectStream,
   onSelectMatch,
 }) {
@@ -80,13 +77,6 @@ export default function BroadcastStage({
                 {activeMatch.match_type === "qualifiers" ? "QUALIFIERS" : "SCRIM"}
               </span>
             </div>
-            <Link
-              to="/schedule"
-              className="inline-flex items-center gap-1.5 text-xs font-semibold text-primary transition-opacity hover:opacity-80"
-            >
-              Ver lobbies agendados
-              <ExternalLink className="h-3.5 w-3.5" />
-            </Link>
           </>
         )}
       </div>
@@ -178,7 +168,7 @@ export default function BroadcastStage({
                 <div className="mt-2 font-mono text-base font-extrabold tracking-tight sm:text-lg">
                   {activeMatchTime
                     ? `${activeMatchTime.timeBr} UTC-3`
-                    : activeMatch.time_label || "Consulte os lobbies"}
+                    : activeMatch.time_label || "Horário a definir"}
                 </div>
                 <div className="mt-0.5 text-xs text-muted-foreground">
                   Horário oficial de Brasília
@@ -200,7 +190,7 @@ export default function BroadcastStage({
             </div>
 
             {/* Team B & Team C Roster Preview */}
-            {(teamB.length > 0 || teamC.length > 0) && (
+            {/time [bc]/i.test(activeMatch.teams_label || "") && (teamB.length > 0 || teamC.length > 0) && (
               <div className="mt-5 grid gap-3 sm:grid-cols-2">
                 <div className="rounded-2xl border border-chart-2/30 bg-chart-2/5 p-3.5">
                   <div className="mb-2 flex items-center justify-between">
@@ -280,13 +270,6 @@ export default function BroadcastStage({
                 className="rounded-xl border border-border bg-card px-3.5 py-2 text-xs font-semibold transition-colors hover:bg-secondary"
               >
                 Ver Mappools
-              </Link>
-              <Link
-                to="/schedule"
-                className="inline-flex items-center gap-1.5 rounded-xl bg-primary px-4 py-2 text-xs font-bold text-primary-foreground transition-opacity hover:opacity-90"
-              >
-                Abrir Lobbies & Horários
-                <ChevronRight className="h-3.5 w-3.5" />
               </Link>
             </div>
           </div>

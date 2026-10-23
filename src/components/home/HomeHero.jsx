@@ -11,8 +11,6 @@ export default function HomeHero() {
   const [scrimChannel, setScrimChannel] = useState("");
   const [osuliveChannel, setOsuliveChannel] = useState("osulive");
   const [customMatches, setCustomMatches] = useState([]);
-  const [lobbies, setLobbies] = useState([]);
-  const [schedules, setSchedules] = useState([]);
   const [bootcampTeams, setBootcampTeams] = useState({ a: [], b: [] });
 
   useEffect(() => {
@@ -33,13 +31,6 @@ export default function HomeHero() {
       })
       .catch(() => {});
 
-    base44.entities.Schedule.list("order", 20)
-      .then((d) => setSchedules(Array.isArray(d) ? d : d?.items || []))
-      .catch(() => {});
-
-    base44.entities.ScheduleLobby.list("scheduled_date", 100)
-      .then((d) => setLobbies(Array.isArray(d) ? d : d?.items || []))
-      .catch(() => {});
   }, []);
 
   const streams = useMemo(
@@ -62,13 +53,6 @@ export default function HomeHero() {
     [customMatches]
   );
 
-  const upcomingLobbies = useMemo(() => {
-    const publishedIds = new Set(schedules.filter((s) => s.published).map((s) => s.id));
-    const pool = lobbies.filter((l) => !publishedIds.size || publishedIds.has(l.schedule_id));
-    const unplayed = pool.filter((l) => l.status !== "played");
-    const source = unplayed.length > 0 ? unplayed : pool.slice(-6);
-    return [...source].sort((a, b) => new Date(a.scheduled_date) - new Date(b.scheduled_date));
-  }, [lobbies, schedules]);
 
   const activeStream = useMemo(
     () => streams.find((s) => s.id === selectedId) || streams[0],
@@ -101,7 +85,6 @@ export default function HomeHero() {
       <div className="relative z-10 mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:py-12">
         <FixtureBoardHeader
           matches={matches}
-          upcomingLobbies={upcomingLobbies}
           selectedMode={selectedMode}
           selectedId={selectedId}
           onSelectMatch={selectMatch}
@@ -116,7 +99,6 @@ export default function HomeHero() {
             matches={matches}
             teamB={bootcampTeams.a}
             teamC={bootcampTeams.b}
-            upcomingLobbies={upcomingLobbies}
             onSelectStream={selectStream}
             onSelectMatch={selectMatch}
           />

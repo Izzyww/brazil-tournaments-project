@@ -1,10 +1,9 @@
 import { Link } from "react-router-dom";
-import { Sparkles, Swords, ChevronRight, CalendarDays } from "lucide-react";
+import { Swords, ChevronRight, CalendarDays } from "lucide-react";
 import { formatMatchDateTime } from "@/components/home/homeBroadcastDefaults";
 
 export default function FixtureBoardHeader({
   matches,
-  upcomingLobbies,
   selectedMode,
   selectedId,
   onSelectMatch,
@@ -36,14 +35,9 @@ export default function FixtureBoardHeader({
                 <Swords className="h-5 w-5" />
               </div>
               <div>
-                <div className="flex items-center gap-2">
-                  <span className="text-[11px] font-bold uppercase tracking-wider text-accent">
-                    Destaque da Semana
-                  </span>
-                  <span className="rounded bg-primary/15 px-1.5 py-0.5 font-mono text-[10px] font-bold text-primary">
-                    BOOTCAMP B & C
-                  </span>
-                </div>
+                <span className="text-[11px] font-bold uppercase tracking-wider text-accent">
+                  Destaque da Semana
+                </span>
                 <div className="mt-0.5 font-heading text-base font-extrabold tracking-tight sm:text-lg">
                   {featured.title}
                 </div>
@@ -58,12 +52,6 @@ export default function FixtureBoardHeader({
                 Ver detalhes
                 <ChevronRight className="h-3.5 w-3.5" />
               </button>
-              <Link
-                to="/schedule"
-                className="inline-flex items-center gap-1.5 rounded-xl border border-border bg-card/80 px-3.5 py-2 text-xs font-semibold text-foreground transition-colors hover:border-primary/50 hover:bg-secondary"
-              >
-                Lobbies
-              </Link>
             </div>
           </div>
         )}
@@ -132,29 +120,6 @@ export default function FixtureBoardHeader({
               );
             })}
 
-            {upcomingLobbies.slice(0, 2).map((l) => {
-              const dt = formatMatchDateTime(l.scheduled_date);
-              return (
-                <Link
-                  key={l.id}
-                  to={l.schedule_id ? `/schedule/${l.schedule_id}` : "/schedule"}
-                  className="flex items-center justify-between gap-3 rounded-2xl border border-border/70 bg-background/40 px-3.5 py-2.5 text-xs transition-colors hover:border-primary/40 hover:bg-secondary/40"
-                >
-                  <div className="flex min-w-0 items-center gap-2.5">
-                    <span className="rounded bg-secondary px-2 py-0.5 font-mono text-[11px] font-bold text-foreground">
-                      Lobby {l.lobby_id}
-                    </span>
-                    <span className="truncate text-muted-foreground">
-                      Pool {l.both_pools ? "1 & 2" : l.pool_number}
-                      {l.referee ? ` · Juiz: ${l.referee}` : ""}
-                    </span>
-                  </div>
-                  <span className="shrink-0 font-mono text-[11px] text-muted-foreground">
-                    {dt ? `${dt.dateShort} · ${dt.timeBr}` : "—"}
-                  </span>
-                </Link>
-              );
-            })}
           </div>
         </div>
 
