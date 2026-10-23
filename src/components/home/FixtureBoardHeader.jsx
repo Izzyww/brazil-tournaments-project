@@ -16,11 +16,7 @@ export default function FixtureBoardHeader({
       {/* Left: Title & Featured Bootcamp Card */}
       <div className="flex flex-col justify-between rounded-3xl border border-border bg-card/70 p-6 backdrop-blur-md sm:p-8 lg:col-span-7">
         <div>
-          <div className="inline-flex items-center gap-2 rounded-full border border-primary/30 bg-primary/10 px-3 py-1 text-[11px] font-bold uppercase tracking-widest text-primary">
-            <Sparkles className="h-3.5 w-3.5" />
-            osu! World Cup 2026 · Bootcamp & Agenda
-          </div>
-          <h1 className="mt-4 font-heading text-3xl font-extrabold leading-[1.06] tracking-tight sm:text-5xl">
+          <h1 className="font-heading text-3xl font-extrabold leading-[1.06] tracking-tight sm:text-5xl">
             <span style={{ color: "#ff66aa" }}>osu!</span> world cup 2026
             <br />
             <span className="text-primary">Brazil</span> SCHEDULE
